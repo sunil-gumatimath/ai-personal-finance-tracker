@@ -100,22 +100,20 @@ const runSimulation = (
 			});
 		} else {
 			let monthlyPool = baseMinimums + extraPayment;
-			let leftoverPool = 0;
 
 			simulatedDebts.forEach((d) => {
 				if (d.current_balance > 0) {
 					const minDue = d.minimum_payment;
 					const pay = Math.min(d.current_balance, minDue);
 					d.current_balance -= pay;
+					// monthlyPool is reduced by the ACTUAL payment, so any unspent
+					// part of the minimum is already still in the pool. Tracking a
+					// separate leftover and adding it here would spend it twice.
 					monthlyPool -= pay;
-
-					if (d.current_balance === 0 && pay < minDue) {
-						leftoverPool += minDue - pay;
-					}
 				}
 			});
 
-			let extraPool = monthlyPool + leftoverPool;
+			let extraPool = monthlyPool;
 
 			for (let i = 0; i < simulatedDebts.length; i++) {
 				const d = simulatedDebts[i];

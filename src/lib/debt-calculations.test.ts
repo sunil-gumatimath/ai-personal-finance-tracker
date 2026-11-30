@@ -190,6 +190,31 @@ describe("buildSimulations", () => {
 		expect(sims.minimums.months).toBe(4);
 	});
 
+	it("does not spend a rolled-over minimum twice on a sub-minimum final payment", () => {
+		const small = makeDebt({
+			id: "small",
+			name: "Small Card",
+			current_balance: 30,
+			original_amount: 30,
+			minimum_payment: 50,
+			interest_rate: 0,
+		});
+		const large = makeDebt({
+			id: "large",
+			name: "Big Loan",
+			current_balance: 1000,
+			original_amount: 1000,
+			minimum_payment: 50,
+			interest_rate: 0,
+		});
+		const sims = buildSimulations([small, large], 0);
+		// Month 1: small pays 30, large pays 50, and the freed 20 rolls over
+		// ONCE to large. Remaining is 930, not 910 (double-counted) or 950
+		// (rollover lost).
+		expect(sims.snowball.monthlyData[1]?.remainingBalance).toBe(930);
+		expect(sims.avalanche.monthlyData[1]?.remainingBalance).toBe(930);
+	});
+
 	it("handles zero-interest debts without dividing by zero", () => {
 		const debt = makeDebt({
 			current_balance: 300,

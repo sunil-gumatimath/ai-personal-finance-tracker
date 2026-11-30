@@ -32,6 +32,22 @@ async function assertOwned(
   return row;
 }
 
+/**
+ * Reject an archived account even when the caller bypasses the UI filter.
+ * `assertOwnedAccount` selects `is_active` for exactly this purpose; both
+ * sides of a transfer and ordinary income/expense must go through it.
+ */
+export function assertAccountUsable(
+	account: RecordLike | null,
+	label = "Account",
+): RecordLike {
+	if (!account) throw new NotFoundError(`${label} not found`);
+	if (account.is_active === false) {
+		throw new ValidationError(`${label} is archived and cannot be used`);
+	}
+	return account;
+}
+
 async function assertOwnedAccount(
   userId: string,
   accountId: unknown,
@@ -76,25 +92,25 @@ export async function assertTransactionReferencesOwned(
     throw new ValidationError("Valid transaction type is required");
   }
 
-  await assertOwnedAccount(userId, tx.account_id, "Account");
+  // The UI hides archived accounts; the API is the only other enforcement
+  // point, so check the SOURCE for all transaction types (not just transfers).
+  assertAccountUsable(
+  	await assertOwnedAccount(userId, tx.account_id, "Account"),
+  	"Account",
+  );
 
   if (type === "transfer") {
-    const destination = await assertOwnedAccount(
-      userId,
-      tx.to_account_id,
-      "Destination account",
-    );
-    if (tx.account_id === tx.to_account_id) {
-      throw new ValidationError("Transfer accounts must be different");
-    }
-    // An archived account is not a sensible transfer endpoint. The UI filters
-    // `is_active`; the API did not, so a stale or hand-built request could
-    // still move money into an archived account.
-    if (destination && destination.is_active === false) {
-      throw new ValidationError(
-        "Transfers cannot use an inactive destination account",
-      );
-    }
+  	assertAccountUsable(
+  		await assertOwnedAccount(
+  			userId,
+  			tx.to_account_id,
+  			"Destination account",
+  		),
+  		"Destination account",
+  	);
+  	if (tx.account_id === tx.to_account_id) {
+  		throw new ValidationError("Transfer accounts must be different");
+  	}
     // A transfer is not a spending event, so it must not carry a category.
     // The dialog cleared `category_id` in the UI, but the API never did, so a
     // transfer with a category persisted and rendered a category badge in the

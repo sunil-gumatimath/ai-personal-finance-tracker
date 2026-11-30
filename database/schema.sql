@@ -972,7 +972,7 @@ BEGIN
   END IF;
 
   UPDATE debts
-     SET current_balance = LEAST(v_original, GREATEST(0, v_total))
+     SET current_balance = GREATEST(0, v_original - v_total)
    WHERE id = v_debt_id;
 
   IF TG_OP = 'DELETE' THEN

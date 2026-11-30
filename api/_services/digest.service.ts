@@ -11,6 +11,7 @@ import { formatCurrency } from "../_utils/format.js";
 import { toDateString } from "../_domain/budgets.js";
 import { assertIsoDateString, isCalendarDateString } from "../_domain/common.js";
 import { ValidationError } from "../_errors/AppError.js";
+import { digestBudgetWindowExpression } from "./digest-budget-window.js";
 
 interface DigestContextRow {
 	type: string;
@@ -163,11 +164,7 @@ export async function generateWeeklyDigestContent(
          FROM budgets b
          LEFT JOIN categories c ON b.category_id = c.id AND c.user_id = b.user_id
          LEFT JOIN transactions t ON t.category_id = b.category_id AND t.user_id = b.user_id
-           AND t.date >= CASE b.period
-             WHEN 'weekly'  THEN GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('week', CURRENT_DATE))
-             WHEN 'monthly' THEN GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('month', CURRENT_DATE))
-             ELSE GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('year', CURRENT_DATE))
-           END
+           AND t.date >= ${digestBudgetWindowExpression()}
            AND t.date <= LEAST(COALESCE(b.end_date, CURRENT_DATE), CURRENT_DATE)
          WHERE b.user_id = $1 AND (b.end_date IS NULL OR b.end_date >= CURRENT_DATE)
          GROUP BY b.id, b.amount, b.period, c.name`,
