@@ -338,6 +338,31 @@ describe("auth?action=login", () => {
 		);
 	});
 
+	test("401 with the generic message when the provider reports an unverified email", async () => {
+		rateMocks.checkRateLimit.mockImplementation(async () => ({
+			allowed: true,
+			retryAfter: null,
+		}));
+		authMocks.authClient.signIn.email.mockImplementation(async () => {
+			// The anti-enumeration branch lives in the catch path: a provider
+			// APIError with this message used to produce a distinct 403.
+			throw new Error("Email not verified. Please verify your email.");
+		});
+		const { res, captured } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "login" },
+				body: { email: "a@b.com", password: "x" },
+			}),
+			res,
+		);
+		// A distinct 403 here reveals that the address is registered but
+		// unverified; every failed login must look the same.
+		expect(captured.statusCode).toBe(401);
+		expect(captured.body).toEqual({ error: "Invalid email or password" });
+	});
+
 	test("200 sets the session cookie and returns the user", async () => {
 		authMocks.authClient.signIn.email.mockImplementation(async () => ({
 			data: {

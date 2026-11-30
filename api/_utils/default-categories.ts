@@ -1,4 +1,5 @@
 import { query } from "../_repositories/db.js"
+import { buildDefaultCategoriesInsertQuery } from "./default-categories-query.js"
 
 type DefaultCategory = {
   name: string
@@ -35,21 +36,5 @@ const DEFAULT_CATEGORIES: DefaultCategory[] = [
 
 export async function ensureDefaultCategories(userId: string): Promise<void> {
   const values: unknown[] = [userId]
-  const valuePlaceholders = DEFAULT_CATEGORIES.map((category, index) => {
-    const baseIndex = index * 4 + 2
-    values.push(category.name, category.type, category.color, category.icon)
-    return `($${baseIndex}, $${baseIndex + 1}, $${baseIndex + 2}, $${baseIndex + 3})`
-  }).join(', ')
-
-  await query(
-    `
-      INSERT INTO categories (user_id, name, type, color, icon)
-      SELECT $1, defaults.name, defaults.type, defaults.color, defaults.icon
-      FROM (VALUES ${valuePlaceholders}) AS defaults(name, type, color, icon)
-      WHERE NOT EXISTS (
-        SELECT 1 FROM categories WHERE user_id = $1 AND name = defaults.name
-      )
-    `,
-    values,
-  )
+  await query(buildDefaultCategoriesInsertQuery(values, DEFAULT_CATEGORIES), values)
 }
