@@ -18,11 +18,6 @@
  * comments/whitespace is dropped rather than sent to the server.
  */
 
-/** Returns true if the text contains something executable (not just comments/whitespace). */
-export function hasExecutableContent(sql: string): boolean {
-	return splitSqlStatements(sql).length > 0;
-}
-
 export function splitSqlStatements(sql: string): string[] {
 	const statements: string[] = [];
 	let current = "";

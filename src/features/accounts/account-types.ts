@@ -69,8 +69,3 @@ export const SORT_OPTIONS: ReadonlyArray<{ value: SortOption; label: string }> =
 	{ value: "type", label: "Type" },
 	{ value: "created", label: "Newest" },
 ];
-
-/** Human label for an account type, falling back to the raw stored value. */
-export function getAccountTypeLabel(type: string) {
-	return ACCOUNT_TYPES.find((t) => t.value === type)?.label ?? type;
-}

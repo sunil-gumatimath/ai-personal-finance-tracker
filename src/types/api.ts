@@ -274,10 +274,6 @@ export interface AiInsightsResponse {
 	insights: AiInsight[];
 }
 
-export interface AiChatResponse {
-	response: string;
-}
-
 /** Fields extracted by the AI from a natural-language transaction instruction. */
 export interface AiParsedTransaction {
 	type: "income" | "expense" | "transfer";

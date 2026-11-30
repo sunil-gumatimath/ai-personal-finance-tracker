@@ -106,19 +106,6 @@ export function assertMoneyAmount(value: unknown, message: string): void {
   }
 }
 
-/** Non-negative, finite, and within {@link MAX_MONEY_AMOUNT}. */
-export function assertNonNegativeMoney(
-  value: unknown,
-  message: string,
-): void {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new ValidationError(message);
-  }
-  if (value < 0 || value > MAX_MONEY_AMOUNT) {
-    throw new ValidationError(message);
-  }
-}
-
 /** ISO-4217-style currency code, e.g. USD, INR. */
 export function assertCurrencyCode(value: unknown, message: string): void {
   if (typeof value !== "string" || !/^[A-Z]{3}$/.test(value)) {

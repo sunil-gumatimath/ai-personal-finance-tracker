@@ -45,14 +45,6 @@ const ROUTES: Record<string, RouteHandler> = {
 };
 
 /**
- * Resolve a handler for an apiPath like "accounts" or "accounts/123".
- * Falls back to the parent route for dynamic sub-paths (e.g. /api/accounts/:id).
- */
-export function resolveRoute(apiPath: string): RouteHandler | null {
-	return resolveRouteEntry(apiPath)?.handler ?? null;
-}
-
-/**
  * Resolve a route to BOTH its handler and its canonical registry key.
  *
  * The key matters because the lookup walks UP the path segments, so
