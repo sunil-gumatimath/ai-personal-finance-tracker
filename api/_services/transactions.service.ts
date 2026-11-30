@@ -31,10 +31,11 @@ export async function listUserTransactions(
 	query: Record<string, string | undefined> = {},
 ) {
 	const since = query.since;
+	const until = query.until;
 	const limit = normalizeTransactionLimit(query.limit);
-	validateListTransactionsOptions({ since, limit });
+	validateListTransactionsOptions({ since, until, limit });
 
-	const rows = await listTransactions({ userId, since, limit });
+	const rows = await listTransactions({ userId, since, until, limit });
 
 	// `total_count` comes from `COUNT(*) OVER ()` in the repository, so the
 	// client can distinguish a complete result set from a truncated one

@@ -26,6 +26,7 @@ import {
 	type TransactionFormData,
 } from "@/features/transactions/components/TransactionDialog";
 import { TransactionTable } from "@/features/transactions/components/TransactionTable";
+import { transactionSubmitError } from "@/features/transactions/form-validation";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/hooks/usePreferences";
 import { PageHeading } from "@/components/layout";
@@ -199,16 +200,14 @@ export function Transactions() {
 
 		// Field-level validation lives in TransactionDialog; these are defensive
 		// guards so NaN/zero amounts and missing accounts never reach the API.
-		const amount = Number.parseFloat(formData.amount);
-		if (
-			!formData.account_id ||
-			!Number.isFinite(amount) ||
-			amount <= 0 ||
-			(formData.type === "transfer" && !formData.to_account_id)
-		) {
+		// Report WHY instead of returning silently with the dialog still open.
+		const guardError = transactionSubmitError(formData);
+		if (guardError) {
+			setFormError(guardError);
 			return;
 		}
 
+		const amount = Number.parseFloat(formData.amount);
 		setFormError(null);
 		setIsSaving(true);
 

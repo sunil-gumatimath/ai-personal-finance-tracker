@@ -13,6 +13,7 @@ export type TransactionInput = Record<string, unknown>;
 
 export type TransactionListOptions = {
 	since?: string;
+	until?: string;
 	limit?: number | null;
 };
 
@@ -195,6 +196,12 @@ export function validateListTransactionsOptions(
 ) {
 	if (options.since && !isCalendarDateString(options.since)) {
 		throw new ValidationError("Invalid date format. Use YYYY-MM-DD");
+	}
+	if (options.until && !isCalendarDateString(options.until)) {
+		throw new ValidationError("Invalid date format. Use YYYY-MM-DD");
+	}
+	if (options.since && options.until && options.since > options.until) {
+		throw new ValidationError("until must be on or after since");
 	}
 }
 

@@ -11,6 +11,7 @@ export type TransactionRow = Record<string, unknown> & {
 export type ListTransactionsParams = {
   userId: string;
   since?: string;
+  until?: string;
   limit?: number | null;
 };
 
@@ -22,13 +23,17 @@ export async function findTransactionById(userId: string, id: string) {
   return rows[0] || null;
 }
 
-export async function listTransactions({ userId, since, limit }: ListTransactionsParams) {
+export async function listTransactions({ userId, since, until, limit }: ListTransactionsParams) {
   const whereParts = ["t.user_id = $1"];
   const params: unknown[] = [userId];
 
   if (since) {
     params.push(since);
     whereParts.push(`t.date >= $${params.length}`);
+  }
+  if (until) {
+    params.push(until);
+    whereParts.push(`t.date <= $${params.length}`);
   }
 
   const limitClause = limit ? `LIMIT $${params.length + 1}` : "";
