@@ -736,6 +736,28 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Remove the ~300ms double-tap-zoom delay on interactive controls. Applied
+     only to genuinely tappable elements (not the whole page) so pinch-zoom and
+     scrolling stay untouched. */
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  label,
+  summary,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  /* Suppress desktop page rubber-banding; coarse pointers keep native
+     pull-to-refresh, so this is scoped to fine pointers only. */
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
   .safe-area-inset {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);

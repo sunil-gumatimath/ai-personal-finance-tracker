@@ -11,7 +11,6 @@ import {
 	TrendingUp,
 	Calendar as CalendarIcon,
 } from "lucide-react";
-import { format } from "date-fns";
 import Markdown, { type Components } from "react-markdown";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -218,32 +217,6 @@ export function Digest() {
 			</div>
 
 			<div className="flex flex-wrap items-center gap-2">
-				{activeDigest && (
-					<>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={handleCopy}
-							className="h-9"
-						>
-							{copied ? (
-								<Check className="mr-1.5 h-4 w-4 text-[var(--success)]" />
-							) : (
-								<Copy className="mr-1.5 h-4 w-4" />
-							)}
-							{copied ? "Copied" : "Copy"}
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={handleAskAi}
-							className="h-9"
-						>
-							<MessageSquare className="mr-1.5 h-4 w-4 text-primary" />
-							Ask AI
-						</Button>
-					</>
-				)}
 					<Button
 						onClick={generate}
 						disabled={generating}
@@ -284,8 +257,9 @@ export function Digest() {
 							<button
 								type="button"
 								onClick={() => setPeriod("week")}
+								aria-pressed={period === "week"}
 								className={cn(
-									"px-3 py-1 text-xs font-medium rounded-md transition-all",
+									"px-3 py-1 text-xs font-medium rounded-md transition",
 									period === "week"
 										? "bg-background text-foreground shadow-sm"
 										: "text-muted-foreground hover:text-foreground",
@@ -296,8 +270,9 @@ export function Digest() {
 							<button
 								type="button"
 								onClick={() => setPeriod("month")}
+								aria-pressed={period === "month"}
 								className={cn(
-									"px-3 py-1 text-xs font-medium rounded-md transition-all",
+									"px-3 py-1 text-xs font-medium rounded-md transition",
 									period === "month"
 										? "bg-background text-foreground shadow-sm"
 										: "text-muted-foreground hover:text-foreground",
@@ -308,8 +283,9 @@ export function Digest() {
 							<button
 								type="button"
 								onClick={() => setPeriod("year")}
+								aria-pressed={period === "year"}
 								className={cn(
-									"px-3 py-1 text-xs font-medium rounded-md transition-all",
+									"px-3 py-1 text-xs font-medium rounded-md transition",
 									period === "year"
 										? "bg-background text-foreground shadow-sm"
 										: "text-muted-foreground hover:text-foreground",
@@ -320,8 +296,9 @@ export function Digest() {
 							<button
 								type="button"
 								onClick={() => setPeriod("custom")}
+								aria-pressed={period === "custom"}
 								className={cn(
-									"px-3 py-1 text-xs font-medium rounded-md transition-all",
+									"px-3 py-1 text-xs font-medium rounded-md transition",
 									period === "custom"
 										? "bg-background text-foreground shadow-sm"
 										: "text-muted-foreground hover:text-foreground",
@@ -334,11 +311,14 @@ export function Digest() {
 
 					{period === "custom" && (
 						<div className="flex items-center gap-2">
-							<span className="text-xs text-muted-foreground">Days:</span>
+							<label htmlFor="custom-days-input" className="text-xs text-muted-foreground">Days:</label>
 							<input
+								id="custom-days-input"
+								name="customDays"
 								type="number"
 								min="1"
 								max="365"
+								autoComplete="off"
 								value={customDays}
 								onChange={(e) => setCustomDays(Math.max(1, Number(e.target.value) || 1))}
 								className="w-20 rounded-md border border-input bg-background px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -397,10 +377,10 @@ export function Digest() {
 									{activeDigest && (
 										<CardDescription className="flex items-center gap-1.5 mt-1 text-xs">
 											<CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
-											Week of {activeDigest.week_start}
+											Week of {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(activeDigest.week_start))}
 											<span className="text-muted-foreground/40">•</span>
 											Generated {formatUserDateLong(new Date(activeDigest.created_at), preferences)}{" "}
-											{format(new Date(activeDigest.created_at), "'at' h:mm a")}
+											at {new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(activeDigest.created_at))}
 										</CardDescription>
 									)}
 								</div>
@@ -457,7 +437,7 @@ export function Digest() {
 												type="button"
 												onClick={() => setSelectedDigestId(item.id)}
 												className={cn(
-													"w-full text-left rounded-lg p-2.5 transition-all text-xs flex flex-col gap-0.5",
+													"w-full text-left rounded-lg p-2.5 transition text-xs flex flex-col gap-0.5",
 													isSelected
 														? "bg-primary/10 text-primary font-medium border border-primary/20"
 														: "hover:bg-muted/60 text-muted-foreground hover:text-foreground",
@@ -465,7 +445,7 @@ export function Digest() {
 											>
 												<div className="flex items-center justify-between">
 													<span className="font-semibold text-foreground">
-														Week of {item.week_start}
+														Week of {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(item.week_start))}
 													</span>
 													{isSelected && (
 														<span className="h-1.5 w-1.5 rounded-full bg-primary" />

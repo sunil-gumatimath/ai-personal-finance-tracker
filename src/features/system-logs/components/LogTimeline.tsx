@@ -113,20 +113,13 @@ export function LogTimeline({
 							const IconComponent = getActionIconComponent(log.action);
 
 							return (
-								<div
+								<button
+									type="button"
 									key={log.id}
-									role="button"
-									tabIndex={0}
 									aria-label={`${formatAction(log.action)} — view details`}
 									onClick={() => onSelectLog(log)}
-									onKeyDown={(e) => {
-										if (e.key === "Enter" || e.key === " ") {
-											e.preventDefault();
-											onSelectLog(log);
-										}
-									}}
 									className={cn(
-										"group relative flex items-center gap-4 px-4 py-3.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out hover:bg-muted/40 active:bg-muted/60 active:scale-[0.995] focus-visible:bg-muted/40 focus-visible:outline-none",
+										"group relative flex items-center gap-4 px-4 py-3.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out hover:bg-muted/40 active:bg-muted/60 active:scale-[0.995] focus-visible:bg-muted/40 focus-visible:outline-none text-left",
 										// Staggered entrance; delays capped at 300ms.
 										"motion-safe:animate-fade-in-up",
 									)}
@@ -145,7 +138,7 @@ export function LogTimeline({
 											actionColors.glow,
 										)}
 									>
-										<IconComponent className="h-4 w-4" />
+										<IconComponent className="h-4 w-4" aria-hidden="true" />
 									</div>
 
 									{/* Content */}
@@ -184,14 +177,14 @@ export function LogTimeline({
 											{timeInfo.relative}
 										</span>
 										<span className="text-[11px] text-muted-foreground flex items-center gap-1 max-w-[120px]">
-											<User className="h-3 w-3 shrink-0" />
+											<User className="h-3 w-3 shrink-0" aria-hidden="true" />
 											<span className="truncate">{log.userEmail?.split("@")[0] || "system"}</span>
 										</span>
 									</div>
 
 									{/* Chevron hint */}
 									<ChevronRight className="h-4 w-4 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-[color,translate] duration-200 shrink-0" />
-								</div>
+								</button>
 							);
 						})}
 

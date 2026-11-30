@@ -44,6 +44,7 @@ export function AccountCard({
 				// without tinting the whole surface.
 				className="absolute -right-10 -top-10 h-32 w-32 rounded-full blur-[40px] opacity-[0.07] transition-opacity duration-200 group-hover:opacity-[0.13] pointer-events-none"
 				style={{ backgroundColor: color }}
+				aria-hidden="true"
 			/>
 
 			<CardHeader className="p-6">
@@ -95,6 +96,7 @@ export function AccountCard({
 					<div
 						className="h-8 w-8 rounded-full border-2 border-background shadow-xl ring-1 ring-border/50"
 						style={{ backgroundColor: color }}
+						aria-hidden="true"
 					/>
 				</div>
 			</CardContent>

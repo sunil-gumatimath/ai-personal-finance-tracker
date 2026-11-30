@@ -317,18 +317,11 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
                         {/* Score Ring Section */}
                         <div className="flex items-center justify-center">
-                            <div
-                                role="button"
-                                tabIndex={0}
+                            <button
+                                type="button"
                                 aria-label={`Financial health score ${score} out of 100 — view breakdown`}
                                 aria-haspopup="dialog"
                                 onClick={() => setOpen(true)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault()
-                                        setOpen(true)
-                                    }
-                                }}
                                 className="relative h-[180px] w-full flex items-center justify-center cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             >
                                 <svg viewBox="0 0 120 120" className="w-[160px] h-[160px] transform -rotate-90">
@@ -407,7 +400,7 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                                         <span>{score >= 60 ? 'On Track' : 'Improve'}</span>
                                     </div>
                                 </div>
-                            </div>
+                            </button>
                         </div>
 
                         {/* Metrics Section */}
@@ -501,7 +494,7 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                                         {getScoreStatus(score)}
                                     </span>
                                 </div>
-                                <span className={cn("text-7xl font-bold tracking-tight", getScoreColor(score))}>
+                                <span className={cn("text-7xl font-bold tracking-tight tabular-nums", getScoreColor(score))}>
                                     {score}
                                 </span>
                                 <p className="text-sm font-medium text-muted-foreground mt-2 uppercase tracking-widest">
@@ -527,10 +520,10 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                                                 <span className="text-sm font-medium">{metric.label}</span>
                                             </div>
                                             <div className="flex items-center gap-2">
-                                                <span className="text-xs text-muted-foreground">
+                                                <span className="text-xs text-muted-foreground tabular-nums">
                                                     {metric.weight}% weight
                                                 </span>
-                                                <span className={cn("text-sm font-bold", getMetricColor(metric.value).text)}>
+                                                <span className={cn("text-sm font-bold tabular-nums", getMetricColor(metric.value).text)}>
                                                     {metric.value}%
                                                 </span>
                                             </div>

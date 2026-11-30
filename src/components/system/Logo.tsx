@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface LogoProps {
@@ -19,6 +20,13 @@ export function Logo({
 		lg: "h-9 w-9",
 		xl: "h-12 w-12",
 	};
+
+	// Unique per instance. The gradient id used to be a fixed string, so every
+	// <Logo> on a page (sidebar, loader, error states) emitted a duplicate DOM id
+	// — invalid HTML, and every glyph resolved to the first instance's gradient.
+	// Strip the ":" React's useId injects — colons are legal in an id but can
+	// trip SVG url(#…) references in older engines.
+	const gradientId = useId().replace(/:/g, "");
 
 	const textSizes = {
 		sm: {
@@ -60,7 +68,7 @@ export function Logo({
 			>
 				<defs>
 					<linearGradient
-						id="fintrack-glyph-grad"
+						id={gradientId}
 						x1="4"
 						y1="4"
 						x2="24"
@@ -75,7 +83,7 @@ export function Logo({
 				{/* Primary Ascending Growth Chevron */}
 				<path
 					d="M4.5 13.5L14 4L23.5 13.5"
-					stroke="url(#fintrack-glyph-grad)"
+					stroke={`url(#${gradientId})`}
 					strokeWidth="3.25"
 					strokeLinecap="round"
 					strokeLinejoin="round"
@@ -106,7 +114,11 @@ export function Logo({
 							textSizes[size].title,
 						)}
 					>
-						Finance<span className="text-primary font-black ml-[1px]">Tracker</span>
+						{/* translate="no": stop auto-translate garbling the brand name. */}
+						<span translate="no">Finance</span>
+						<span className="text-primary font-black ml-[1px]" translate="no">
+							Tracker
+						</span>
 					</span>
 					<div className="flex items-center gap-1 mt-1">
 						<span
@@ -114,6 +126,7 @@ export function Logo({
 								"uppercase text-muted-foreground/75 font-bold tracking-wider",
 								textSizes[size].subtitle,
 							)}
+							translate="no"
 						>
 							AI Finance
 						</span>

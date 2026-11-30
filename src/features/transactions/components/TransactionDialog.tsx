@@ -236,7 +236,7 @@ export function TransactionDialog({
 									inputMode="decimal"
 									placeholder="0.00"
 									className="pl-7 tabular-nums"
-									autoFocus
+									autoComplete="off"
 									value={formData.amount}
 									onChange={(e) => {
 										setFormData({ ...formData, amount: e.target.value });
@@ -269,6 +269,7 @@ export function TransactionDialog({
 							<Input
 								id="description"
 								placeholder="What was this for?"
+								autoComplete="off"
 								value={formData.description}
 								onChange={(e) =>
 									setFormData({ ...formData, description: e.target.value })

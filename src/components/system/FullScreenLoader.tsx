@@ -23,7 +23,7 @@ export function FullScreenLoader({ label = "Loading…", className }: FullScreen
 			aria-live="polite"
 		>
 			<Logo size="md" />
-			<Loader2 className="h-6 w-6 animate-spin motion-safe:animate-spin text-muted-foreground" />
+			<Loader2 className="h-6 w-6 motion-safe:animate-spin text-muted-foreground" />
 			<span className="sr-only">{label}</span>
 		</div>
 	);

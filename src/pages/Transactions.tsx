@@ -460,6 +460,9 @@ export function Transactions() {
 							value={aiPrompt}
 							onChange={(e) => setAiPrompt(e.target.value)}
 							disabled={aiLoading}
+							aria-label="Describe the transaction to add"
+							spellCheck={false}
+							autoComplete="off"
 							onKeyDown={(e) => {
 								if (e.key === "Enter") {
 									e.preventDefault();
@@ -491,7 +494,7 @@ export function Transactions() {
 					<div className="relative flex-1">
 						<Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 						<Input
-							placeholder="Search transactions..."
+							placeholder="Search transactions…"
 							value={searchQuery}
 							onChange={(e) => setSearchQueryParam(e.target.value)}
 							className="pl-10"

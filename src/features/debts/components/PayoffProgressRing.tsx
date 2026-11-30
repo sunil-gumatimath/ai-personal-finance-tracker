@@ -20,27 +20,31 @@ export function PayoffProgressRing({
       aria-hidden="true"
       className="relative flex items-center justify-center h-14 w-14 shrink-0"
     >
-      <svg className="w-full h-full transform -rotate-90">
-        <circle
-          cx="28"
-          cy="28"
-          r={radius}
-          className="stroke-muted"
-          strokeWidth="3.5"
-          fill="transparent"
-        />
-        <circle
-          cx="28"
-          cy="28"
-          r={radius}
-          stroke={color}
-          strokeWidth="3.5"
-          fill="transparent"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-          className="transition-all duration-300 ease-out"
-        />
+      <svg className="w-full h-full">
+        {/* Rotation lives on a <g> (not the <svg> root) with fill-box origin so
+            the transform resolves against the ring geometry in every browser. */}
+        <g className="rotate-[-90deg] [transform-box:fill-box] origin-center">
+          <circle
+            cx="28"
+            cy="28"
+            r={radius}
+            className="stroke-muted"
+            strokeWidth="3.5"
+            fill="transparent"
+          />
+          <circle
+            cx="28"
+            cy="28"
+            r={radius}
+            stroke={color}
+            strokeWidth="3.5"
+            fill="transparent"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap="round"
+            className="transition-[stroke-dashoffset] duration-300 ease-out"
+          />
+        </g>
       </svg>
       <div className="absolute flex flex-col items-center justify-center">
         <span className="text-xs font-bold">{Math.round(percentage)}%</span>

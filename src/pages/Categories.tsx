@@ -292,7 +292,7 @@ export function Categories() {
                     <div className="relative flex items-center justify-between mb-3">
                         <span className="text-sm font-medium text-muted-foreground">Total Categories</span>
                         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <Tag className="h-4 w-4" />
+                            <Tag className="h-4 w-4" aria-hidden="true" />
                         </div>
                     </div>
                     <div className="relative mb-2">
@@ -310,7 +310,7 @@ export function Categories() {
                     <div className="relative flex items-center justify-between mb-3">
                         <span className="text-sm font-medium text-muted-foreground">Income Categories</span>
                         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--income)]/10 text-[var(--income)]">
-                            <TrendingUp className="h-4 w-4" />
+                            <TrendingUp className="h-4 w-4" aria-hidden="true" />
                         </div>
                     </div>
                     <div className="relative mb-2">
@@ -328,7 +328,7 @@ export function Categories() {
                     <div className="relative flex items-center justify-between mb-3">
                         <span className="text-sm font-medium text-muted-foreground">Expense Categories</span>
                         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--expense)]/10 text-[var(--expense)]">
-                            <TrendingDown className="h-4 w-4" />
+                            <TrendingDown className="h-4 w-4" aria-hidden="true" />
                         </div>
                     </div>
                     <div className="relative mb-2">
@@ -373,7 +373,7 @@ export function Categories() {
                     <form onSubmit={handleSubmit} className="space-y-5">
                         {/* Live Preview block */}
                         <div className="space-y-2">
-                            <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Live Preview</Label>
+                            <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Live Preview</span>
                             <div
                                 className="flex items-center gap-3 rounded-xl border p-4 bg-muted/20 backdrop-blur-sm"
                                 style={{
@@ -405,7 +405,7 @@ export function Categories() {
                             <Label htmlFor="category-name">Name</Label>
                             <Input
                                 id="category-name"
-                                placeholder="Category name"
+                                placeholder="Category name…"
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                 required
@@ -431,7 +431,7 @@ export function Categories() {
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Color Palette</Label>
+                            <span className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Color Palette</span>
                             <div className="flex flex-wrap gap-2">
                                 {SWATCHES.map((swatch) => (
                                     <button
@@ -456,7 +456,7 @@ export function Categories() {
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Category Icon</Label>
+                            <span className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Category Icon</span>
                             <div className="grid grid-cols-5 gap-2 max-h-[140px] overflow-y-auto p-1 border border-border/30 rounded-xl bg-background/20">
                                 {ICON_OPTIONS.map(({ value: iconName, name: iconNameLabel }) => {
                                     const IconOption = iconMap[iconName] || Tag

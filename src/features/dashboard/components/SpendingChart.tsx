@@ -9,7 +9,7 @@ import {
     ChartTooltip,
 } from '@/components/ui/chart'
 import { cn } from '@/lib/utils'
-import { formatCompactCurrency } from '@/lib/number'
+import { formatCompactCurrency, formatPercent } from '@/lib/number'
 import { currencyLocales } from '@/types/preferences'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Link } from 'react-router-dom'
@@ -59,6 +59,7 @@ interface CustomTooltipProps {
     formatCurrency: (amount: number) => string
     showIncome: boolean
     showExpenses: boolean
+    locale: string
 }
 
 const CustomTooltip = ({
@@ -68,6 +69,7 @@ const CustomTooltip = ({
     formatCurrency,
     showIncome,
     showExpenses,
+    locale,
 }: CustomTooltipProps) => {
     if (!active || !payload || payload.length === 0) return null
 
@@ -89,7 +91,7 @@ const CustomTooltip = ({
                             <span className="h-2 w-2 rounded-full bg-[var(--income)]" />
                             Income
                         </div>
-                        <span className="font-bold text-foreground font-mono">{formatCurrency(income)}</span>
+                        <span className="font-bold text-foreground font-mono tabular-nums">{formatCurrency(income)}</span>
                     </div>
                 )}
                 {showExpenses && (
@@ -98,7 +100,7 @@ const CustomTooltip = ({
                             <span className="h-2 w-2 rounded-full bg-[var(--expense)]" />
                             Expenses
                         </div>
-                        <span className="font-bold text-foreground font-mono">{formatCurrency(expenses)}</span>
+                        <span className="font-bold text-foreground font-mono tabular-nums">{formatCurrency(expenses)}</span>
                     </div>
                 )}
             </div>
@@ -108,7 +110,7 @@ const CustomTooltip = ({
                     <div className="flex items-center justify-between text-xs font-semibold">
                         <span className="text-muted-foreground">Net Flow</span>
                         <span className={cn(
-                            "font-mono font-bold",
+                            "font-mono font-bold tabular-nums",
                             net >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
                         )}>
                             {net >= 0 ? '+' : ''}{formatCurrency(net)}
@@ -116,7 +118,7 @@ const CustomTooltip = ({
                     </div>
                     <div className="flex items-center justify-between text-[10px] font-semibold text-muted-foreground">
                         <span>Savings Rate</span>
-                        <span>{monthSavingsRate >= 0 ? monthSavingsRate.toFixed(0) : 0}%</span>
+                        <span className="tabular-nums">{formatPercent(monthSavingsRate >= 0 ? monthSavingsRate : 0, 0, locale)}</span>
                     </div>
                 </div>
             )}
@@ -169,10 +171,10 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                                     : "bg-[var(--expense)]/10 text-[var(--expense)] border-[var(--expense)]/20"
                             )}>
                                 {netFlow >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
-                                <span>{netFlow >= 0 ? 'Net Inflow' : 'Net Outflow'}: {formatCurrency(Math.abs(netFlow))}</span>
+                                <span className="tabular-nums">{netFlow >= 0 ? 'Net Inflow' : 'Net Outflow'}: {formatCurrency(Math.abs(netFlow))}</span>
                             </div>
                             <div className="flex items-center gap-1 px-3 py-1 rounded-full border border-border/20 bg-muted/40 font-semibold text-muted-foreground">
-                                <span>{savingsRate.toFixed(0)}% Savings Rate</span>
+                                <span className="tabular-nums">{formatPercent(savingsRate, 0, locale)} Savings Rate</span>
                             </div>
                         </div>
                     )}
@@ -286,6 +288,7 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                                         formatCurrency={formatCurrency}
                                         showIncome={visibleSeries.income}
                                         showExpenses={visibleSeries.expenses}
+                                        locale={locale}
                                     />
                                 }
                             />

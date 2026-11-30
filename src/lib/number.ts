@@ -72,3 +72,25 @@ export function formatCompactCurrency(
 		return `${value.toExponential(1)}`;
 	}
 }
+
+/**
+ * Locale-aware percentage formatting (e.g. `12.3%`, `12%`).
+ *
+ * Replaces the scattered `value.toFixed(n) + "%"` pattern, which hardcodes a
+ * `.` decimal separator and ignores the runtime locale. Pass a `locale` to
+ * honour the user's preferences; it never throws mid-render on a bad locale.
+ */
+export function formatPercent(
+	value: number,
+	maximumFractionDigits = 1,
+	locale = "en-US",
+): string {
+	try {
+		return `${new Intl.NumberFormat(locale, {
+			style: "percent",
+			maximumFractionDigits,
+		}).format(value / 100)}`;
+	} catch {
+		return `${value.toFixed(maximumFractionDigits)}%`;
+	}
+}

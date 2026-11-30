@@ -333,7 +333,7 @@ export function Settings() {
 		setIsDeletingAccount(true);
 		try {
 			await deleteAccount();
-			toast.success("Goodbye! We'll miss you. 👋", {
+			toast.success("Account deleted. You can sign up again anytime.", {
 				description:
 					"Your account and all associated data have been permanently deleted.",
 			});
@@ -399,6 +399,8 @@ export function Settings() {
 									</Label>
 									<Input
 										id="fullName"
+										name="fullName"
+										autoComplete="name"
 										value={profileData.fullName}
 										onChange={(e) =>
 											setProfileData({
@@ -416,7 +418,9 @@ export function Settings() {
 									</Label>
 									<Input
 										id="email"
+										name="email"
 										type="email"
+										autoComplete="email"
 										value={profileData.email}
 										disabled
 										className="h-9 text-sm bg-muted/30"
@@ -432,7 +436,7 @@ export function Settings() {
 								{isSavingProfile ? (
 									<>
 										<Loader2 className="mr-1.5 h-3.5 w-3.5 motion-safe:animate-spin" />
-										Saving...
+										Saving…
 									</>
 								) : (
 									"Save Changes"
@@ -452,7 +456,7 @@ export function Settings() {
 						</div>
 						<div className="p-4 space-y-4">
 							<div className="space-y-2">
-								<Label className="text-xs text-muted-foreground">Theme</Label>
+								<span className="text-xs text-muted-foreground">Theme</span>
 								<ThemeSelector />
 							</div>
 
@@ -556,9 +560,9 @@ export function Settings() {
 						<div className="p-4 space-y-4">
 							{/* Provider */}
 							<div className="space-y-1.5">
-								<Label className="text-xs flex items-center gap-1.5">
-									<Sparkles className="h-3 w-3" /> AI Provider
-								</Label>
+								<div className="text-xs flex items-center gap-1.5">
+									<Sparkles className="h-3 w-3" aria-hidden="true" /> AI Provider
+								</div>
 								<p className="text-sm font-medium">KiloCode</p>
 								<p className="text-xs text-muted-foreground">
 									Use your Kilo Gateway API key from{" "}
@@ -592,11 +596,13 @@ export function Settings() {
 									<div className="relative flex items-center">
 										<Input
 											id="aiApiKey"
+											name="aiApiKey"
 											type={showKey ? "text" : "password"}
+											autoComplete="off"
 											placeholder={
 												preferences.kilocodeApiKeyConfigured
 													? "Configured — enter a new key to replace"
-													: "Kilo Gateway API key..."
+													: "Kilo Gateway API key (e.g. sk-…)"
 											}
 											value={aiSettings.kilocodeApiKey}
 											onChange={(e) =>
@@ -682,7 +688,7 @@ export function Settings() {
 									) : (
 										<Save className="h-3.5 w-3.5" />
 									)}
-									{aiSaving ? "Saving..." : "Save AI Settings"}
+									{aiSaving ? "Saving…" : "Save AI Settings"}
 								</Button>
 							</div>
 						</div>
@@ -713,7 +719,7 @@ export function Settings() {
 									{isSendingReset ? (
 										<>
 											<Loader2 className="mr-1.5 h-3.5 w-3.5 motion-safe:animate-spin" />
-											Sending...
+											Sending…
 										</>
 									) : (
 										<>
@@ -769,7 +775,7 @@ export function Settings() {
 											{isDeletingAccount ? (
 												<>
 													<Loader2 className="mr-1.5 h-3.5 w-3.5 motion-safe:animate-spin" />
-													Deleting...
+													Deleting…
 												</>
 											) : (
 												<>

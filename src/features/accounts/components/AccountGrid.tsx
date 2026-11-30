@@ -102,7 +102,7 @@ export function AccountsEmptyState({ onCreate }: { onCreate: () => void }) {
 					onClick={onCreate}
 					className="h-12 px-10 rounded-xl gap-2 bg-primary shadow-xl shadow-primary/20 font-black tracking-wide"
 				>
-					<Plus className="h-5 w-5" />
+					<Plus className="h-5 w-5" aria-hidden="true" />
 					Create Account
 				</Button>
 			</CardContent>
@@ -118,7 +118,7 @@ export function AddAccountPrompt({ onCreate }: { onCreate: () => void }) {
 			className="flex w-full items-center justify-center gap-4 rounded-xl border-2 border-dashed border-border/50 bg-card/20 p-12 transition-[border-color,background-color] duration-200 hover:border-primary/50 hover:bg-primary/5 group"
 		>
 			<div className="flex h-14 w-14 items-center justify-center rounded-xl bg-secondary border border-border/50 shadow-sm transition-[transform,border-color] duration-200 [@media(hover:hover)]:group-hover:scale-105 group-hover:border-primary/30">
-				<Plus className="h-6 w-6 text-muted-foreground group-hover:text-primary transition-colors" />
+				<Plus className="h-6 w-6 text-muted-foreground group-hover:text-primary transition-colors" aria-hidden="true" />
 			</div>
 			<span className="font-black text-muted-foreground group-hover:text-foreground transition-colors uppercase tracking-[0.2em] text-xs">
 				Add New Account

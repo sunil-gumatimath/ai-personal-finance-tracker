@@ -65,7 +65,7 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
                             <Receipt className="h-4 w-4" />
                         </div>
                         <div>
-                            <h3 className="text-base font-semibold">Recent Transactions</h3>
+                            <h2 className="text-base font-semibold">Recent Transactions</h2>
                             <p className="text-xs text-muted-foreground">Your latest activity</p>
                         </div>
                     </div>
@@ -102,7 +102,7 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
                         <Receipt className="h-4 w-4" />
                     </div>
                     <div>
-                        <h3 className="text-base font-semibold">Recent Transactions</h3>
+                        <h2 className="text-base font-semibold">Recent Transactions</h2>
                         <p className="text-xs text-muted-foreground">Your latest activity</p>
                     </div>
                 </div>
@@ -171,7 +171,7 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
                             <div className="text-right shrink-0">
                                 <p
                                     className={cn(
-                                        'font-semibold text-sm',
+                                        'font-semibold text-sm tabular-nums',
                                         isIncome ? 'text-[var(--income)]' : 'text-[var(--expense)]'
                                     )}
                                 >

@@ -75,6 +75,7 @@ export function AccountFormDialog({
 								onChange={(e) => onChange({ name: e.target.value })}
 								required
 								className="h-11"
+								autoComplete="off"
 							/>
 						</div>
 
@@ -118,6 +119,7 @@ export function AccountFormDialog({
 									onChange={(e) => onChange({ balance: e.target.value })}
 									className="h-11"
 									aria-describedby="balance-help"
+									autoComplete="off"
 								/>
 								{/* Balances may legitimately be negative (credit cards) — no min. */}
 								<p id="balance-help" className="text-xs text-muted-foreground">

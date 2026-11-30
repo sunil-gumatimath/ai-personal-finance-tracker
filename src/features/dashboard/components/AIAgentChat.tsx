@@ -695,7 +695,7 @@ export function AIAgentChat() {
 					{/* Inline cooldown feedback — the disabled button alone isn't enough */}
 					{cooldownHintVisible && isCoolingDown && (
 						<p role="status" className="pt-1 text-[10px] text-muted-foreground">
-							Easy there - wait {cooldownSeconds}s between messages.
+							Easy there — wait {cooldownSeconds}{" "}s between messages.
 						</p>
 					)}
 				</div>

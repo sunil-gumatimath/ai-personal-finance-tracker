@@ -32,12 +32,12 @@ export function DeleteAccountDialog({
 			<AlertDialogContent className="sm:max-w-[425px]">
 				<AlertDialogHeader>
 					<AlertDialogTitle className="flex items-center gap-2 text-destructive">
-						<Trash2 className="h-5 w-5" />
+						<Trash2 className="h-5 w-5" aria-hidden="true" />
 						Delete Account
 					</AlertDialogTitle>
 					<AlertDialogDescription className="space-y-3">
 						<span className="block">
-							Are you sure you want to delete <strong>"{account?.name}"</strong>?
+							Are you sure you want to delete <strong>“{account?.name}”</strong>?
 						</span>
 						{linkedTransactionsCount > 0 && (
 							<span className="block p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium">

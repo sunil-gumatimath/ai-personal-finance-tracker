@@ -248,7 +248,7 @@ export function Budgets() {
             }}
             className="w-full sm:w-auto"
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
             Create Budget
           </Button>
         }
@@ -261,7 +261,7 @@ export function Budgets() {
                     <div className="relative flex items-center justify-between mb-3">
                         <span className="text-sm font-medium text-muted-foreground">Total Budget</span>
                         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-primary">
-                            <Target className="h-3 w-3" />
+                            <Target className="h-3 w-3" aria-hidden="true" />
                         </div>
                     </div>
                     <div className="relative mb-3">
@@ -399,7 +399,7 @@ export function Budgets() {
                         <div className="relative mb-6">
                             <div className="absolute inset-0 bg-primary/10 blur-2xl rounded-full scale-150" />
                             <div className="relative flex h-16 w-16 items-center justify-center rounded-xl bg-background/50 text-primary border border-border/50">
-                                <Target className="h-8 w-8" />
+                                <Target className="h-8 w-8" aria-hidden="true" />
                             </div>
                         </div>
                         <h3 className="text-xl font-bold tracking-tight mb-2">No budgets yet</h3>
@@ -413,7 +413,7 @@ export function Budgets() {
                             }}
                             className="gap-2"
                         >
-                            <Plus className="h-4 w-4" />
+                            <Plus className="h-4 w-4" aria-hidden="true" />
                             Create Your First Budget
                         </Button>
                     </div>
@@ -598,7 +598,7 @@ export function Budgets() {
                                 step="0.01"
                                 min="0.01"
                                 inputMode="decimal"
-                                placeholder="0.00"
+                                placeholder="e.g. 500…"
                                 value={formData.amount}
                                 onChange={(e) => {
                                     setFormData({ ...formData, amount: e.target.value })
@@ -666,7 +666,7 @@ export function Budgets() {
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             Delete the budget for{" "}
-                            <strong>"{budgetToDelete?.category?.name || 'Unknown Category'}"</strong>?
+                            <strong>“{budgetToDelete?.category?.name || 'Unknown Category'}”</strong>?
                             This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,8 @@ function classifyCredentialError(message: string): CredentialField | null {
 export function Login() {
     const navigate = useNavigate()
     const { signIn } = useAuth()
+    const emailRef = useRef<HTMLInputElement>(null)
+    const passwordRef = useRef<HTMLInputElement>(null)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
     const [formError, setFormError] = useState<string | null>(null)
@@ -57,12 +59,19 @@ export function Login() {
             console.error('Login error:', error)
             const message =
                 error instanceof Error ? error.message : 'Failed to sign in'
-            // Single error channel: inline alert (no duplicate toast).
-            setFormError(message)
-            setErrorField(classifyCredentialError(message))
+            reportError(message)
         } finally {
             setIsSubmitting(false)
         }
+    }
+
+    // Single error channel: inline alert (no duplicate toast). Also moves focus
+    // to the offending field so keyboard/SR users land on what to fix.
+    const reportError = (message: string) => {
+        const field = classifyCredentialError(message)
+        setFormError(message)
+        setErrorField(field)
+        ;(field === 'password' ? passwordRef : emailRef).current?.focus()
     }
 
     const describedBy = (field: CredentialField) =>
@@ -98,8 +107,10 @@ export function Login() {
                                 <Label htmlFor="email">Email</Label>
                                 <Input
                                     id="email"
+                                    ref={emailRef}
                                     type="email"
                                     placeholder="user@gmail.com"
+                                    spellCheck={false}
                                     value={formData.email}
                                     onChange={(e) =>
                                         updateField('email', e.target.value)
@@ -127,8 +138,10 @@ export function Login() {
                                 <div className="relative">
                                     <Input
                                         id="password"
+                                        ref={passwordRef}
                                         type={showPassword ? 'text' : 'password'}
-                                        placeholder="••••••••"
+                                        placeholder="••••••••…"
+                                        spellCheck={false}
                                         value={formData.password}
                                         onChange={(e) =>
                                             updateField('password', e.target.value)

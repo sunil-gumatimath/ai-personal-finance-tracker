@@ -64,6 +64,7 @@ export function ForgotPassword() {
                                     id="email"
                                     type="email"
                                     placeholder="user@gmail.com"
+                                    spellCheck={false}
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     required

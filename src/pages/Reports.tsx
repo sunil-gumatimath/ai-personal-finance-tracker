@@ -65,20 +65,12 @@ interface MonthlyPoint {
 	expenses: number;
 }
 
-const MONTH_LABELS = [
-	"Jan",
-	"Feb",
-	"Mar",
-	"Apr",
-	"May",
-	"Jun",
-	"Jul",
-	"Aug",
-	"Sep",
-	"Oct",
-	"Nov",
-	"Dec",
-];
+// Locale-aware short month names so axis labels follow the user's language.
+const MONTH_LABELS = Array.from({ length: 12 }, (_, i) =>
+	Intl.DateTimeFormat(undefined, { month: "short" }).format(
+		new Date(2024, i, 1),
+	),
+);
 
 const CATEGORY_COLORS = [
 	"var(--expense)",
@@ -296,8 +288,8 @@ export function Reports() {
 
 	const periodLabel =
 		viewMode === "month"
-			? format(periodDate, "MMMM yyyy")
-			: `Last 12 months (${format(new Date(), "MMM yyyy")})`;
+			? new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(periodDate)
+			: `Last 12 months (${new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" }).format(new Date())})`;
 
 	const shiftPeriod = (delta: number) => {
 		setPeriodDate(
@@ -335,7 +327,7 @@ export function Reports() {
 			doc.setFontSize(10);
 			doc.setTextColor(100);
 			doc.text(
-				`${periodLabel} — generated ${formatUserDateLong(new Date(), preferences)} ${format(new Date(), "HH:mm")}`,
+				`${periodLabel} — generated ${formatUserDateLong(new Date(), preferences)} ${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date())}`,
 				14,
 				25,
 			);
@@ -374,7 +366,7 @@ export function Reports() {
 			const txRows = periodTransactionsSorted
 				.slice(0, 50)
 				.map((t) => [
-					t.date,
+					formatUserDate(parseTransactionDate(t.date), preferences),
 					t.type,
 					t.category?.name || "-",
 					t.description || "",
@@ -473,7 +465,7 @@ export function Reports() {
 			)}
 
 			{/* Period selector */}
-			<div className="group surface surface-hover backdrop-blur-sm p-6 transition-all duration-300 hover:border-border hover:bg-card/80">
+			<div className="group surface surface-hover backdrop-blur-sm p-6 transition duration-300 hover:border-border hover:bg-card/80">
 				<div className="surface-sheen absolute inset-0 pointer-events-none" />
 				<div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<div className="flex items-center gap-2">

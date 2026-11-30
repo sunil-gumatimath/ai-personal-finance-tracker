@@ -8,6 +8,8 @@ import {
 	X,
 	RefreshCw,
 	Settings,
+	Pause,
+	Play,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
@@ -216,9 +218,9 @@ export function AICoach({
 								AI Financial Coach
 							</span>
 						</div>
-						<h3 className="text-sm font-semibold text-foreground truncate">
+						<h2 className="text-sm font-semibold text-foreground truncate">
 							{currentInsight.title}
-						</h3>
+						</h2>
 						<p className="text-xs text-muted-foreground line-clamp-1">
 							{currentInsight.description}
 						</p>
@@ -226,6 +228,22 @@ export function AICoach({
 
 					{/* Actions */}
 					<div className="flex items-center gap-3 shrink-0">
+							{insights.length > 1 && (
+								<Button
+									size="sm"
+									variant="ghost"
+									className="h-8 w-8 rounded-lg active:scale-[0.98]"
+									aria-label={paused ? "Play insights" : "Pause insights"}
+									aria-pressed={paused}
+									onClick={() => setPaused((prev) => !prev)}
+								>
+									{paused ? (
+										<Play className="h-4 w-4" aria-hidden="true" />
+									) : (
+										<Pause className="h-4 w-4" aria-hidden="true" />
+									)}
+								</Button>
+							)}
 						{insights.length > 1 && (
 							<div className="hidden sm:flex items-center gap-1.5 mr-2">
 								{insights.map((_, i) => (
@@ -233,10 +251,12 @@ export function AICoach({
 										key={i}
 										type="button"
 										aria-label={`Show insight ${i + 1} of ${insights.length}`}
-										aria-current={clampedIndex === i}
+										aria-current={clampedIndex === i ? "true" : undefined}
 										onClick={() => setCurrentIndex(i)}
 										className={cn(
-											"h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out",
+											// The visible dot is tiny, so a transparent ::after extends
+											// the tap target to ~26px without enlarging the visual.
+											"relative h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out after:content-[''] after:absolute after:-inset-2.5 after:rounded-full",
 											clampedIndex === i
 												? "bg-primary w-3"
 												: "bg-muted-foreground/30 hover:bg-muted-foreground/50 w-1.5",

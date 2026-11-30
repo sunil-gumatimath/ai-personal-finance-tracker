@@ -51,32 +51,47 @@ interface LogDetailDrawerProps {
 /** Icon-only ghost button that copies a value and flashes a check on success. */
 function CopyButton({ value, label }: { value: string; label: string }) {
 	const [copied, setCopied] = useState(false);
+	const [failed, setFailed] = useState(false);
 
 	const handleCopy = async () => {
+		setFailed(false);
 		try {
 			await navigator.clipboard.writeText(value);
 			setCopied(true);
 			window.setTimeout(() => setCopied(false), 1500);
 		} catch {
-			// Clipboard unavailable (permissions/insecure context) — no-op.
+			// Clipboard unavailable (permissions/insecure context) — surface it.
+			setFailed(true);
+			window.setTimeout(() => setFailed(false), 2000);
 		}
 	};
 
 	return (
-		<Button
-			type="button"
-			variant="ghost"
-			size="icon"
-			className="h-6 w-6 shrink-0"
-			onClick={handleCopy}
-			aria-label={`Copy ${label}`}
-		>
-			{copied ? (
-				<Check className="h-3 w-3 text-[var(--success)]" aria-hidden="true" />
-			) : (
-				<Copy className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+		<span className="flex items-center gap-1">
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon"
+				className="h-6 w-6 shrink-0"
+				onClick={handleCopy}
+				aria-label={`Copy ${label}`}
+			>
+				{copied ? (
+					<Check className="h-3 w-3 text-[var(--success)]" aria-hidden="true" />
+				) : (
+					<Copy className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+				)}
+			</Button>
+			{/* Success and failure both announce politely; failure is also visible. */}
+			<span role="status" aria-live="polite" className="sr-only">
+				{failed ? "Copy failed" : copied ? "Copied" : ""}
+			</span>
+			{failed && (
+				<span className="text-[10px] text-destructive whitespace-nowrap">
+					Copy failed
+				</span>
 			)}
-		</Button>
+		</span>
 	);
 }
 
@@ -112,7 +127,7 @@ export function LogDetailDrawer({
 									<div
 										className={`flex items-center justify-center h-12 w-12 rounded-xl border shrink-0 ${actionColors.bg} ${actionColors.border} ${actionColors.text}`}
 									>
-										<IconComp className="h-5 w-5" />
+										<IconComp className="h-5 w-5" aria-hidden="true" />
 									</div>
 								);
 							})()}
@@ -127,7 +142,7 @@ export function LogDetailDrawer({
 						</div>
 
 						{/* Drawer Content */}
-						<div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+						<div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-6 custom-scrollbar">
 							{/* Summary Card */}
 							<div className="space-y-3">
 								<h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">

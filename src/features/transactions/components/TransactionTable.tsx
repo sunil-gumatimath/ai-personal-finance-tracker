@@ -595,7 +595,7 @@ export function TransactionTable({
 				</p>
 				{hasActiveFilters && onClearFilters && (
 					<Button variant="outline" className="mt-4" onClick={onClearFilters}>
-						Clear filters
+						Clear Filters
 					</Button>
 				)}
 				{!hasActiveFilters && (

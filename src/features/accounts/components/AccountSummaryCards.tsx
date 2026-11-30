@@ -74,7 +74,7 @@ export function AccountSummaryCards({
 			</Card>
 
 			<Card className="surface backdrop-blur-md group border-[var(--income)]/20 bg-[var(--income)]/[0.03]">
-				<div className="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[var(--income)]/10 blur-3xl [@media(hover:hover)]:group-hover:scale-125 motion-reduce:group-hover:scale-100 transition-transform" />
+				<div className="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[var(--income)]/10 blur-3xl [@media(hover:hover)]:group-hover:scale-125 motion-reduce:group-hover:scale-100 transition-transform" aria-hidden="true" />
 				<CardHeader className="pb-2">
 					<div className="flex items-center justify-between">
 						<CardTitle className="text-[10px] font-black uppercase tracking-widest text-[var(--income)]/70">
@@ -93,7 +93,7 @@ export function AccountSummaryCards({
 			</Card>
 
 			<Card className="surface backdrop-blur-md group border-[var(--expense)]/20 bg-[var(--expense)]/[0.03]">
-				<div className="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[var(--expense)]/10 blur-3xl [@media(hover:hover)]:group-hover:scale-125 motion-reduce:group-hover:scale-100 transition-transform" />
+				<div className="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[var(--expense)]/10 blur-3xl [@media(hover:hover)]:group-hover:scale-125 motion-reduce:group-hover:scale-100 transition-transform" aria-hidden="true" />
 				<CardHeader className="pb-2">
 					<div className="flex items-center justify-between">
 						<CardTitle className="text-[10px] font-black uppercase tracking-widest text-[var(--expense)]/70">

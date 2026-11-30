@@ -34,6 +34,8 @@ import {
     ChartContainer,
     ChartTooltip,
 } from '@/components/ui/chart'
+import { formatPercent } from '@/lib/number'
+import { currencyLocales } from '@/types/preferences'
 
 interface BudgetOverviewProps {
     spendingByCategory: SpendingByCategory[]
@@ -83,9 +85,10 @@ const getCategoryIcon = (categoryName: string) => {
 // Custom tooltip component
 type CustomTooltipProps = TooltipProps<number, string> & {
     formatCurrency: (amount: number) => string
+    locale: string
 }
 
-const CustomTooltip = ({ active, payload, formatCurrency }: CustomTooltipProps) => {
+const CustomTooltip = ({ active, payload, formatCurrency, locale }: CustomTooltipProps) => {
     if (active && payload && payload.length) {
         const data = payload[0]?.payload as ChartDatum
         return (
@@ -104,7 +107,7 @@ const CustomTooltip = ({ active, payload, formatCurrency }: CustomTooltipProps) 
                     </div>
                     <div className="flex justify-between items-center">
                         <span className="text-xs text-muted-foreground">Share</span>
-                        <span className="font-medium text-sm">{data.percentage.toFixed(1)}%</span>
+                        <span className="font-medium text-sm tabular-nums">{formatPercent(data.percentage, 1, locale)}</span>
                     </div>
                 </div>
             </div>
@@ -157,7 +160,8 @@ const renderActiveShape = (props: React.ComponentProps<typeof Sector>) => {
 };
 
 export function BudgetOverview({ spendingByCategory, previousMonthData, isLoading = false }: BudgetOverviewProps) {
-    const { formatCurrency } = usePreferences()
+    const { formatCurrency, preferences } = usePreferences()
+    const locale = currencyLocales[preferences.currency] || 'en-US'
     // Hover highlights temporarily; a click/tap pins a slice until it is
     // clicked again — so touch users can select slices too.
     const [hoverIndex, setHoverIndex] = useState<number | null>(null)
@@ -314,7 +318,7 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                         >
                             <PieChart>
                                 <ChartTooltip
-                                    content={<CustomTooltip formatCurrency={formatCurrency} />}
+                                    content={<CustomTooltip formatCurrency={formatCurrency} locale={locale} />}
                                 />
                                 <Pie
                                     data={chartData}
@@ -351,12 +355,12 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                             <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest max-w-[100px] truncate">
                                 {activeIndex !== null ? chartData[activeIndex].category : "Total Spent"}
                             </span>
-                            <span className="text-lg font-extrabold tracking-tight mt-0.5 text-foreground">
+                            <span className="text-lg font-extrabold tracking-tight mt-0.5 text-foreground tabular-nums">
                                 {formatCurrency(activeIndex !== null ? chartData[activeIndex].amount : totalSpending)}
                             </span>
-                            <span className="text-[9px] font-semibold text-muted-foreground/80 mt-0.5">
+                            <span className="text-[9px] font-semibold text-muted-foreground/80 mt-0.5 tabular-nums">
                                 {activeIndex !== null
-                                    ? `${chartData[activeIndex].percentage.toFixed(1)}%`
+                                    ? formatPercent(chartData[activeIndex].percentage, 1, locale)
                                     : "All Categories"}
                             </span>
                         </div>
@@ -427,7 +431,7 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                                                     />
                                                 </div>
                                                 <span className="text-[10px] font-bold text-muted-foreground/75 tabular-nums w-10 text-right">
-                                                    {cat.percentage.toFixed(0)}%
+                                                    {formatPercent(cat.percentage, 0, locale)}
                                                 </span>
                                             </div>
                                         </div>
@@ -446,7 +450,7 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                                                     <TrendingDown className="h-2.5 w-2.5" />
                                                 )}
                                                 {change.direction === 'up' ? '+' : '-'}
-                                                {change.percent.toFixed(0)}%
+                                                {formatPercent(change.percent, 0, locale)}
                                             </div>
                                         )}
                                     </button>

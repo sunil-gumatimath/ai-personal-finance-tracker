@@ -72,12 +72,12 @@ export function DebtModal({
                     <DialogTitle className="flex items-center gap-2">
                         {editingDebt ? (
                             <>
-                                <Pencil className="h-5 w-5 text-primary" />
+                                <Pencil className="h-5 w-5 text-primary" aria-hidden="true" />
                                 Edit Debt
                             </>
                         ) : (
                             <>
-                                <Plus className="h-5 w-5 text-primary" />
+                                <Plus className="h-5 w-5 text-primary" aria-hidden="true" />
                                 Add New Debt
                             </>
                         )}
@@ -94,6 +94,7 @@ export function DebtModal({
                             <Label htmlFor="debt-name">Debt Name</Label>
                             <Input
                                 id="debt-name"
+                                name="name"
                                 placeholder="e.g., Chase Sapphire Credit Card"
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -103,14 +104,14 @@ export function DebtModal({
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>Debt Type</Label>
+                                <Label htmlFor="debt-type">Debt Type</Label>
                                 <Select
                                     value={formData.type}
                                     onValueChange={(value: Debt['type']) =>
                                         setFormData({ ...formData, type: value })
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger id="debt-type">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -127,6 +128,7 @@ export function DebtModal({
                                 <Label htmlFor="original_amount">Original Balance</Label>
                                 <Input
                                     id="original_amount"
+                                    name="original_amount"
                                     type="number"
                                     min="0"
                                     step="0.01"
@@ -142,6 +144,7 @@ export function DebtModal({
                             <Label htmlFor="current_balance">Current Balance</Label>
                             <Input
                                 id="current_balance"
+                                name="current_balance"
                                 type="number"
                                 min="0"
                                 step="0.01"
@@ -162,6 +165,7 @@ export function DebtModal({
                                 <Label htmlFor="interest_rate">Interest Rate (%)</Label>
                                 <Input
                                     id="interest_rate"
+                                    name="interest_rate"
                                     type="number"
                                     min="0"
                                     step="0.01"
@@ -176,6 +180,7 @@ export function DebtModal({
                                 <Label htmlFor="minimum_payment">Minimum Monthly Payment</Label>
                                 <Input
                                     id="minimum_payment"
+                                    name="minimum_payment"
                                     type="number"
                                     min="0"
                                     step="0.01"
@@ -197,6 +202,7 @@ export function DebtModal({
                                 <Label htmlFor="due_day">Payment Due Day (1-31)</Label>
                                 <Input
                                     id="due_day"
+                                    name="due_day"
                                     type="number"
                                     min="1"
                                     max="31"
@@ -210,6 +216,7 @@ export function DebtModal({
                                 <Label htmlFor="lender">Lender / Financial Institution</Label>
                                 <Input
                                     id="lender"
+                                    name="lender"
                                     placeholder="e.g. Wells Fargo"
                                     value={formData.lender}
                                     onChange={(e) => setFormData({ ...formData, lender: e.target.value })}
@@ -222,6 +229,7 @@ export function DebtModal({
                                 <Label htmlFor="start_date">Start Date</Label>
                                 <Input
                                     id="start_date"
+                                    name="start_date"
                                     type="date"
                                     value={formData.start_date}
                                     onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
@@ -232,6 +240,7 @@ export function DebtModal({
                                 <Label htmlFor="end_date">End Date (Optional)</Label>
                                 <Input
                                     id="end_date"
+                                    name="end_date"
                                     type="date"
                                     value={formData.end_date}
                                     onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
@@ -240,7 +249,7 @@ export function DebtModal({
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Card Color Accent</Label>
+                            <span className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Card Color Accent</span>
                             <div className="flex flex-wrap gap-2">
                                 {DEBT_SWATCHES.map((color) => (
                                     <button
@@ -266,7 +275,8 @@ export function DebtModal({
                             <Label htmlFor="notes">Notes</Label>
                             <Textarea
                                 id="notes"
-                                placeholder="Additional details..."
+                                name="notes"
+                                placeholder="Additional details…"
                                 value={formData.notes}
                                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                                 rows={2}
