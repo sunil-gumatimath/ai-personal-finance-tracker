@@ -47,6 +47,7 @@ import { parseTransactionDate } from "@/lib/date-utils";
 import { savingsRatePercent } from "@/lib/date-range";
 import { formatCompactCurrency, toNumber } from "@/lib/number";
 import { formatUserDate, formatUserDateLong } from "@/lib/format-date";
+import { formatExportCurrency } from "@/lib/export-format";
 import { currencyLocales } from "@/types/preferences";
 import type { Account, Transaction } from "@/types";
 import { cn } from "@/lib/utils";
@@ -345,9 +346,9 @@ export function Reports() {
 				startY: 32,
 				head: [["Summary", ""]],
 				body: [
-					["Income", formatCurrency(totals.income)],
-					["Expenses", formatCurrency(totals.expenses)],
-					["Net savings", formatCurrency(totals.net)],
+					["Income", formatExportCurrency(totals.income, formatCurrency)],
+					["Expenses", formatExportCurrency(totals.expenses, formatCurrency)],
+					["Net savings", formatExportCurrency(totals.net, formatCurrency)],
 					["Savings rate", `${savingsRate}%`],
 				],
 				theme: "striped",
@@ -356,7 +357,7 @@ export function Reports() {
 
 			const categoryRows = categorySpending
 				.slice(0, CATEGORY_TOP_N)
-				.map((c) => [c.category, formatCurrency(c.amount), `${c.percentage.toFixed(1)}%`]);
+				.map((c) => [c.category, formatExportCurrency(c.amount, formatCurrency), `${c.percentage.toFixed(1)}%`]);
 			if (categoryOverflow > 0) {
 				categoryRows.push([`…and ${categoryOverflow} more — see CSV export`, "", ""]);
 			}
@@ -378,7 +379,7 @@ export function Reports() {
 					t.type,
 					t.category?.name || "-",
 					t.description || "",
-					formatCurrency(toNumber(t.amount)),
+					formatExportCurrency(toNumber(t.amount), formatCurrency),
 				]);
 			autoTable(doc, {
 				startY: (doc.lastAutoTable?.finalY ?? 70) + 8,

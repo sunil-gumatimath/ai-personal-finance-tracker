@@ -571,6 +571,10 @@ export function Goals() {
                                             variant="outline"
                                             onClick={() => {
                                                 setSelectedGoal(goal)
+                                                // A cancelled contribution left the typed amount in state;
+                                                // opening another goal would prefill it and could submit
+                                                // the previous goal's value to the wrong record.
+                                                setContributeAmount('')
                                                 setIsContributeDialogOpen(true)
                                             }}
                                         >

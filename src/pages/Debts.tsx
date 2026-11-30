@@ -271,7 +271,6 @@ export function Debts() {
                       payments={paymentsByDebt[debt.id] ?? NO_PAYMENTS}
                       isLoadingHistory={loadingPaymentsId === debt.id}
                       setSelectedDebt={setSelectedDebt}
-                      paymentFormData={paymentFormData}
                       setPaymentFormData={setPaymentFormData}
                       setIsPaymentDialogOpen={setIsPaymentDialogOpen}
                       handleEdit={handleEdit}
@@ -307,7 +306,6 @@ export function Debts() {
                       payments={paymentsByDebt[debt.id] ?? NO_PAYMENTS}
                       isLoadingHistory={loadingPaymentsId === debt.id}
                       setSelectedDebt={setSelectedDebt}
-                      paymentFormData={paymentFormData}
                       setPaymentFormData={setPaymentFormData}
                       setIsPaymentDialogOpen={setIsPaymentDialogOpen}
                       handleEdit={handleEdit}

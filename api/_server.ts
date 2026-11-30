@@ -17,6 +17,7 @@ import {
   resolveCorsOrigin,
 } from './_config/server-config.js'
 import { resolveRouteEntry } from './_routes/index.js'
+import { BodyTooLargeError, readBoundedJson } from './_utils/read-body.js'
 
 const PORT = process.env.PORT || 3001
 
@@ -161,7 +162,8 @@ try {
       // a client-controlled client id, that let an unauthenticated caller
       // POST a multi-hundred-megabyte body repeatedly and OOM the process.
       // Checking Content-Length up front makes the cheap rejection happen
-      // first; the streaming cap below covers a lying or absent header.
+      // first; the reader below enforces the cap on the bytes actually sent,
+      // so a lying or absent header cannot bypass it.
       const declaredLength = Number(req.headers.get('content-length') ?? '0')
       if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BODY_BYTES) {
         return new Response(
@@ -170,11 +172,19 @@ try {
         )
       }
 
-      // Parse body
+      // Parse body with a byte cap applied while streaming.
       let body: Record<string, unknown> = {}
       try {
-        if (req.method !== 'GET' && req.method !== 'OPTIONS') body = await req.json()
-      } catch {
+        if (req.method !== 'GET' && req.method !== 'OPTIONS') {
+          body = await readBoundedJson(req, MAX_REQUEST_BODY_BYTES)
+        }
+      } catch (error) {
+        if (error instanceof BodyTooLargeError) {
+          return new Response(
+            JSON.stringify({ error: 'Request body too large' }),
+            { status: 413, headers },
+          )
+        }
         // empty / non-JSON body is fine
       }
 

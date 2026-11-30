@@ -41,6 +41,7 @@ import { parseTransactionDate } from "@/lib/date-utils";
 import { formatUserDate } from "@/lib/format-date";
 import { usePreferences } from "@/hooks/usePreferences";
 import { DEBT_TYPES } from "@/hooks/useDebts";
+import { emptyPaymentForm } from "@/features/debts/payment-form";
 import { toNumber } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import type { Debt, DebtPayment } from "@/types";
@@ -70,13 +71,6 @@ interface DebtCardProps {
   /** True while this debt's history is being fetched. */
   isLoadingHistory: boolean;
   setSelectedDebt: (debt: Debt) => void;
-  paymentFormData: {
-    amount: string;
-    principal_amount: string;
-    interest_amount: string;
-    payment_date: string;
-    notes: string;
-  };
   setPaymentFormData: React.Dispatch<React.SetStateAction<{
     amount: string;
     principal_amount: string;
@@ -101,7 +95,6 @@ export function DebtCard({
   payments,
   isLoadingHistory,
   setSelectedDebt,
-  paymentFormData,
   setPaymentFormData,
   setIsPaymentDialogOpen,
   handleEdit,
@@ -226,10 +219,7 @@ export function DebtCard({
                   <DropdownMenuItem
                     onClick={() => {
                       setSelectedDebt(debt);
-                      setPaymentFormData({
-                        ...paymentFormData,
-                        amount: debt.minimum_payment.toString(),
-                      });
+                      setPaymentFormData(emptyPaymentForm(debt.minimum_payment));
                       setIsPaymentDialogOpen(true);
                     }}
                   >
@@ -394,10 +384,7 @@ export function DebtCard({
                   className="h-7 text-xs gap-1 active:scale-[0.98] transition-transform duration-150 ease-out"
                   onClick={() => {
                     setSelectedDebt(debt);
-                    setPaymentFormData({
-                      ...paymentFormData,
-                      amount: debt.minimum_payment.toString(),
-                    });
+                    setPaymentFormData(emptyPaymentForm(debt.minimum_payment));
                     setIsPaymentDialogOpen(true);
                   }}
                 >
@@ -496,10 +483,7 @@ export function DebtCard({
             variant="outline"
             onClick={() => {
               setSelectedDebt(debt);
-              setPaymentFormData({
-                ...paymentFormData,
-                amount: debt.minimum_payment.toString(),
-              });
+              setPaymentFormData(emptyPaymentForm(debt.minimum_payment));
               setIsPaymentDialogOpen(true);
             }}
           >
