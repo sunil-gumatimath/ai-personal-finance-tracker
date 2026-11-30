@@ -35,6 +35,12 @@ describe("resolveAllowedModel", () => {
 		);
 	});
 
+	it("keeps every currently selectable model as-is", () => {
+		for (const model of FREE_AI_MODELS) {
+			expect(resolveAllowedModel(model.id)).toBe(model.id);
+		}
+	});
+
 	it("only allowlists models, and includes the current default", () => {
 		const ids = FREE_AI_MODELS.map((m) => m.id);
 		expect(new Set(ids).size).toBe(ids.length);

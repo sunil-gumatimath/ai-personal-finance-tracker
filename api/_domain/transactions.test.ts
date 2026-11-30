@@ -61,6 +61,18 @@ describe("transaction domain validation", () => {
 		expect(() =>
 			validateListTransactionsOptions({ since: "07/07/2026" }),
 		).toThrow(ValidationError);
+		// Shape-only validation used to accept these; Postgres then raised
+		// "invalid input syntax for type date" as an opaque 500.
+		for (const impossible of [
+			"2026-02-31",
+			"2026-13-01",
+			"2026-00-00",
+			"2026-04-31",
+		]) {
+			expect(() =>
+				validateListTransactionsOptions({ since: impossible }),
+			).toThrow(ValidationError);
+		}
 	});
 });
 

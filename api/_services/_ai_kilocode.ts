@@ -141,8 +141,6 @@ const LEGACY_DEFAULT_MODELS = [
 	"inclusionai/ling-3.0-flash-fin:free",
 	// Default before Ling 3.0 Flash Fin.
 	"inclusionai/ling-3.0-flash:free",
-	// Default before Ling 3.0 Flash — retired from the free catalog.
-	"nvidia/nemotron-3-ultra-550b-a55b:free",
 ];
 
 /** Resolves a saved model id to the model actually called: unset, unknown or legacy-default falls back to DEFAULT_MODEL. */
