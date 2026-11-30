@@ -15,6 +15,7 @@ import {
 import type { ApiRequest, ApiResponse } from "../_utils/types.js";
 import { logEvent } from "../_services/audit-log.service.js";
 import { migrateLegacyUser } from "../_services/legacy-user-migration.service.js";
+import { getClientId } from "../_config/server-config.js";
 
 type ErrorWithDetails = {
 	code?: unknown;
@@ -30,13 +31,6 @@ function asErrorDetails(error: unknown): ErrorWithDetails {
 
 function getErrorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
-}
-
-function getClientId(req: ApiRequest): string {
-	const raw = req.headers?.["x-forwarded-for"] || req.headers?.["x-real-ip"] || "unknown";
-	// x-forwarded-for can chain proxies ("client, proxy1, proxy2") — key on the
-	// leftmost (original client) entry so the key can't be rotated by spoofing.
-	return raw.split(",")[0]?.trim() || "unknown";
 }
 
 async function tryEnsureDefaultCategories(userId: string): Promise<void> {
@@ -272,7 +266,7 @@ async function handleSignup(req: ApiRequest, res: ApiResponse) {
 		return;
 	}
 
-	const clientId = getClientId(req);
+	const clientId = getClientId(req.headers);
 	const rateCheck = await checkRateLimit(clientId, "signup", true);
 	if (!rateCheck.allowed) {
 		await logEvent(null, {
@@ -457,7 +451,7 @@ async function handleLogin(req: ApiRequest, res: ApiResponse) {
 		return;
 	}
 
-	const clientId = getClientId(req);
+	const clientId = getClientId(req.headers);
 	const rateCheck = await checkRateLimit(clientId, "login", true);
 	if (!rateCheck.allowed) {
 		await logEvent(null, {

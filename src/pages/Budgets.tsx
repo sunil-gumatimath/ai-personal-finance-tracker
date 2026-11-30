@@ -137,23 +137,26 @@ export function Budgets() {
         setIsSaving(true)
 
         try {
-            const now = new Date()
-            // Format date as YYYY-MM-DD to avoid timezone issues with PostgreSQL DATE type
-            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-            const startDateStr = `${startOfMonth.getFullYear()}-${String(startOfMonth.getMonth() + 1).padStart(2, '0')}-01`
-
-            const budgetData = {
+            const baseData = {
                 category_id: formData.category_id,
                 amount,
                 period: formData.period,
-                start_date: startDateStr,
             }
 
             if (editingBudget) {
-                await api.budgets.update(editingBudget.id, budgetData)
+                // Never resend start_date on update. The backend derives the
+                // spend window from max(periodStart, budget.start_date), so
+                // overwriting it with the current month silently drops all
+                // spend from earlier periods. The edit dialog has no
+                // start-date field, so the stored value must be preserved.
+                await api.budgets.update(editingBudget.id, baseData)
                 toast.success('Budget updated successfully')
             } else {
-                await api.budgets.create(budgetData)
+                // Format date as YYYY-MM-DD to avoid timezone issues with PostgreSQL DATE type
+                const now = new Date()
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+                const startDateStr = `${startOfMonth.getFullYear()}-${String(startOfMonth.getMonth() + 1).padStart(2, '0')}-01`
+                await api.budgets.create({ ...baseData, start_date: startDateStr })
                 toast.success('Budget created successfully')
             }
 

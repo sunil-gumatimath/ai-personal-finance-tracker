@@ -51,9 +51,12 @@ export const MAX_WS_CLIENTS = 50;
  * who can set the header gets at most one extra bucket, not a bypass of any
  * auth check.
  */
-export function getClientId(headers: {
-  get(name: string): string | null;
-}): string {
+export function getClientId(
+  headers:
+    | { get(name: string): string | null }
+    | Record<string, string | string[] | undefined>
+    | undefined,
+): string {
   // Defensive: this is called from two runtimes with two different header
   // shapes (a WHATWG `Headers` from the Bun dev server, a plain record from
   // the Vercel handler). Accept either, and never throw -- a rate limiter

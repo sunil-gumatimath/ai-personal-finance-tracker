@@ -122,8 +122,6 @@ export const LEGACY_DEFAULT_AI_MODELS = [
 	"inclusionai/ling-3.0-flash-fin:free",
 	// Default before Ling 3.0 Flash Fin.
 	"inclusionai/ling-3.0-flash:free",
-	// Default before Ling 3.0 Flash.
-	"nvidia/nemotron-3-ultra-550b-a55b:free",
 ];
 
 /** Resolve a saved model to a currently-allowed one, else the default. */

@@ -20,9 +20,6 @@ describe("resolveKiloModel", () => {
 		expect(resolveKiloModel("inclusionai/ling-3.0-flash:free")).toBe(
 			CURRENT_DEFAULT,
 		);
-		expect(resolveKiloModel("nvidia/nemotron-3-ultra-550b-a55b:free")).toBe(
-			CURRENT_DEFAULT,
-		);
 		expect(resolveKiloModel("  INCLUSIONAI/LING-3.0-FLASH  ")).toBe(
 			CURRENT_DEFAULT,
 		);
@@ -32,6 +29,12 @@ describe("resolveKiloModel", () => {
 		expect(resolveKiloModel("  Poolside/Laguna-XS-2.1:Free  ")).toBe(
 			"Poolside/Laguna-XS-2.1:Free",
 		);
+	});
+
+	it("does not rewrite any currently selectable model", () => {
+		for (const id of getFreeModelIds()) {
+			expect(resolveKiloModel(id)).toBe(id);
+		}
 	});
 
 	it("falls back to default for models that left the free catalog", () => {

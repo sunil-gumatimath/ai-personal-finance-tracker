@@ -1,5 +1,5 @@
 import type { LogEntry } from "@/types/api";
-import { formatUserDateLong } from "@/lib/format-date";
+import { formatUserDate } from "@/lib/format-date";
 import { toNumber } from "@/lib/number";
 
 /**
@@ -17,7 +17,7 @@ export interface FormatOptions {
 	locale?: string;
 	/** The user's `dateFormat` pattern, e.g. "dd/MM/yyyy". */
 	dateFormat?: string;
-	/** The user's currency, reused by `formatUserDateLong` for its locale. */
+	/** Retained for callers that still pass it; date output now follows `dateFormat`. */
 	dateLocaleCurrency?: string;
 }
 
@@ -35,9 +35,10 @@ function resolveFormatOptions(opts?: FormatOptions): Required<FormatOptions> {
 /**
  * Render a timestamp honouring the user's Date Format preference.
  *
- * Delegates to `formatUserDateLong`, which is the shared implementation. The
- * absolute form keeps its time component, so the date part goes through the
- * preference and the time is appended in the user's locale.
+ * The date part goes through `formatUserDate` — the app's single consumer of
+ * the Date Format setting. `formatUserDateLong` ignored the pattern and
+ * rendered a browser-locale, month-name date on this page only. The absolute
+ * form keeps its time component, appended in the user's locale.
  */
 function formatDateForUser(
 	date: Date,
@@ -45,9 +46,7 @@ function formatDateForUser(
 	withTime: boolean,
 ): string {
 	if (Number.isNaN(date.getTime())) return "—";
-	// `formatUserDateLong` needs a currency to derive a locale; reuse the one
-	// already resolved for amounts so both render in the same language.
-	const datePart = formatUserDateLong(date, { currency: opts.dateLocaleCurrency });
+	const datePart = formatUserDate(date, { dateFormat: opts.dateFormat });
 	return withTime ? `${datePart}, ${date.toLocaleTimeString(opts.locale)}` : datePart;
 }
 

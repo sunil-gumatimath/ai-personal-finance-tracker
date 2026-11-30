@@ -242,6 +242,31 @@ describe("auth?action=login", () => {
 		});
 	});
 
+	test("keys the limiter on the trusted rightmost forwarded-for hop", async () => {
+		rateMocks.checkRateLimit.mockImplementation(async () => ({
+			allowed: true,
+			retryAfter: null,
+		}));
+		const { res } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "login" },
+				headers: { "x-forwarded-for": "1.2.3.4, 10.0.0.1" },
+				body: { email: "a@b.com", password: "x" },
+			}),
+			res,
+		);
+		// The leftmost hop is client-settable; only the rightmost (appended by
+		// a trusted edge) is a stable bucket key. Rotating the leftmost value
+		// must not hand the caller a fresh rate-limit budget.
+		expect(rateMocks.checkRateLimit).toHaveBeenCalledWith(
+			"10.0.0.1",
+			"login",
+			true,
+		);
+	});
+
 	test("400 when email or password is missing", async () => {
 		rateMocks.checkRateLimit.mockImplementation(async () => ({
 			allowed: true,
