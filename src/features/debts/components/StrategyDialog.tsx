@@ -506,7 +506,7 @@ export function StrategyDialog({
                   </div>
                   <div className="flex items-center gap-4 text-xs font-semibold">
                     <span className="shrink-0 text-[var(--warning)] bg-[var(--warning)]/10 px-2 py-0.5 rounded-full border border-[var(--warning)]/20 tabular-nums">
-                      {formatPercent(toNumber(debt.interest_rate), 2)} APR
+                      {formatPercent(toNumber(debt.interest_rate), 2, locale)} APR
                     </span>
                     <span className="text-muted-foreground tabular-nums">
                       {formatCurrency(toNumber(debt.current_balance))}
@@ -537,7 +537,7 @@ export function StrategyDialog({
                   </div>
                   <div className="flex items-center gap-4 text-xs font-semibold">
                     <span className="shrink-0 text-[var(--warning)] bg-[var(--warning)]/10 px-2 py-0.5 rounded-full border border-[var(--warning)]/20 tabular-nums">
-                      {formatPercent(toNumber(debt.interest_rate), 2)} APR
+                      {formatPercent(toNumber(debt.interest_rate), 2, locale)} APR
                     </span>
                     <span className="text-muted-foreground tabular-nums">
                       {formatCurrency(toNumber(debt.current_balance))}
@@ -572,7 +572,7 @@ export function StrategyDialog({
                     {avalancheStrategy[0] && (
                       <strong>
                         {avalancheStrategy[0].name} (
-                        {formatPercent(toNumber(avalancheStrategy[0].interest_rate), 2)} APR)
+                        {formatPercent(toNumber(avalancheStrategy[0].interest_rate), 2, locale)} APR)
                       </strong>
                     )}
                     , you minimize waste.

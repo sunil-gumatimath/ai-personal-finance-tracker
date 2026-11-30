@@ -51,7 +51,7 @@ const CALENDAR_TX_LIMIT = 1000
  * formatted name to the next day; 2023-01-01 was a Sunday, matching the
  * grid's column order.
  */
-const weekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: "short" })
+const weekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: "UTC" })
 const WEEKDAY_LABELS = Array.from({ length: 7 }, (_, i) =>
     weekdayFormatter.format(new Date(Date.UTC(2023, 0, 1 + i, 12))),
 )

@@ -33,6 +33,7 @@ export function Signup() {
     // same field type, two different affordances.
     const [showConfirmPassword, setShowConfirmPassword] = useState(false)
     const [validationError, setValidationError] = useState<string | null>(null)
+    const [validationField, setValidationField] = useState<'password' | 'confirmPassword' | null>(null)
     const [formError, setFormError] = useState<string | null>(null)
     const [errorField, setErrorField] = useState<CredentialField | null>(null)
     const [formData, setFormData] = useState({
@@ -57,6 +58,7 @@ export function Signup() {
         setFormData({ ...formData, [field]: value })
         if (field === 'password' || field === 'confirmPassword') {
             setValidationError(null)
+            setValidationField(null)
         }
         if (formError || errorField) {
             setFormError(null)
@@ -70,12 +72,12 @@ export function Signup() {
         if (isSubmitting) return
 
         if (formData.password !== formData.confirmPassword) {
-            reportValidationError('Passwords do not match', confirmPasswordRef)
+            reportValidationError('Passwords do not match', 'confirmPassword', confirmPasswordRef)
             return
         }
 
         if (!passwordRequirements.every((req) => req.met)) {
-            reportValidationError('Please meet all password requirements', passwordRef)
+            reportValidationError('Please meet all password requirements', 'password', passwordRef)
             return
         }
 
@@ -104,19 +106,21 @@ export function Signup() {
     // Moves focus to the offending field so keyboard/SR users land on what to fix.
     const reportValidationError = (
         message: string,
+        field: 'password' | 'confirmPassword',
         ref: React.RefObject<HTMLInputElement>,
     ) => {
         setValidationError(message)
+        setValidationField(field)
         ref.current?.focus()
     }
 
     const submitError = validationError ?? formError
     // The `signup-error` alert renders whichever message is active (a password
-    // validation message or a credential error). When it's the password validation
-    // it belongs to the password field, so wire it there so it's announced as
-    // describing that field rather than floating unassociated.
+    // validation message or a credential error). Attach it only to the field
+    // that triggered it so screen readers don't announce password rules on the
+    // confirm field or a mismatch on the password field.
     const describedBy = (field: CredentialField) =>
-        validationError && field === 'password'
+        validationError && validationField === field
             ? 'signup-error'
             : formError && (errorField === field || errorField === null)
               ? 'signup-error'
@@ -198,7 +202,9 @@ export function Signup() {
                                         autoComplete="new-password"
                                         className="pr-10"
                                         aria-invalid={
-                                            errorField === 'password' || undefined
+                                            errorField === 'password' ||
+                                            validationField === 'password' ||
+                                            undefined
                                         }
                                         aria-describedby={describedBy('password')}
                                     />
@@ -267,13 +273,17 @@ export function Signup() {
                                     }
                                     required
                                     autoComplete="new-password"
-                                    aria-invalid={passwordMismatch || undefined}
+                                    aria-invalid={
+                                        passwordMismatch ||
+                                        validationField === 'confirmPassword' ||
+                                        undefined
+                                    }
                                     aria-describedby={
                                         [
                                             passwordMismatch
                                                 ? 'confirm-password-error'
                                                 : undefined,
-                                            validationError
+                                            validationError && validationField === 'confirmPassword'
                                                 ? 'signup-error'
                                                 : undefined,
                                         ]

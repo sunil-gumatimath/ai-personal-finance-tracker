@@ -28,6 +28,7 @@ import { ApiError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/hooks/usePreferences";
 import { formatUserDateLong } from "@/lib/format-date";
+import { parseTransactionDate } from "@/lib/date-utils";
 import { PageHeading } from "@/components/layout";
 import { ErrorState } from "@/components/system/ErrorState";
 import type { AiDigest } from "@/types";
@@ -377,7 +378,7 @@ export function Digest() {
 									{activeDigest && (
 										<CardDescription className="flex items-center gap-1.5 mt-1 text-xs">
 											<CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
-											Week of {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(activeDigest.week_start))}
+											Week of {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(parseTransactionDate(activeDigest.week_start))}
 											<span className="text-muted-foreground/40">•</span>
 											Generated {formatUserDateLong(new Date(activeDigest.created_at), preferences)}{" "}
 											at {new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(activeDigest.created_at))}
@@ -445,7 +446,7 @@ export function Digest() {
 											>
 												<div className="flex items-center justify-between">
 													<span className="font-semibold text-foreground">
-														Week of {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(item.week_start))}
+														Week of {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(parseTransactionDate(item.week_start))}
 													</span>
 													{isSelected && (
 														<span className="h-1.5 w-1.5 rounded-full bg-primary" />

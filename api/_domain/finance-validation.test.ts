@@ -10,7 +10,7 @@ import {
 } from "./budgets";
 import { isCalendarDateString } from "./common";
 import { validateCreateCategoryInput, validateCategoryType, validateUpdateCategoryInput } from "./categories";
-import { validateCreateDebtInput, validateCreateDebtPaymentInput } from "./debts";
+import { validateCreateDebtInput, validateCreateDebtPaymentInput, validateUpdateDebtInput } from "./debts";
 import { validateCreateGoalInput } from "./goals";
 import { validateCreateTransactionInput } from "./transactions";
 
@@ -122,6 +122,68 @@ describe("finance resource validation", () => {
     ).toThrow(ValidationError);
     expect(() =>
       validateCreateDebtPaymentInput({ debt_id: "debt", amount: 25 }),
+    ).not.toThrow();
+  });
+
+  test("validates optional debt fields and cross-field coherence on create and update", () => {
+    const validBase = {
+      name: "Loan",
+      type: "personal_loan",
+      original_amount: 1000,
+      current_balance: 1000,
+      interest_rate: 5,
+      minimum_payment: 50,
+    };
+
+    const badCreates = [
+      { ...validBase, due_day: 32 },
+      { ...validBase, start_date: "2026-02-31" },
+      { ...validBase, end_date: "2026-13-01" },
+      { ...validBase, lender: "x".repeat(101) },
+      { ...validBase, notes: "x".repeat(2001) },
+      { ...validBase, color: "x".repeat(100000) },
+      { ...validBase, icon: "x".repeat(65) },
+      { ...validBase, is_active: "yes" },
+      { ...validBase, current_balance: 1200 },
+      { ...validBase, start_date: "2026-09-01", end_date: "2026-08-01" },
+    ];
+    for (const input of badCreates) {
+      expect(() => validateCreateDebtInput(input)).toThrow(ValidationError);
+    }
+
+    // Update cross-field coherence against the stored row (including JS Date values from Neon).
+    expect(() =>
+      validateUpdateDebtInput(
+        { current_balance: 5000 },
+        { current_balance: 900, original_amount: 1000 },
+      ),
+    ).toThrow(ValidationError);
+    expect(() =>
+      validateUpdateDebtInput(
+        { end_date: "2026-08-01" },
+        { start_date: new Date("2026-09-01T00:00:00Z") },
+      ),
+    ).toThrow(ValidationError);
+
+    // Partial updates that omit dates must not fail when stored dates are JS Date objects.
+    expect(() =>
+      validateUpdateDebtInput(
+        { is_active: false },
+        {
+          original_amount: 1000,
+          current_balance: 0,
+          start_date: new Date("2026-02-01T00:00:00Z"),
+          end_date: new Date("2026-09-01T00:00:00Z"),
+        },
+      ),
+    ).not.toThrow();
+
+    // Explicit null clears the stored end_date rather than comparing against the stale one.
+    expect(() =>
+      validateUpdateDebtInput(
+        { start_date: "2026-10-01", end_date: null },
+        { start_date: "2026-01-01", end_date: "2026-09-01" },
+      ),
     ).not.toThrow();
   });
 

@@ -119,7 +119,7 @@ export function LogTimeline({
 									aria-label={`${formatAction(log.action)} — view details`}
 									onClick={() => onSelectLog(log)}
 									className={cn(
-										"group relative flex items-center gap-4 px-4 py-3.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out hover:bg-muted/40 active:bg-muted/60 active:scale-[0.995] focus-visible:bg-muted/40 focus-visible:outline-none text-left",
+										"group relative flex w-full items-center gap-4 px-4 py-3.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out hover:bg-muted/40 active:bg-muted/60 active:scale-[0.995] focus-visible:bg-muted/40 focus-visible:outline-none text-left",
 										// Staggered entrance; delays capped at 300ms.
 										"motion-safe:animate-fade-in-up",
 									)}

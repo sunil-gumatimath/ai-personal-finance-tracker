@@ -46,7 +46,9 @@ export function AICoach({
 	aiConfigured = true,
 }: AICoachProps) {
 	const [currentIndex, setCurrentIndex] = useState(0);
-	const [paused, setPaused] = useState(false);
+	const [userPaused, setUserPaused] = useState(false);
+	const [hoverPaused, setHoverPaused] = useState(false);
+	const isPaused = userPaused || hoverPaused;
 
 	// No reset effect needed: the index is clamped defensively at render time
 	// (below) and rotation wraps via modulo, so a stale index after a
@@ -55,12 +57,12 @@ export function AICoach({
 	// Rotate only while there is something to rotate to AND the user isn't
 	// reading (hover/focus-within pauses the timer).
 	useEffect(() => {
-		if (insights.length <= 1 || paused) return;
+		if (insights.length <= 1 || isPaused) return;
 		const timer = setInterval(() => {
 			setCurrentIndex((prev) => (prev + 1) % insights.length);
 		}, ROTATION_INTERVAL_MS);
 		return () => clearInterval(timer);
-	}, [insights.length, paused]);
+	}, [insights.length, isPaused]);
 
 	// Loading skeleton
 	if (isLoading) {
@@ -185,10 +187,10 @@ export function AICoach({
 
 	return (
 		<Card className="surface backdrop-blur-sm"
-			onMouseEnter={() => setPaused(true)}
-			onMouseLeave={() => setPaused(false)}
-			onFocus={() => setPaused(true)}
-			onBlur={() => setPaused(false)}
+			onMouseEnter={() => setHoverPaused(true)}
+			onMouseLeave={() => setHoverPaused(false)}
+			onFocus={() => setHoverPaused(true)}
+			onBlur={() => setHoverPaused(false)}
 		>
 			<CardContent className="p-4">
 				<div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -233,11 +235,11 @@ export function AICoach({
 									size="sm"
 									variant="ghost"
 									className="h-8 w-8 rounded-lg active:scale-[0.98]"
-									aria-label={paused ? "Play insights" : "Pause insights"}
-									aria-pressed={paused}
-									onClick={() => setPaused((prev) => !prev)}
+									aria-label={userPaused ? "Play insights" : "Pause insights"}
+									aria-pressed={userPaused}
+									onClick={() => setUserPaused((prev) => !prev)}
 								>
-									{paused ? (
+									{userPaused ? (
 										<Play className="h-4 w-4" aria-hidden="true" />
 									) : (
 										<Pause className="h-4 w-4" aria-hidden="true" />

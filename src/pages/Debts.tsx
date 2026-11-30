@@ -11,6 +11,8 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { useDebts } from "@/hooks/useDebts";
+import { usePreferences } from "@/hooks/usePreferences";
+import { currencyLocales } from "@/types/preferences";
 import { PageHeading } from "@/components/layout";
 import { ErrorState } from "@/components/system/ErrorState";
 import {
@@ -26,6 +28,8 @@ import type { DebtPayment } from "@/types";
 const NO_PAYMENTS: DebtPayment[] = [];
 
 export function Debts() {
+  const { preferences } = usePreferences();
+  const locale = currencyLocales[preferences.currency] || "en-US";
   const {
     loading,
     loadError,
@@ -199,7 +203,7 @@ export function Debts() {
               <span className="text-sm font-medium text-muted-foreground">Weighted Average APR</span>
               <div className="relative mb-2 mt-1">
                 <span className="text-2xl font-bold tracking-tight text-foreground">
-                  {formatPercent(avgInterestRate, 2)}
+                  {formatPercent(avgInterestRate, 2, locale)}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">Across {activeDebts.length} active debts</p>

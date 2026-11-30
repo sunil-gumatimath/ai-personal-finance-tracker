@@ -40,6 +40,7 @@ import {
 import { parseTransactionDate } from "@/lib/date-utils";
 import { formatUserDate } from "@/lib/format-date";
 import { usePreferences } from "@/hooks/usePreferences";
+import { currencyLocales } from "@/types/preferences";
 import { DEBT_TYPES } from "@/hooks/useDebts";
 import { toNumber, formatPercent } from "@/lib/number";
 import { cn } from "@/lib/utils";
@@ -122,7 +123,8 @@ export function DebtCard({
   const debtPayments = payments.filter((p) => p.debt_id === debt.id);
   const hasOriginalAmount = toNumber(debt.original_amount) > 0;
   const progress = hasOriginalAmount ? getProgress(debt) : null;
-  const apr = formatPercent(toNumber(debt.interest_rate), 2);
+  const locale = currencyLocales[preferences.currency] || "en-US";
+  const apr = formatPercent(toNumber(debt.interest_rate), 2, locale);
   const isPaidOff = debt.current_balance === 0;
   const payoffMonths = calculatePayoffTime(debt);
   const totalInterest = calculateTotalInterest(debt);

@@ -46,7 +46,7 @@ import { downloadTransactionsCsv } from "@/lib/transaction-csv";
 import { parseTransactionDate } from "@/lib/date-utils";
 import { savingsRatePercent } from "@/lib/date-range";
 import { formatCompactCurrency, toNumber } from "@/lib/number";
-import { formatUserDate, formatUserDateLong } from "@/lib/format-date";
+import { formatUserDate } from "@/lib/format-date";
 import { currencyLocales } from "@/types/preferences";
 import type { Account, Transaction } from "@/types";
 import { cn } from "@/lib/utils";
@@ -326,8 +326,22 @@ export function Reports() {
 			doc.text("Personal Finance Report", 14, 18);
 			doc.setFontSize(10);
 			doc.setTextColor(100);
+			// jsPDF's built-in font only covers Latin-1, so render the PDF header
+			// dates with a Latin-script locale even when the UI uses another script.
+			const pdfNow = new Date();
+			const pdfPeriodLabel =
+				viewMode === "month"
+					? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(periodDate)
+					: `Last 12 months (${new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(pdfNow)})`;
+			const pdfGeneratedAt = new Intl.DateTimeFormat("en-US", {
+				month: "short",
+				day: "numeric",
+				year: "numeric",
+				hour: "2-digit",
+				minute: "2-digit",
+			}).format(pdfNow);
 			doc.text(
-				`${periodLabel} — generated ${formatUserDateLong(new Date(), preferences)} ${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date())}`,
+				`${pdfPeriodLabel} — generated ${pdfGeneratedAt}`,
 				14,
 				25,
 			);

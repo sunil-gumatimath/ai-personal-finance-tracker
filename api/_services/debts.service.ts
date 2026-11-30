@@ -40,9 +40,9 @@ export async function createUserDebt(userId: string, data: Record<string, unknow
 
 export async function updateUserDebt(userId: string, id: string, data: Record<string, unknown>) {
   assertUuid(id, "debt ID");
-  validateUpdateDebtInput(data);
   const existing = await findDebtById(userId, id);
   if (!existing) throw new NotFoundError("Debt not found");
+  validateUpdateDebtInput(data, existing);
 
   const debt = await updateDebt(userId, id, data);
   if (!debt) throw new ValidationError("No valid fields to update");
