@@ -83,17 +83,19 @@ export function Calendar() {
         }
 
         try {
+            const endStr = formatDateStr(end)
             const res = await api.transactions.list({
                 since: formatDateStr(start),
+                until: endStr,
                 limit: CALENDAR_TX_LIMIT,
             })
             const rows = (res.transactions || []) as Transaction[]
-            const endStr = formatDateStr(end)
-            const filtered = rows.filter(t => String(t.date).split('T')[0] <= endStr)
-            setTransactions(filtered)
-            // The API caps results, so a busy month could render partial data
-            // with no indication. Reports surfaces this; the calendar must too.
-            setTruncated(rows.length >= CALENDAR_TX_LIMIT)
+            // The API now bounds the query to the displayed month, so the
+            // LIMIT applies to this window rather than to all history after
+            // the month start. Use the server's flag instead of inferring
+            // truncation from the row count (wrong at the exact boundary).
+            setTransactions(rows)
+            setTruncated(res.truncated === true)
         } catch (err) {
             console.error('Error fetching transactions:', err)
             // A silent failure used to render an empty-looking month.

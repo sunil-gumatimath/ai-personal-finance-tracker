@@ -62,6 +62,22 @@ describe("transaction domain validation", () => {
 			validateListTransactionsOptions({ since: "07/07/2026" }),
 		).toThrow(ValidationError);
 	});
+	test("validates the until date filter and the window order", () => {
+		expect(() =>
+			validateListTransactionsOptions({ until: "2026-07-07" }),
+		).not.toThrow();
+		for (const impossible of ["2026-02-31", "07/07/2026", "2026-13-01"]) {
+			expect(() =>
+				validateListTransactionsOptions({ until: impossible }),
+			).toThrow(ValidationError);
+		}
+		expect(() =>
+			validateListTransactionsOptions({
+				since: "2026-09-01",
+				until: "2026-08-01",
+			}),
+		).toThrow(ValidationError);
+	});
 });
 
 describe("computeNextDueDate", () => {

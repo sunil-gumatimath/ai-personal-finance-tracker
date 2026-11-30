@@ -232,10 +232,11 @@ export const api = {
 			}),
 	},
 	transactions: {
-		list: (params?: { limit?: number; since?: string }, signal?: AbortSignal) => {
+		list: (params?: { limit?: number; since?: string; until?: string }, signal?: AbortSignal) => {
 			const qs = new URLSearchParams();
 			if (params?.limit) qs.set("limit", String(params.limit));
 			if (params?.since) qs.set("since", params.since);
+			if (params?.until) qs.set("until", params.until);
 			const suffix = qs.toString() ? `?${qs.toString()}` : "";
 			return apiFetch<TransactionsListResponse>(`/api/transactions${suffix}`, {
 				signal,

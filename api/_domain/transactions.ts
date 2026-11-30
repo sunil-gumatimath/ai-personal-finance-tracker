@@ -13,6 +13,7 @@ export type TransactionInput = Record<string, unknown>;
 
 export type TransactionListOptions = {
 	since?: string;
+	until?: string;
 	limit?: number | null;
 };
 
@@ -28,8 +29,6 @@ const VALID_RECURRING_FREQUENCIES = new Set<RecurringFrequency>([
 	"monthly",
 	"yearly",
 ]);
-
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 function parseTransactionType(value: unknown): TransactionType {
 	if (
@@ -195,8 +194,14 @@ export function validateUpdateTransactionInput(
 export function validateListTransactionsOptions(
 	options: TransactionListOptions,
 ) {
-	if (options.since && !DATE_REGEX.test(options.since)) {
+	if (options.since && !isCalendarDateString(options.since)) {
 		throw new ValidationError("Invalid date format. Use YYYY-MM-DD");
+	}
+	if (options.until && !isCalendarDateString(options.until)) {
+		throw new ValidationError("Invalid date format. Use YYYY-MM-DD");
+	}
+	if (options.since && options.until && options.since > options.until) {
+		throw new ValidationError("until must be on or after since");
 	}
 }
 
