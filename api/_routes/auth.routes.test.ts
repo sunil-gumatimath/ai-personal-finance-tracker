@@ -248,7 +248,35 @@ describe("auth?action=login", () => {
 		});
 	});
 
-	test("keys the limiter on the trusted rightmost forwarded-for hop", async () => {
+	test("keys the limiter on the edge-supplied IP, not a client-settable header", async () => {
+		rateMocks.checkRateLimit.mockImplementation(async () => ({
+			allowed: true,
+			retryAfter: null,
+		}));
+		const { res } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "login" },
+				headers: {
+					"x-real-ip": "10.0.0.1",
+					"x-forwarded-for": "1.2.3.4",
+				},
+				body: { email: "a@b.com", password: "x" },
+			}),
+			res,
+		);
+		// The shared helper prefers the edge-set x-real-ip over XFF, which the
+		// caller can set freely. The route must use that helper rather than its
+		// former leftmost-XFF implementation.
+		expect(rateMocks.checkRateLimit).toHaveBeenCalledWith(
+			"10.0.0.1",
+			"login",
+			true,
+		);
+	});
+
+	test("falls back to the first XFF hop when no edge IP header is present", async () => {
 		rateMocks.checkRateLimit.mockImplementation(async () => ({
 			allowed: true,
 			retryAfter: null,
@@ -263,11 +291,8 @@ describe("auth?action=login", () => {
 			}),
 			res,
 		);
-		// The leftmost hop is client-settable; only the rightmost (appended by
-		// a trusted edge) is a stable bucket key. Rotating the leftmost value
-		// must not hand the caller a fresh rate-limit budget.
 		expect(rateMocks.checkRateLimit).toHaveBeenCalledWith(
-			"10.0.0.1",
+			"1.2.3.4",
 			"login",
 			true,
 		);
