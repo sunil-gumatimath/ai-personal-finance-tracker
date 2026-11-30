@@ -64,8 +64,8 @@ export async function createUserDebtPayment(
   // Resolve the principal ONCE and write it explicitly. The column is
   // `NOT NULL DEFAULT 0`, so an omitted `principal_amount` used to store 0
   // while the overpayment check below assumed the full `amount` — and since
-  // migration 006 derives `debts.current_balance` from `SUM(principal_amount)`,
-  // the recorded payment never moved the balance.
+  // the balance trigger derives `debts.current_balance` from
+  // `SUM(principal_amount)`, the recorded payment never moved the balance.
   const principal = resolveDebtPaymentPrincipal(data);
   const paymentData: Record<string, unknown> = {
     ...data,
@@ -73,17 +73,32 @@ export async function createUserDebtPayment(
   };
 
   // Friendly pre-check so a routine overpayment is a 400, not the DB
-  // trigger's raw exception (500). The trigger remains the authoritative
-  // backstop for races between this check and the insert.
+  // trigger's raw exception (500). `current_balance` is the amount REMAINING
+  // (recomputed as `original - SUM(principal)` by the trigger), so comparing
+  // the new principal against it is the correct overpayment test. The trigger
+  // remains the authoritative backstop for races between this read and the insert.
   const existing = await findDebtById(userId, String(data.debt_id));
   if (!existing) throw new NotFoundError("Debt not found");
   if (!Number.isFinite(principal) || principal > Number(existing.current_balance)) {
     throw new ValidationError("Payment principal exceeds remaining balance");
   }
 
-  // Inserts the payment; the DB trigger (migration 006) atomically maintains
+  // Inserts the payment; the balance trigger atomically maintains
   // debts.current_balance. Returns the payment plus the post-payment debt row.
-  const result = await createDebtPayment(userId, paymentData);
-  if (!result) throw new NotFoundError("Debt not found");
-  return result;
+  //
+  // If two concurrent payments both pass the read-then-insert pre-check above,
+  // the trigger's overpayment guard (migration 006/009) raises instead. Map
+  // that raw Postgres exception to the same 400 a routine overpayment gets, so
+  // a lost race reads as a validation error rather than a server error.
+  try {
+    const result = await createDebtPayment(userId, paymentData);
+    if (!result) throw new NotFoundError("Debt not found");
+    return result;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/total principal .* above original amount/i.test(message)) {
+      throw new ValidationError("Payment principal exceeds remaining balance");
+    }
+    throw error;
+  }
 }

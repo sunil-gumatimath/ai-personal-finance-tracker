@@ -54,8 +54,8 @@ BEGIN
     -- invariant, so no real balance is understated.
     --
     -- NOTE: deliberately NOT a nested DO/EXCEPTION block. The migration runner
-    -- splits files with a dollar-quote-aware scanner, and a `$$` inside a `$$`
-    -- body defeats it — it would split one block into five fragments and send
+    -- splits files with a dollar-quote-aware scanner, and a dollar-quote tag
+    -- inside another dollar-quoted body defeats it — it would split one block into five fragments and send
     -- each to the driver separately. Flattening this keeps the file safe to run.
     UPDATE debts SET current_balance = original_amount
      WHERE current_balance > original_amount;

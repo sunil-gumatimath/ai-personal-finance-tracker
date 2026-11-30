@@ -23,11 +23,18 @@ describe("finance resource validation", () => {
   });
 
   test("validates budget creation and period boundaries", () => {
+    // `start_date` is `DATE NOT NULL` with no default (001), so it is required
+    // on create — omitting it is a not_null_violation → 500. The client always
+    // sends it (start of the current month).
     expect(() =>
-      validateCreateBudgetInput({ category_id: "cat", amount: 100, period: "monthly" }),
+      validateCreateBudgetInput({ category_id: "cat", amount: 100, period: "monthly", start_date: "2026-07-01" }),
     ).not.toThrow();
     expect(() =>
-      validateCreateBudgetInput({ category_id: "cat", amount: 0, period: "monthly" }),
+      validateCreateBudgetInput({ category_id: "cat", amount: 0, period: "monthly", start_date: "2026-07-01" }),
+    ).toThrow(ValidationError);
+    // A missing start_date is now a 400, not a Postgres not_null_violation.
+    expect(() =>
+      validateCreateBudgetInput({ category_id: "cat", amount: 100, period: "monthly" }),
     ).toThrow(ValidationError);
     expect(getBudgetPeriodStartDate("monthly", new Date("2026-07-07T12:00:00Z"))).toBe(
       "2026-07-01",
@@ -76,12 +83,43 @@ describe("finance resource validation", () => {
   });
 
   test("validates debt and debt payment creation", () => {
+    // `type`, `current_balance`, `interest_rate` and `minimum_payment` are all
+    // `NOT NULL` with no default (migration 002), so a create payload omitting
+    // them reaches Postgres as a not_null_violation → 500. They are required
+    // here and turned into 400s. The valid payload mirrors what the client sends.
     expect(() =>
-      validateCreateDebtInput({ name: "Loan", original_amount: 1000 }),
+      validateCreateDebtInput({
+        name: "Loan",
+        type: "personal_loan",
+        original_amount: 1000,
+        current_balance: 1000,
+        interest_rate: 5,
+        minimum_payment: 50,
+      }),
     ).not.toThrow();
     expect(() => validateCreateDebtInput({ name: "Loan", original_amount: -1 })).toThrow(
       ValidationError,
     );
+    // A junk or missing `type` used to reach the DB CHECK as a 500.
+    expect(() =>
+      validateCreateDebtInput({
+        name: "Loan",
+        type: "nonsense",
+        original_amount: 1000,
+        current_balance: 1000,
+        interest_rate: 5,
+        minimum_payment: 50,
+      }),
+    ).toThrow(ValidationError);
+    expect(() =>
+      validateCreateDebtInput({
+        name: "Loan",
+        original_amount: 1000,
+        current_balance: 1000,
+        interest_rate: 5,
+        minimum_payment: 50,
+      }),
+    ).toThrow(ValidationError);
     expect(() =>
       validateCreateDebtPaymentInput({ debt_id: "debt", amount: 25 }),
     ).not.toThrow();
@@ -92,6 +130,17 @@ describe("finance resource validation", () => {
     expect(() => validateCreateGoalInput({ name: "Emergency", target_amount: 0 })).toThrow(
       ValidationError,
     );
+    // A present-but-invalid optional field is rejected rather than reaching the
+    // DB CHECK / date parser as a 500.
+    expect(() =>
+      validateCreateGoalInput({ name: "Emergency", target_amount: 1000, current_amount: -5 }),
+    ).toThrow(ValidationError);
+    expect(() =>
+      validateCreateGoalInput({ name: "Emergency", target_amount: 1000, deadline: "2026-02-31" }),
+    ).toThrow(ValidationError);
+    expect(() =>
+      validateCreateGoalInput({ name: "Emergency", target_amount: 1000, deadline: "" }),
+    ).not.toThrow();
   });
 });
 

@@ -13,12 +13,6 @@ interface BudgetAlertRow {
   end_date: string | null
 }
 
-interface NotificationPostBody {
-  type?: 'budget_alert' | 'push_notification'
-  message?: string
-  severity?: string
-}
-
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const userId = await getAuthedUserId(req)
   if (!userId) {
@@ -141,44 +135,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   if (req.method === 'POST') {
-    try {
-      const data = (req.body || {}) as NotificationPostBody
-
-      if (data.type === 'budget_alert') {
-        // Create a budget alert notification
-        const { message, severity } = data
-
-        // This could store notifications in a dedicated table
-        // For now, we'll just return success
-        res.status(200).json({
-          success: true,
-          message: 'Budget alert processed',
-          alert: {
-            type: 'budget',
-            message,
-            severity,
-            timestamp: new Date().toISOString(),
-          },
-        })
-        return
-      }
-
-      if (data.type === 'push_notification') {
-        // Handle push notification subscription
-        // Store subscription for push notifications
-        // This would typically be stored in a notifications_subscriptions table
-        res.status(200).json({
-          success: true,
-          message: 'Push notification subscription updated',
-        })
-        return
-      }
-
-      res.status(400).json({ error: 'Invalid notification type' })
-    } catch (error) {
-      console.error('Notifications POST error:', error)
-      res.status(500).json({ error: 'Server error' })
-    }
+    // Notification persistence is NOT implemented — there is no notifications
+    // table, and nothing in the app calls this endpoint (the client reads the
+    // computed alerts from GET above). It previously returned `success: true`
+    // while persisting nothing, which told any caller their notification was
+    // recorded when it was silently dropped. Return 501 so the contract is
+    // honest; implement real persistence here when a consumer actually exists.
+    res.status(501).json({
+      error: 'Notification persistence is not implemented',
+    })
     return
   }
 

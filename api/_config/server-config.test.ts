@@ -32,9 +32,21 @@ describe("getClientId", () => {
 		expect(getClientId({ get: "not-a-function" } as never)).toBe("unknown");
 	});
 
-	test("takes the rightmost x-forwarded-for hop", () => {
+	test("takes the leftmost (original-client) x-forwarded-for hop", () => {
+		// The last hop is the one the client appends last and can rotate per
+		// request; the first hop is the original client the first proxy saw.
 		const h = new Headers({ "x-forwarded-for": "1.1.1.1, 2.2.2.2, 3.3.3.3" });
-		expect(getClientId(h)).toBe("3.3.3.3");
+		expect(getClientId(h)).toBe("1.1.1.1");
+	});
+
+	test("prefers the edge-set x-real-ip over x-forwarded-for", () => {
+		// x-real-ip / cf-connecting-ip are set by the edge, not the client, so
+		// they win over any client-supplied XFF chain.
+		const h = new Headers({
+			"x-real-ip": "192.0.2.5",
+			"x-forwarded-for": "1.1.1.1, 2.2.2.2",
+		});
+		expect(getClientId(h)).toBe("192.0.2.5");
 	});
 
 	test("falls back through x-real-ip then cf-connecting-ip", () => {

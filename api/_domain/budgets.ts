@@ -37,9 +37,13 @@ export function validateCreateBudgetInput(data: Record<string, unknown>) {
     ["weekly", "monthly", "yearly"] as const,
     "Valid period is required (weekly, monthly, yearly)",
   );
-  if (data.start_date !== undefined && data.start_date !== null) {
-    assertIsoDateString(data.start_date, "Invalid start date format. Use YYYY-MM-DD");
-  }
+  // `start_date` is `DATE NOT NULL` with no default (001), so omitting it is a
+  // not_null_violation → 500 unless required here. `assertRequiredString` makes
+  // it mandatory; `assertIsoDateString` alone would pass `undefined` straight
+  // through. The client always sends it (start-of-current-month). `end_date` is
+  // nullable, so it stays optional.
+  assertRequiredString(data.start_date, "Start date is required");
+  assertIsoDateString(data.start_date, "Invalid start date format. Use YYYY-MM-DD");
   if (data.end_date !== undefined && data.end_date !== null) {
     assertIsoDateString(data.end_date, "Invalid end date format. Use YYYY-MM-DD");
   }

@@ -29,9 +29,42 @@ function assertNonNegativeAmount(value: unknown, message: string) {
   assertNumberInRange(value, 0, MAX_MONEY_AMOUNT, message);
 }
 
+/**
+ * Create must satisfy every `NOT NULL` column that has no default
+ * (migration 002): `name`, `type`, `original_amount`, `current_balance`,
+ * `interest_rate`, `minimum_payment`. Validating only `name` +
+ * `original_amount` let an omission (or a junk `type` / out-of-range
+ * `interest_rate`) reach Postgres and surface as an opaque
+ * not_null_violation / CHECK 500 instead of a 400 the client can act on.
+ *
+ * `current_balance` is the amount REMAINING and is eventually owned by the
+ * `update_debt_balance_on_payment` trigger, but on CREATE it is the
+ * user-supplied opening balance, so it is required here and range-checked
+ * (the trigger only supersedes it once a payment exists).
+ */
 export function validateCreateDebtInput(data: Record<string, unknown>) {
   assertRequiredString(data.name, "Debt name is required");
+  assertEnum(data.type, DEBT_TYPES, "Valid debt type is required");
   assertPositiveNumber(data.original_amount, "Valid original amount is required");
+  assertNumberInRange(
+    data.current_balance,
+    0,
+    MAX_MONEY_AMOUNT,
+    "Current balance must be a non-negative number",
+  );
+  assertNumberInRange(
+    data.interest_rate,
+    0,
+    100,
+    "Interest rate must be between 0 and 100",
+  );
+  // NOT NULL, no default — required, unlike the optional-update variant.
+  assertNumberInRange(
+    data.minimum_payment,
+    0,
+    MAX_MONEY_AMOUNT,
+    "Minimum payment must be a non-negative number",
+  );
 }
 
 export function validateUpdateDebtInput(data: Record<string, unknown>) {

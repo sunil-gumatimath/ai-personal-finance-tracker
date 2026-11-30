@@ -9,6 +9,8 @@ import {
 } from "../_domain/ai-digest.js";
 import { formatCurrency } from "../_utils/format.js";
 import { toDateString } from "../_domain/budgets.js";
+import { assertIsoDateString, isCalendarDateString } from "../_domain/common.js";
+import { ValidationError } from "../_errors/AppError.js";
 
 interface DigestContextRow {
 	type: string;
@@ -93,6 +95,15 @@ export async function generateWeeklyDigestContent(
 		periodLabel = `the last ${days} days`;
 	}
 
+	// Validate client-supplied custom bounds before they reach the `::date`
+	// casts below. A garbage `startDate`/`endDate` (e.g. "not-a-date") used to
+	// throw inside Postgres and surface as a 500 instead of a 400 the client
+	// can act on — inconsistent with the strict calendar-date validation on the
+	// parse-transaction route. Both are optional; when absent the rolling
+	// `days` window below supplies the default.
+	assertIsoDateString(options?.startDate, "Invalid startDate format. Use YYYY-MM-DD");
+	assertIsoDateString(options?.endDate, "Invalid endDate format. Use YYYY-MM-DD");
+
 	const today = new Date();
 	// LOCAL date strings, not `toISOString()`.
 	//
@@ -107,6 +118,19 @@ export async function generateWeeklyDigestContent(
 	const startObj = new Date(today);
 	startObj.setDate(startObj.getDate() - days);
 	const startDateStr = options?.startDate || toDateString(startObj);
+
+	// Bound the effective window even when the client pins an explicit
+	// `endDate`: the `days` clamp above only governs the rolling default, so
+	// `period=custom&endDate=2999-12-31` previously opened a multi-century span
+	// in a single query. 3650 days (~10 years) mirrors the `custom.days` ceiling.
+	if (isCalendarDateString(startDateStr) && isCalendarDateString(endDateStr)) {
+		const spanDays = Math.round(
+			(Date.parse(`${endDateStr}T00:00:00Z`) - Date.parse(`${startDateStr}T00:00:00Z`)) / 86_400_000,
+		);
+		if (spanDays > 3650) {
+			throw new ValidationError("Date range cannot exceed 3650 days");
+		}
+	}
 
 	const formatNumber = (value: unknown): number =>
 		typeof value === "number" ? value : Number(value || 0);

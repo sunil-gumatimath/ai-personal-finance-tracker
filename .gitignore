@@ -114,3 +114,4 @@ skills-lock.json
 *.stackdump
 core.*
 .playwright-cli/
+.neon

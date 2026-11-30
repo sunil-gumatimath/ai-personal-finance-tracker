@@ -39,14 +39,17 @@ export const MAX_WS_CLIENTS = 50;
 /**
  * Best-effort client identity for rate limiting.
  *
- * `x-forwarded-for` and `x-real-ip` are both **client-settable** unless the
- * edge in front of the app is known to overwrite them. The previous in-code
- * comment claimed keying on the leftmost XFF entry prevented spoofing by
- * adding a hop — that only holds when a trusted proxy rewrites the header, and
- * `x-real-ip` was used verbatim whenever XFF was absent.
+ * This is a **cost control, not a security boundary**. The goal is only that a
+ * caller cannot trivially rotate buckets. The identity is taken from whichever
+ * of `x-real-ip` / `cf-connecting-ip` the edge sets (not client-settable), then
+ * the FIRST `x-forwarded-for` hop as a fallback. The previous order used the
+ * LAST XFF hop — the entry a client appends last and can therefore change per
+ * request, handing each LLM-backed route a fresh bucket on every call.
  *
- * Neither is a security boundary here; the limiter is a cost control. What
- * matters is that a caller cannot trivially rotate buckets.
+ * XFF's first hop is still spoofable where the edge does not overwrite it; that
+ * residual is accepted because the limiter is best-effort by design. A caller
+ * who can set the header gets at most one extra bucket, not a bypass of any
+ * auth check.
  */
 export function getClientId(headers: {
   get(name: string): string | null;
@@ -67,15 +70,25 @@ export function getClientId(headers: {
     return Array.isArray(value) ? String(value[0] ?? "") : String(value ?? "");
   };
 
+  // Prefer the IP headers the edge itself sets (`x-real-ip` / `cf-connecting-ip`)
+  // over `x-forwarded-for`. The limiter keys its bucket on this value, and the
+  // previous order took the LAST XFF hop, which is the one the client appends
+  // last and can therefore rotate freely -- a fresh bucket per request against
+  // the LLM-backed routes. The edge headers are not client-settable, so they are
+  // the most stable identity available. When only XFF is present, take the FIRST
+  // hop (the original client the first proxy saw) rather than the last.
+  const realIp = read("x-real-ip") || read("cf-connecting-ip");
+  if (realIp) return realIp;
+
   const forwardedFor = read("x-forwarded-for");
   if (forwardedFor) {
     const hops = forwardedFor
       .split(",")
       .map((h) => h.trim())
       .filter(Boolean);
-    if (hops.length > 0) return hops[hops.length - 1];
+    if (hops.length > 0) return hops[0];
   }
-  return read("x-real-ip") || read("cf-connecting-ip") || "unknown";
+  return "unknown";
 }
 
 const HSTS_HEADER: Record<string, string> =

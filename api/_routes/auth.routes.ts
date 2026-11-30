@@ -572,6 +572,23 @@ async function handleLogin(req: ApiRequest, res: ApiResponse) {
 				return;
 			}
 
+			// An external Neon Auth project keeps users and sessions in its own
+			// database, so mirror both locally; getAuthedUserId resolves the token
+			// from the session table.
+			// shortcut: assumes the provider's 7-day session lifetime, which is what
+			// its Set-Cookie Max-Age advertises; upgrade if that ever changes.
+			await queryOne(
+				`INSERT INTO neon_auth."user" (id, name, email, "emailVerified")
+				 VALUES ($1, $2, $3, false) ON CONFLICT (id) DO NOTHING`,
+				[data.user.id, data.user.name || "Unknown", data.user.email],
+			);
+			await queryOne(
+				`INSERT INTO neon_auth.session (token, "userId", "expiresAt", "updatedAt")
+				 VALUES ($1, $2, NOW() + INTERVAL '7 days', NOW())
+				 ON CONFLICT (token) DO NOTHING`,
+				[data.token, data.user.id],
+			);
+
 			await logEvent(null, {
 				action: "USER_LOGIN",
 				resource: "auth/login",

@@ -98,6 +98,20 @@ export async function deleteUserAccount(
   const oldAccount = await findAccountById(userId, id);
   if (!oldAccount) throw new NotFoundError("Account not found");
 
+  // A non-cascade delete of an account that still has transactions used to hit
+  // `transactions.account_id ON DELETE RESTRICT` and surface as a raw
+  // foreign-key-violation 500. Pre-check and turn it into a 400 that tells the
+  // caller to use cascade. (The web UI derives `cascade` from the linked count,
+  // so this only guards direct API use — but a 500 is never the right answer.)
+  if (!cascade) {
+    const linked = await countLinkedTransactions(userId, id);
+    if (linked > 0) {
+      throw new ValidationError(
+        `Account has ${linked} linked transaction${linked === 1 ? "" : "s"}. Delete with cascade=1 to remove them too.`,
+      );
+    }
+  }
+
   await deleteAccount(userId, id, cascade);
 
   await logEvent(req, {

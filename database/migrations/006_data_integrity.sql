@@ -121,8 +121,19 @@ BEGIN
       v_total, v_original, v_debt_id;
   END IF;
 
+  -- `current_balance` is the amount REMAINING, not the amount paid.
+  --
+  -- The whole app reads it that way: `getProgress` in `debt-calculations.ts`
+  -- computes `paid = original - current_balance`, `DebtCard` renders
+  -- "{current_balance} remaining", the payoff calculator treats it as the
+  -- outstanding principal, and the overpayment pre-check in `debts.service`
+  -- compares the payment against it. This function originally stored
+  -- `LEAST(original, SUM(principal))` — the PAID figure — so the first
+  -- payment made a debt look nearly paid-off instead of barely started.
+  -- Migration 009 carries the same corrected body for databases that
+  -- already ran the inverted version.
   UPDATE debts
-     SET current_balance = LEAST(v_original, GREATEST(0, v_total))
+     SET current_balance = GREATEST(0, v_original - v_total)
    WHERE id = v_debt_id;
 
   IF TG_OP = 'DELETE' THEN

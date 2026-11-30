@@ -29,6 +29,7 @@ describe("splitSqlStatements", () => {
 			"006_data_integrity.sql",
 			"007_row_level_security_staged.sql",
 			"008_data_integrity_followup.sql",
+			"009_fix_debt_balance_trigger.sql",
 		]);
 	});
 
@@ -46,6 +47,7 @@ describe("splitSqlStatements", () => {
 				"006_data_integrity.sql": 17,
 				"007_row_level_security_staged.sql": 22,
 				"008_data_integrity_followup.sql": 15,
+				"009_fix_debt_balance_trigger.sql": 3,
 			};
 			expect(statements.length).toBe(expectedCounts[file]);
 
