@@ -29,14 +29,14 @@ A premium, AI-powered personal finance management platform for tracking transact
 - **Sortable, paginated transaction history**: sort by date, amount, description, or category, page through results with an adjustable page size, and share filtered views — search and type filters persist in the URL. Pagination is client-side over the fetched history; the API caps a single fetch at 1,000 rows and reports `total`/`truncated` so an incomplete view is labelled rather than silently presented as complete.
 - **Recurring transaction automation**: recurring templates with frequency, optional end date, and a server-computed next-due date. A Vercel Cron job (or the in-app **Process Recurring** button) materializes occurrences automatically — each one appears as a normal transaction linked to its template.
 - **Natural-language quick entry**: type *"paid $45 for groceries yesterday"* on the Transactions page and the AI extracts the fields into the add-transaction form for review.
-- **Reports page with PDF/CSV export**: month or trailing-12-month summaries — income vs. expenses, savings rate, category breakdowns, account balances, and transactions — downloadable as a formatted PDF or CSV.
+- **Reports page with PDF/CSV export**: month or trailing-12-month summaries — income vs. expenses, savings rate, category breakdowns, account balances, and transactions — downloadable as a formatted PDF (revealing actual figures even when Hide Balances is enabled) or formula-safe CSV.
 - **Weekly AI digest**: a generated summary of the week (spending, budgets, goals, debts) on the dedicated **Digest** page, with week/month/year/custom periods, one-click (re)generation, an archive of past digests, and an "Ask AI" drill-in.
 - **Hide balances**: a single app-wide privacy switch (Settings → Preferences → Privacy) that masks every monetary figure — including chart axes and compact calendar cells — and persists across devices and navigation. The mask is applied inside the currency formatters themselves, so a new surface cannot bypass it.
 - Recurring transaction metadata and CSV export.
 - Category-based budgets with visual threshold states.
 - Savings goals with contribution tracking.
 - Debt and loan management with payment history, interest/principal breakdowns, payoff projections, and an **Interactive Payoff Planner** that uses a slider to simulate extra monthly payments, charts payoff balance projections over time, and compares Snowball vs. Avalanche strategy outcomes (time and interest saved). When a payment never outruns the interest, every strategy reports "never pays off" rather than fabricating a 30-year schedule.
-- **Debt balances are trigger-derived.** Since migration 006, `debts.current_balance` is recomputed from `SUM(debt_payments.principal_amount)`, so it must be settled through the payments table. A debt with a seeded or imported opening balance and no payment rows will have that history superseded the first time a payment is recorded. "Mark as paid off" therefore writes a settling payment rather than zeroing the column.
+- **Debt balances are trigger-derived.** `debts.current_balance` represents the remaining principal and is recomputed by the `update_debt_balance_on_payment` trigger (`GREATEST(0, original_amount - SUM(debt_payments.principal_amount))`, restored in migration `009_fix_debt_balance_trigger.sql`), so debts must be settled through the payments table. A debt with a seeded or imported opening balance and no payment rows will have that opening balance superseded the first time a payment is recorded. "Mark as paid off" therefore writes a settling payment rather than zeroing the column.
 - Multi-account tracking for checking, savings, credit, investments, and cash.
 - Custom categories with custom color palettes, interactive icon selectors, real-time live preview, and quick category metrics cards.
 - Password reset flow and account deletion.
@@ -114,7 +114,7 @@ A premium, AI-powered personal finance management platform for tracking transact
 4. **Database setup for Neon:**
 
    - Create a Neon project.
-   - Apply the versioned migrations in `database/migrations/` (`001_initial_schema.sql` … `008_data_integrity_followup.sql`) in order in the Neon SQL editor, or just run `bun scripts/migrate.ts`.
+   - Apply the versioned migrations in `database/migrations/` (`001_initial_schema.sql` … `009_fix_debt_balance_trigger.sql`) in order in the Neon SQL editor, or just run `bun scripts/migrate.ts`.
    - Optionally run `database/seeds/default-categories.sql` to seed default categories.
    - The migrations under `database/migrations/` are the canonical source of truth. `database/schema.sql` is a **Neon console dump, not a schema definition** — it contains no triggers, foreign keys, CHECK constraints, or RLS policies, and cannot be applied to an empty database. Never provision from it.
    - Database tables are created empty; start adding your accounts and transactions in the UI.
@@ -227,22 +227,28 @@ Notes:
 │   │   └── ui/                # Shadcn/Radix primitives (button, card, dialog, table, etc.)
 │   ├── contexts/              # React contexts: authentication (HttpOnly cookie) and global preferences
 │   ├── features/              # Feature modules with colocated components and public entrypoints
+│   │   ├── accounts/          # Account cards, summary cards, filters, and form/delete dialogs
 │   │   ├── dashboard/         # Cards, charts, AI coach/chat, and financial health
 │   │   ├── debts/             # Debt cards, payment modals, and payoff planner
 │   │   ├── system-logs/       # Log timeline, detail drawer, and visual helpers
-│   │   └── transactions/      # Transaction table and add/edit dialog
+│   │   └── transactions/      # Transaction table, add/edit dialog, and submit validation
 │   ├── hooks/                 # Custom hooks: financial health, insights, debts, preferences, sidebar, system logs
 │   ├── lib/                   # Frontend utilities
 │   │   ├── ai-models.ts       # AI model allowlist resolution
 │   │   ├── api-client.ts      # Typed API client (throws ApiError on HTTP failures)
 │   │   ├── auth.ts            # Neon Auth client setup
+│   │   ├── budget-periods.ts  # Monthly normalization and budget status helpers
+│   │   ├── csv.ts             # RFC 4180 + formula-safe CSV escaping
+│   │   ├── date-range.ts      # Local date-key and savings-rate helpers
+│   │   ├── date-utils.ts      # Local calendar-date parser
 │   │   ├── debt-calculations.ts # Payoff projections and snowball/avalanche comparisons
 │   │   ├── errors.ts          # ApiError class with isAuthError
+│   │   ├── export-format.ts   # Deliberate-reveal currency helper for PDF exports
 │   │   ├── format-date.ts     # Single consumer of the Date Format preference
 │   │   ├── initials.ts        # Avatar-fallback initials from name/email
 │   │   ├── log-export.ts      # System log CSV export
 │   │   ├── log-formatter.ts   # System log display formatting
-│   │   ├── number.ts          # Defensive numeric coercion for money fields
+│   │   ├── number.ts          # Defensive numeric coercion and locale-aware percentage formatting
 │   │   ├── palette.ts         # Shared selectable color swatches (categories/accounts/debts)
 │   │   ├── preferences-storage.ts # Preference persistence helpers
 │   │   ├── transaction-csv.ts # Transaction CSV export

@@ -21,9 +21,11 @@ authenticates with `CRON_SECRET`).
 | `403` | Origin not allowed (CORS) or request forbidden (e.g. invalid `CRON_SECRET`) |
 | `404` | Unknown route or missing resource (a resource owned by another user reads as 404, never 403) |
 | `405` | Method not allowed for that resource |
+| `413` | Request body exceeds `MAX_REQUEST_BODY_BYTES` (4 MB, enforced while streaming in `api/_server.ts` and pre-parse on Vercel) |
 | `422` | Unprocessable input (AI could not parse/understand the request) |
 | `429` | Rate limit exceeded — `{ "error": "Rate limit exceeded…" }` body plus `Retry-After` header |
 | `500` | Internal error — generic `"Server error"` body, details only in logs |
+| `501` | Not implemented (e.g. `POST /api/notifications`) |
 | `502` | Upstream auth provider failed to create a session |
 | `503` | Service unavailable (e.g. `CRON_SECRET` unset, or external AI provider unreachable) |
 
@@ -78,9 +80,9 @@ client for 15 minutes.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/transactions?limit=…&since=…` | List transactions (`limit` 1–1000, `since` = `YYYY-MM-DD`). Also returns `total` — rows matching the query **before** the limit — and `truncated`, so a client can tell a complete set from a capped one without inferring it from the row count |
-| POST | `/api/transactions` | Create transaction (income / expense / transfer) |
-| PUT | `/api/transactions?id=…` | Update transaction |
+| GET | `/api/transactions?limit=…&since=…&until=…` | List transactions (`limit` 1–1000; `since` and `until` are real calendar `YYYY-MM-DD` dates with `until >= since`). Also returns `total` — rows matching the query **before** the limit — and `truncated`, so a client can tell a complete set from a capped one without inferring it from the row count |
+| POST | `/api/transactions` | Create transaction (income / expense / transfer); rejects archived (`is_active = false`) source or destination accounts with `400` |
+| PUT | `/api/transactions?id=…` | Update transaction (checks active status when assigning or changing `account_id`/`to_account_id`, while allowing edits to historical transactions on archived accounts) |
 | DELETE | `/api/transactions?id=…` | Delete transaction |
 
 ## Budgets
@@ -106,11 +108,11 @@ client for 15 minutes.
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/api/debts` | List debts |
-| POST | `/api/debts` | Create debt |
-| PUT | `/api/debts?id=…` | Update debt |
+| POST | `/api/debts` | Create debt (validates all required/optional fields and `current_balance <= original_amount`, `end_date >= start_date`) |
+| PUT | `/api/debts?id=…` | Update debt (validates fields and cross-field coherence against the stored row) |
 | DELETE | `/api/debts?id=…` | Delete debt |
 | GET | `/api/debts?action=payments&debtId=…` | List payments for a debt (`debtId` required) |
-| POST | `/api/debts?action=payments&debtId=.` | Record a payment - returns `{ payment, debt }` with the post-payment debt balance; overpayment is a 400. `debtId` may be given as the query parameter (preferred, matches the client) or as `debt_id` in the body. An omitted `principal_amount` is resolved server-side to `amount − interest_amount` — it is never silently stored as 0, which would leave the debt balance unmoved |
+| POST | `/api/debts?action=payments&debtId=…` | Record a payment - returns `{ payment, debt }` with the post-payment debt balance; overpayment is a 400. `debtId` may be given as the query parameter (preferred, matches the client) or as `debt_id` in the body. An omitted `principal_amount` is resolved server-side to `amount − interest_amount` — it is never silently stored as 0, which would leave the debt balance unmoved |
 
 ## Notifications
 
@@ -123,7 +125,7 @@ client for 15 minutes.
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/api/notifications` | Preferences, active budget alerts (warning at ≥80%, over at ≥100%), recent activity |
-| POST | `/api/notifications` | `type: "budget_alert"` (`message`, `severity`) or `"push_notification"` — acknowledged, not persisted |
+| POST | `/api/notifications` | Returns `501 { "error": "Notification persistence is not implemented" }` (no notifications table exists) |
 
 ## AI
 
@@ -136,7 +138,7 @@ client for 15 minutes.
 | POST | `/api/ai/chat` (streaming) | Same body with `Accept: text/event-stream` — reply streams as newline-delimited JSON events: `{"type":"delta","text":"…"}` per token, then `{"type":"done"}`, or `{"type":"error","message":"…"}` on any failure (including 401/400, which are in-band once the stream has started). Falls back to buffered JSON when the header is absent |
 | POST | `/api/ai/parse-transaction` | Natural-language transaction extraction (`message` ≤ 500 chars, optional `aiPreferences`) — validates against the user's own categories/accounts, writes nothing; returns 422 if unparseable |
 | GET | `/api/ai/digest` | Latest stored weekly AI digest |
-| POST | `/api/ai/digest` | Generate (or regenerate) this week's AI digest from the last 7 days of data |
+| POST | `/api/ai/digest` | Generate (or regenerate) an AI digest (`period`: `week`\|`month`\|`year`\|`custom`, optional `days`, `startDate`/`endDate` `YYYY-MM-DD`, max 3650-day span) |
 
 AI chat, parse-transaction, and digest require a KiloCode API key (stored in
 preferences or `KILOCODE_API_KEY` env); missing keys return 400. The **insights**
