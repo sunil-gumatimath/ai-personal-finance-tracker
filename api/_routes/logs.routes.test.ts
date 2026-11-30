@@ -8,8 +8,15 @@ import {
 
 // Mock the DB layer: the route builds SQL dynamically, so capture the
 // query text + values and return a canned row set.
+//
+// Every export of the real module must be present here. Bun reuses one
+// process across test files, so a mock registered by another file can be
+// the one in effect when this (or that) file's route is imported. Leaving
+// `queryOne` out made auth.routes.test.ts fail with "Export named
+// 'queryOne' not found" whenever this registration won the race.
 const capturedQueries: Array<{ text: string; values: unknown[] }> = [];
 const dbRows: Array<Record<string, unknown>> = [];
+const queryOneMock = mock(async () => null);
 
 mock.module("../_repositories/db.js", () => ({
 	query: mock(async (text: string, values: unknown[] = []) => {
@@ -19,6 +26,7 @@ mock.module("../_repositories/db.js", () => ({
 		}
 		return { rows: dbRows, rowCount: dbRows.length };
 	}),
+	queryOne: queryOneMock,
 }));
 
 mock.module("../_services/audit-log.service.js", () => ({
