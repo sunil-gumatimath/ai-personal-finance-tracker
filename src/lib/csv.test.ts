@@ -30,6 +30,17 @@ describe("escapeCsvField (RFC 4180)", () => {
 		expect(escapeCsvField("line1\r\nline2")).toBe('"line1\r\nline2"');
 	});
 
+	it("prefixes spreadsheet formula markers so exported cells stay text", () => {
+		expect(escapeCsvField("=1+1")).toBe("'=1+1");
+		expect(escapeCsvField("+SUM(A1:A2)")).toBe("'+SUM(A1:A2)");
+		expect(escapeCsvField("-1+1")).toBe("'-1+1");
+		expect(escapeCsvField("@dde")).toBe("'@dde");
+		expect(escapeCsvField("=1,2")).toBe('"\'=1,2"');
+		// Numeric inputs must stay numeric, not become quoted text.
+		expect(escapeCsvField(19.99)).toBe("19.99");
+		expect(escapeCsvField(-5)).toBe("-5");
+	});
+
 	it("round-trips hostile values through a CSV row parse", () => {
 		const hostile = 'He said "ok", then left\r\nfor home';
 		const row = [escapeCsvField(hostile), escapeCsvField("plain")].join(",");

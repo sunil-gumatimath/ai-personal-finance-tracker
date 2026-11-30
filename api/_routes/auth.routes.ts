@@ -622,15 +622,9 @@ async function handleLogin(req: ApiRequest, res: ApiResponse) {
 		const message = getErrorMessage(error);
 		console.error("Login failed:", error);
 
-		// better-auth throws APIError for 400/401 responses
-		if (message.includes("Email not verified")) {
-			res.status(403).json({
-				error:
-					"Email not verified. Please verify your email before signing in.",
-			});
-			return;
-		}
-
+		// Every failed login must look identical. A distinct 403 for an
+		// unverified address is an account-existence oracle: it tells the
+		// caller the email is registered but has not verified.
 		const status = Number(details.status || (details as Record<string, unknown>).statusCode || (details as Record<string, unknown>).statusText) || 0;
 		const body = (details as Record<string, unknown>).body;
 		const bodyMsg = (typeof body === "object" && body !== null && "message" in body ? String((body as Record<string, unknown>).message) : "") || message;
