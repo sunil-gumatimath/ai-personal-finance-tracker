@@ -53,7 +53,13 @@ const rateMocks = {
 };
 mock.module("../_middleware/rate-limit.js", () => rateMocks);
 
+// Keep the export surface complete: Bun shares one process across test
+// files, so this registration can satisfy another file's route import
+// (ai-chat.routes.ts pulls `ensureSystemLogsTable` from the same module).
 const logMocks = {
+	ensureSystemLogsTable: mock<(...args: never[]) => Promise<unknown>>(
+		async () => undefined,
+	),
 	logEvent: mock<(...args: never[]) => Promise<unknown>>(async () => undefined),
 };
 mock.module("../_services/audit-log.service.js", () => logMocks);
