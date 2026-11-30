@@ -46,7 +46,7 @@ import { downloadTransactionsCsv } from "@/lib/transaction-csv";
 import { parseTransactionDate } from "@/lib/date-utils";
 import { savingsRatePercent } from "@/lib/date-range";
 import { formatCompactCurrency, toNumber } from "@/lib/number";
-import { formatUserDate, formatUserDateLong } from "@/lib/format-date";
+import { formatUserDate } from "@/lib/format-date";
 import { formatExportCurrency } from "@/lib/export-format";
 import { currencyLocales } from "@/types/preferences";
 import type { Account, Transaction } from "@/types";
@@ -66,20 +66,12 @@ interface MonthlyPoint {
 	expenses: number;
 }
 
-const MONTH_LABELS = [
-	"Jan",
-	"Feb",
-	"Mar",
-	"Apr",
-	"May",
-	"Jun",
-	"Jul",
-	"Aug",
-	"Sep",
-	"Oct",
-	"Nov",
-	"Dec",
-];
+// Locale-aware short month names so axis labels follow the user's language.
+const MONTH_LABELS = Array.from({ length: 12 }, (_, i) =>
+	Intl.DateTimeFormat(undefined, { month: "short" }).format(
+		new Date(2024, i, 1),
+	),
+);
 
 const CATEGORY_COLORS = [
 	"var(--expense)",
@@ -297,8 +289,8 @@ export function Reports() {
 
 	const periodLabel =
 		viewMode === "month"
-			? format(periodDate, "MMMM yyyy")
-			: `Last 12 months (${format(new Date(), "MMM yyyy")})`;
+			? new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(periodDate)
+			: `Last 12 months (${new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" }).format(new Date())})`;
 
 	const shiftPeriod = (delta: number) => {
 		setPeriodDate(
@@ -335,8 +327,22 @@ export function Reports() {
 			doc.text("Personal Finance Report", 14, 18);
 			doc.setFontSize(10);
 			doc.setTextColor(100);
+			// jsPDF's built-in font only covers Latin-1, so render the PDF header
+			// dates with a Latin-script locale even when the UI uses another script.
+			const pdfNow = new Date();
+			const pdfPeriodLabel =
+				viewMode === "month"
+					? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(periodDate)
+					: `Last 12 months (${new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(pdfNow)})`;
+			const pdfGeneratedAt = new Intl.DateTimeFormat("en-US", {
+				month: "short",
+				day: "numeric",
+				year: "numeric",
+				hour: "2-digit",
+				minute: "2-digit",
+			}).format(pdfNow);
 			doc.text(
-				`${periodLabel} — generated ${formatUserDateLong(new Date(), preferences)} ${format(new Date(), "HH:mm")}`,
+				`${pdfPeriodLabel} — generated ${pdfGeneratedAt}`,
 				14,
 				25,
 			);
@@ -375,7 +381,7 @@ export function Reports() {
 			const txRows = periodTransactionsSorted
 				.slice(0, 50)
 				.map((t) => [
-					t.date,
+					formatUserDate(parseTransactionDate(t.date), preferences),
 					t.type,
 					t.category?.name || "-",
 					t.description || "",
@@ -474,7 +480,7 @@ export function Reports() {
 			)}
 
 			{/* Period selector */}
-			<div className="group surface surface-hover backdrop-blur-sm p-6 transition-all duration-300 hover:border-border hover:bg-card/80">
+			<div className="group surface surface-hover backdrop-blur-sm p-6 transition duration-300 hover:border-border hover:bg-card/80">
 				<div className="surface-sheen absolute inset-0 pointer-events-none" />
 				<div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<div className="flex items-center gap-2">

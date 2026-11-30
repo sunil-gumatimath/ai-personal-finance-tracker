@@ -4,7 +4,6 @@ import {
   assertIsoDateString,
   assertNumberInRange,
   assertOptionalBoundedString,
-  assertPositiveNumber,
   assertRequiredString,
   MAX_MONEY_AMOUNT,
 } from "./common.js";
@@ -29,45 +28,16 @@ function assertNonNegativeAmount(value: unknown, message: string) {
   assertNumberInRange(value, 0, MAX_MONEY_AMOUNT, message);
 }
 
-/**
- * Create must satisfy every `NOT NULL` column that has no default
- * (migration 002): `name`, `type`, `original_amount`, `current_balance`,
- * `interest_rate`, `minimum_payment`. Validating only `name` +
- * `original_amount` let an omission (or a junk `type` / out-of-range
- * `interest_rate`) reach Postgres and surface as an opaque
- * not_null_violation / CHECK 500 instead of a 400 the client can act on.
- *
- * `current_balance` is the amount REMAINING and is eventually owned by the
- * `update_debt_balance_on_payment` trigger, but on CREATE it is the
- * user-supplied opening balance, so it is required here and range-checked
- * (the trigger only supersedes it once a payment exists).
- */
-export function validateCreateDebtInput(data: Record<string, unknown>) {
-  assertRequiredString(data.name, "Debt name is required");
-  assertEnum(data.type, DEBT_TYPES, "Valid debt type is required");
-  assertPositiveNumber(data.original_amount, "Valid original amount is required");
-  assertNumberInRange(
-    data.current_balance,
-    0,
-    MAX_MONEY_AMOUNT,
-    "Current balance must be a non-negative number",
-  );
-  assertNumberInRange(
-    data.interest_rate,
-    0,
-    100,
-    "Interest rate must be between 0 and 100",
-  );
-  // NOT NULL, no default — required, unlike the optional-update variant.
-  assertNumberInRange(
-    data.minimum_payment,
-    0,
-    MAX_MONEY_AMOUNT,
-    "Minimum payment must be a non-negative number",
-  );
-}
+const REQUIRED_CREATE_FIELDS: ReadonlyArray<[string, string]> = [
+  ["name", "Debt name is required"],
+  ["type", "Valid debt type is required"],
+  ["original_amount", "Valid original amount is required"],
+  ["current_balance", "Current balance must be a non-negative number"],
+  ["interest_rate", "Interest rate must be between 0 and 100"],
+  ["minimum_payment", "Minimum payment must be a non-negative number"],
+];
 
-export function validateUpdateDebtInput(data: Record<string, unknown>) {
+function validateDebtFields(data: Record<string, unknown>) {
   if ("name" in data) assertRequiredString(data.name, "Debt name is required");
   if ("type" in data && data.type !== undefined) {
     assertEnum(data.type, DEBT_TYPES, "Valid debt type is required");
@@ -137,6 +107,73 @@ export function validateUpdateDebtInput(data: Record<string, unknown>) {
   if ("is_active" in data && typeof data.is_active !== "boolean") {
     throw new ValidationError("is_active must be a boolean");
   }
+}
+
+function toIsoDate(value: unknown): string | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed ? trimmed.slice(0, 10) : null;
+  }
+  return null;
+}
+
+/** Cross-field invariants the DB CHECKs enforce as raw 500s when skipped. */
+function assertDebtCoherence(
+  data: Record<string, unknown>,
+  existing?: Record<string, unknown>,
+) {
+  const original =
+    "original_amount" in data && data.original_amount !== undefined
+      ? data.original_amount
+      : existing?.original_amount;
+  const current =
+    "current_balance" in data && data.current_balance !== undefined
+      ? data.current_balance
+      : existing?.current_balance;
+  if (
+    original !== undefined &&
+    original !== null &&
+    current !== undefined &&
+    current !== null &&
+    Number(current) > Number(original)
+  ) {
+    throw new ValidationError(
+      "Current balance cannot exceed original amount",
+    );
+  }
+
+  const start = toIsoDate("start_date" in data ? data.start_date : existing?.start_date);
+  const end = toIsoDate("end_date" in data ? data.end_date : existing?.end_date);
+  if (start && end && start > end) {
+    throw new ValidationError("End date must be on or after start date");
+  }
+}
+
+/**
+ * Create must satisfy every `NOT NULL` column that has no default
+ * (migration 002): `name`, `type`, `original_amount`, `current_balance`,
+ * `interest_rate`, `minimum_payment`, plus every optional field and
+ * cross-field invariant so bad input fails with 400 rather than DB 500.
+ */
+export function validateCreateDebtInput(data: Record<string, unknown>) {
+  for (const [field, message] of REQUIRED_CREATE_FIELDS) {
+    if (data[field] === undefined || data[field] === null) {
+      throw new ValidationError(message);
+    }
+  }
+  validateDebtFields(data);
+  assertDebtCoherence(data);
+}
+
+export function validateUpdateDebtInput(
+  data: Record<string, unknown>,
+  existing?: Record<string, unknown>,
+) {
+  validateDebtFields(data);
+  assertDebtCoherence(data, existing);
 }
 
 /**

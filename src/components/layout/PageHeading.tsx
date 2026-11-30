@@ -26,11 +26,11 @@ export function PageHeading({ path, subtitle, actions }: PageHeadingProps) {
 	return (
 		<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 			<div>
-				<h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+				<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance">
 					{title}
 				</h1>
 				{description && (
-					<p className="text-sm sm:text-base text-muted-foreground">
+					<p className="text-sm sm:text-base text-muted-foreground text-pretty">
 						{description}
 					</p>
 				)}

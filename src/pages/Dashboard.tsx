@@ -12,8 +12,9 @@ import {
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/hooks/usePreferences";
+import { currencyLocales } from "@/types/preferences";
 import { parseTransactionDate } from "@/lib/date-utils";
-import { toNumber } from "@/lib/number";
+import { toNumber, formatPercent } from "@/lib/number";
 import { toDateKey, savingsRatePercent } from "@/lib/date-range";
 import type {
 	Transaction,
@@ -83,6 +84,7 @@ function StatCardSkeleton() {
 export function Dashboard() {
 	const { user } = useAuth();
 	const { formatCurrency, preferences } = usePreferences();
+	const locale = currencyLocales[preferences.currency] || "en-US";
 	const [stats, setStats] = useState<ExtendedDashboardStats>(EMPTY_STATS);
 	const [recentTransactions, setRecentTransactions] = useState<Transaction[]>(
 		[],
@@ -456,7 +458,7 @@ export function Dashboard() {
 							value={formatCurrency(stats.monthlyIncome)}
 							percentageChange={
 								incomeDelta !== null
-									? `${incomeDelta >= 0 ? "+" : ""}${incomeDelta.toFixed(1)}%`
+									? `${incomeDelta >= 0 ? "+" : ""}${formatPercent(incomeDelta, 1, locale)}`
 									: undefined
 							}
 							trendDescription={
@@ -488,7 +490,7 @@ export function Dashboard() {
 							value={formatCurrency(stats.monthlyExpenses)}
 							percentageChange={
 								expensesDelta !== null
-									? `${expensesDelta >= 0 ? "+" : ""}${expensesDelta.toFixed(1)}%`
+									? `${expensesDelta >= 0 ? "+" : ""}${formatPercent(expensesDelta, 1, locale)}`
 									: undefined
 							}
 							trendDescription={

@@ -8,6 +8,8 @@ import {
 	X,
 	RefreshCw,
 	Settings,
+	Pause,
+	Play,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,7 +46,9 @@ export function AICoach({
 	aiConfigured = true,
 }: AICoachProps) {
 	const [currentIndex, setCurrentIndex] = useState(0);
-	const [paused, setPaused] = useState(false);
+	const [userPaused, setUserPaused] = useState(false);
+	const [hoverPaused, setHoverPaused] = useState(false);
+	const isPaused = userPaused || hoverPaused;
 
 	// No reset effect needed: the index is clamped defensively at render time
 	// (below) and rotation wraps via modulo, so a stale index after a
@@ -53,12 +57,12 @@ export function AICoach({
 	// Rotate only while there is something to rotate to AND the user isn't
 	// reading (hover/focus-within pauses the timer).
 	useEffect(() => {
-		if (insights.length <= 1 || paused) return;
+		if (insights.length <= 1 || isPaused) return;
 		const timer = setInterval(() => {
 			setCurrentIndex((prev) => (prev + 1) % insights.length);
 		}, ROTATION_INTERVAL_MS);
 		return () => clearInterval(timer);
-	}, [insights.length, paused]);
+	}, [insights.length, isPaused]);
 
 	// Loading skeleton
 	if (isLoading) {
@@ -183,10 +187,10 @@ export function AICoach({
 
 	return (
 		<Card className="surface backdrop-blur-sm"
-			onMouseEnter={() => setPaused(true)}
-			onMouseLeave={() => setPaused(false)}
-			onFocus={() => setPaused(true)}
-			onBlur={() => setPaused(false)}
+			onMouseEnter={() => setHoverPaused(true)}
+			onMouseLeave={() => setHoverPaused(false)}
+			onFocus={() => setHoverPaused(true)}
+			onBlur={() => setHoverPaused(false)}
 		>
 			<CardContent className="p-4">
 				<div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -216,9 +220,9 @@ export function AICoach({
 								AI Financial Coach
 							</span>
 						</div>
-						<h3 className="text-sm font-semibold text-foreground truncate">
+						<h2 className="text-sm font-semibold text-foreground truncate">
 							{currentInsight.title}
-						</h3>
+						</h2>
 						<p className="text-xs text-muted-foreground line-clamp-1">
 							{currentInsight.description}
 						</p>
@@ -226,6 +230,22 @@ export function AICoach({
 
 					{/* Actions */}
 					<div className="flex items-center gap-3 shrink-0">
+							{insights.length > 1 && (
+								<Button
+									size="sm"
+									variant="ghost"
+									className="h-8 w-8 rounded-lg active:scale-[0.98]"
+									aria-label={userPaused ? "Play insights" : "Pause insights"}
+									aria-pressed={userPaused}
+									onClick={() => setUserPaused((prev) => !prev)}
+								>
+									{userPaused ? (
+										<Play className="h-4 w-4" aria-hidden="true" />
+									) : (
+										<Pause className="h-4 w-4" aria-hidden="true" />
+									)}
+								</Button>
+							)}
 						{insights.length > 1 && (
 							<div className="hidden sm:flex items-center gap-1.5 mr-2">
 								{insights.map((_, i) => (
@@ -233,10 +253,12 @@ export function AICoach({
 										key={i}
 										type="button"
 										aria-label={`Show insight ${i + 1} of ${insights.length}`}
-										aria-current={clampedIndex === i}
+										aria-current={clampedIndex === i ? "true" : undefined}
 										onClick={() => setCurrentIndex(i)}
 										className={cn(
-											"h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out",
+											// The visible dot is tiny, so a transparent ::after extends
+											// the tap target to ~26px without enlarging the visual.
+											"relative h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out after:content-[''] after:absolute after:-inset-2.5 after:rounded-full",
 											clampedIndex === i
 												? "bg-primary w-3"
 												: "bg-muted-foreground/30 hover:bg-muted-foreground/50 w-1.5",

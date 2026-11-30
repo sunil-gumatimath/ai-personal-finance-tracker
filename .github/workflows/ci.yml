@@ -26,6 +26,8 @@ jobs:
 
       - name: Secret scan (gitleaks)
         uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # Picks up .gitleaks.toml from the repo root automatically.
         # GITLEAKS_LICENSE is only required for organization/private-repo
         # plans — public repos run without it per the action README.

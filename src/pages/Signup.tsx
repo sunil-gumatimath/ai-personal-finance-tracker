@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Loader2, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -25,12 +25,15 @@ function classifyCredentialError(message: string): CredentialField | null {
 export function Signup() {
     const navigate = useNavigate()
     const { signUp } = useAuth()
+    const passwordRef = useRef<HTMLInputElement>(null)
+    const confirmPasswordRef = useRef<HTMLInputElement>(null)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
     // Password had a reveal toggle but Confirm Password didn't — same form,
     // same field type, two different affordances.
     const [showConfirmPassword, setShowConfirmPassword] = useState(false)
     const [validationError, setValidationError] = useState<string | null>(null)
+    const [validationField, setValidationField] = useState<'password' | 'confirmPassword' | null>(null)
     const [formError, setFormError] = useState<string | null>(null)
     const [errorField, setErrorField] = useState<CredentialField | null>(null)
     const [formData, setFormData] = useState({
@@ -55,6 +58,7 @@ export function Signup() {
         setFormData({ ...formData, [field]: value })
         if (field === 'password' || field === 'confirmPassword') {
             setValidationError(null)
+            setValidationField(null)
         }
         if (formError || errorField) {
             setFormError(null)
@@ -68,12 +72,12 @@ export function Signup() {
         if (isSubmitting) return
 
         if (formData.password !== formData.confirmPassword) {
-            setValidationError('Passwords do not match')
+            reportValidationError('Passwords do not match', 'confirmPassword', confirmPasswordRef)
             return
         }
 
         if (!passwordRequirements.every((req) => req.met)) {
-            setValidationError('Please meet all password requirements')
+            reportValidationError('Please meet all password requirements', 'password', passwordRef)
             return
         }
 
@@ -99,11 +103,28 @@ export function Signup() {
         }
     }
 
+    // Moves focus to the offending field so keyboard/SR users land on what to fix.
+    const reportValidationError = (
+        message: string,
+        field: 'password' | 'confirmPassword',
+        ref: React.RefObject<HTMLInputElement>,
+    ) => {
+        setValidationError(message)
+        setValidationField(field)
+        ref.current?.focus()
+    }
+
     const submitError = validationError ?? formError
+    // The `signup-error` alert renders whichever message is active (a password
+    // validation message or a credential error). Attach it only to the field
+    // that triggered it so screen readers don't announce password rules on the
+    // confirm field or a mismatch on the password field.
     const describedBy = (field: CredentialField) =>
-        formError && (errorField === field || errorField === null)
+        validationError && validationField === field
             ? 'signup-error'
-            : undefined
+            : formError && (errorField === field || errorField === null)
+              ? 'signup-error'
+              : undefined
 
     return (
         <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-4">
@@ -133,7 +154,7 @@ export function Signup() {
                                 <Label htmlFor="fullName">Full Name</Label>
                                 <Input
                                     id="fullName"
-                                    placeholder="John Doe"
+                                    placeholder="John Doe…"
                                     value={formData.fullName}
                                     onChange={(e) =>
                                         updateField('fullName', e.target.value)
@@ -149,7 +170,8 @@ export function Signup() {
                                 <Input
                                     id="email"
                                     type="email"
-                                    placeholder="user@gmail.com"
+                                    placeholder="user@gmail.com…"
+                                    spellCheck={false}
                                     value={formData.email}
                                     onChange={(e) =>
                                         updateField('email', e.target.value)
@@ -168,8 +190,10 @@ export function Signup() {
                                 <div className="relative">
                                     <Input
                                         id="password"
+                                        ref={passwordRef}
                                         type={showPassword ? 'text' : 'password'}
-                                        placeholder="••••••••"
+                                        placeholder="••••••••…"
+                                        spellCheck={false}
                                         value={formData.password}
                                         onChange={(e) =>
                                             updateField('password', e.target.value)
@@ -178,7 +202,9 @@ export function Signup() {
                                         autoComplete="new-password"
                                         className="pr-10"
                                         aria-invalid={
-                                            errorField === 'password' || undefined
+                                            errorField === 'password' ||
+                                            validationField === 'password' ||
+                                            undefined
                                         }
                                         aria-describedby={describedBy('password')}
                                     />
@@ -237,19 +263,32 @@ export function Signup() {
                                 </div>
                                 <Input
                                     id="confirmPassword"
+                                    ref={confirmPasswordRef}
                                     type={showConfirmPassword ? 'text' : 'password'}
-                                    placeholder="••••••••"
+                                    placeholder="••••••••…"
+                                    spellCheck={false}
                                     value={formData.confirmPassword}
                                     onChange={(e) =>
                                         updateField('confirmPassword', e.target.value)
                                     }
                                     required
                                     autoComplete="new-password"
-                                    aria-invalid={passwordMismatch || undefined}
+                                    aria-invalid={
+                                        passwordMismatch ||
+                                        validationField === 'confirmPassword' ||
+                                        undefined
+                                    }
                                     aria-describedby={
-                                        passwordMismatch
-                                            ? 'confirm-password-error'
-                                            : undefined
+                                        [
+                                            passwordMismatch
+                                                ? 'confirm-password-error'
+                                                : undefined,
+                                            validationError && validationField === 'confirmPassword'
+                                                ? 'signup-error'
+                                                : undefined,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ') || undefined
                                     }
                                 />
                                 {passwordMismatch && (

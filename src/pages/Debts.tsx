@@ -11,6 +11,8 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { useDebts } from "@/hooks/useDebts";
+import { usePreferences } from "@/hooks/usePreferences";
+import { currencyLocales } from "@/types/preferences";
 import { PageHeading } from "@/components/layout";
 import { ErrorState } from "@/components/system/ErrorState";
 import {
@@ -20,12 +22,14 @@ import {
   PaymentModal,
   StrategyDialog,
 } from "@/features/debts";
-import { toNumber } from "@/lib/number";
+import { toNumber, formatPercent } from "@/lib/number";
 import type { DebtPayment } from "@/types";
 
 const NO_PAYMENTS: DebtPayment[] = [];
 
 export function Debts() {
+  const { preferences } = usePreferences();
+  const locale = currencyLocales[preferences.currency] || "en-US";
   const {
     loading,
     loadError,
@@ -140,7 +144,7 @@ export function Debts() {
             <div className="relative mb-6">
               <div className="absolute inset-0 bg-primary/10 blur-2xl rounded-full scale-150" />
               <div className="relative flex h-16 w-16 items-center justify-center rounded-xl bg-background/50 text-primary border border-border/50">
-                <TrendingDown className="h-8 w-8" />
+                <TrendingDown className="h-8 w-8" aria-hidden="true" />
               </div>
             </div>
             <h3 className="text-xl font-bold tracking-tight mb-2">No Debts Tracked</h3>
@@ -163,7 +167,7 @@ export function Debts() {
         <>
           {/* Payoff Progress Dashboard */}
           <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-            <div className="group surface surface-hover backdrop-blur-sm p-5 transition-all duration-300 hover:border-border hover:bg-card/80 col-span-2 flex items-center justify-between gap-4">
+            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80 col-span-2 flex items-center justify-between gap-4">
               <div className="space-y-2 flex-1">
                 <span className="text-sm font-medium text-muted-foreground">Total Debt Remaining</span>
                 <div className="flex items-baseline gap-2">
@@ -185,7 +189,7 @@ export function Debts() {
               <PayoffProgressRing percentage={payoffProgress} />
             </div>
 
-            <div className="group surface surface-hover backdrop-blur-sm p-5 transition-all duration-300 hover:border-border hover:bg-card/80">
+            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
               <span className="text-sm font-medium text-muted-foreground">Monthly Minimums</span>
               <div className="relative mb-2 mt-1">
                 <span className="text-2xl font-bold tracking-tight text-foreground">
@@ -195,11 +199,11 @@ export function Debts() {
               <p className="text-xs text-muted-foreground">Required base payment pool</p>
             </div>
 
-            <div className="group surface surface-hover backdrop-blur-sm p-5 transition-all duration-300 hover:border-border hover:bg-card/80">
+            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
               <span className="text-sm font-medium text-muted-foreground">Weighted Average APR</span>
               <div className="relative mb-2 mt-1">
                 <span className="text-2xl font-bold tracking-tight text-foreground">
-                  {avgInterestRate.toFixed(2)}%
+                  {formatPercent(avgInterestRate, 2, locale)}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">Across {activeDebts.length} active debts</p>
@@ -211,7 +215,7 @@ export function Debts() {
             <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <h4 className="text-sm font-bold text-primary flex items-center gap-1.5">
-                  <Zap className="h-4 w-4" />
+                  <Zap className="h-4 w-4" aria-hidden="true" />
                   Accelerate payoff with Rollover Strategy
                 </h4>
                 <p className="text-xs text-muted-foreground">
@@ -254,7 +258,7 @@ export function Debts() {
             <TabsContent value="active" className="space-y-4 outline-none">
               {activeDebts.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center bg-card/20 rounded-xl border border-dashed">
-                  <CheckCircle2 className="h-10 w-10 text-[var(--success)] mb-2" />
+                  <CheckCircle2 className="h-10 w-10 text-[var(--success)] mb-2" aria-hidden="true" />
                   <h3 className="text-lg font-bold text-foreground">You are debt-free!</h3>
                   <p className="text-sm text-muted-foreground mt-1">
                     All listed debts are paid off. Incredible job!
@@ -289,7 +293,7 @@ export function Debts() {
             <TabsContent value="paid" className="space-y-4 outline-none">
               {paidOffDebts.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center bg-card/20 rounded-xl border border-dashed">
-                  <Calendar className="h-10 w-10 text-muted-foreground mb-2" />
+                  <Calendar className="h-10 w-10 text-muted-foreground mb-2" aria-hidden="true" />
                   <h3 className="text-lg font-bold text-foreground">No Paid Off Debts Yet</h3>
                   <p className="text-sm text-muted-foreground mt-1">
                     Record payments or mark accounts as paid off to see them here!

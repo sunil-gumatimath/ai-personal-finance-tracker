@@ -343,12 +343,12 @@ export function Goals() {
 
             {/* Stats Cards */}
             <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition-all duration-300 hover:border-border hover:bg-card/80">
+                <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
                     <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
                     <div className="relative flex items-center justify-between mb-3">
                         <span className="text-sm font-medium text-muted-foreground">Active Goals</span>
                         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-primary">
-                            <Target className="h-3 w-3" />
+                            <Target className="h-3 w-3" aria-hidden="true" />
                         </div>
                     </div>
                     <div className="relative mb-3">
@@ -358,18 +358,18 @@ export function Goals() {
                     </div>
                     <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                         <span>In progress</span>
-                        <TrendingUp className="h-3.5 w-3.5" />
+                        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
                     <p className="text-xs text-muted-foreground/70">Goals to achieve</p>
                     <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-primary opacity-10 blur-2xl transition-opacity group-hover:opacity-20" />
                 </div>
 
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition-all duration-300 hover:border-border hover:bg-card/80">
+                <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
                     <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
                     <div className="relative flex items-center justify-between mb-3">
                         <span className="text-sm font-medium text-muted-foreground">Completed</span>
                         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-[var(--success)]">
-                            <Trophy className="h-3 w-3" />
+                            <Trophy className="h-3 w-3" aria-hidden="true" />
                         </div>
                     </div>
                     <div className="relative mb-3">
@@ -379,18 +379,18 @@ export function Goals() {
                     </div>
                     <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--success)]">
                         <span>Goals achieved</span>
-                        <Trophy className="h-3.5 w-3.5" />
+                        <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
                     <p className="text-xs text-muted-foreground/70">Congratulations!</p>
                     <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--success)] opacity-10 blur-2xl transition-opacity group-hover:opacity-20" />
                 </div>
 
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition-all duration-300 hover:border-border hover:bg-card/80">
+                <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
                     <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
                     <div className="relative flex items-center justify-between mb-3">
                         <span className="text-sm font-medium text-muted-foreground">Total Saved</span>
                         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-[var(--info)]">
-                            <TrendingUp className="h-3 w-3" />
+                            <TrendingUp className="h-3 w-3" aria-hidden="true" />
                         </div>
                     </div>
                     <div className="relative mb-3">
@@ -400,18 +400,18 @@ export function Goals() {
                     </div>
                     <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--info)]">
                         <span>Saved towards goals</span>
-                        <TrendingUp className="h-3.5 w-3.5" />
+                        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
                     <p className="text-xs text-muted-foreground/70">Across all goals</p>
                     <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--info)] opacity-10 blur-2xl transition-opacity group-hover:opacity-20" />
                 </div>
 
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition-all duration-300 hover:border-border hover:bg-card/80">
+                <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
                     <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
                     <div className="relative flex items-center justify-between mb-3">
                         <span className="text-sm font-medium text-muted-foreground">Overall Progress</span>
                         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-[var(--info)]">
-                            <Sparkles className="h-3 w-3" />
+                            <Sparkles className="h-3 w-3" aria-hidden="true" />
                         </div>
                     </div>
                     <div className="relative mb-3">
@@ -421,7 +421,7 @@ export function Goals() {
                     </div>
                     <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--info)]">
                         <span>Towards all goals</span>
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
                     <p className="text-xs text-muted-foreground/70">Keep it up!</p>
                     <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--info)] opacity-10 blur-2xl transition-opacity group-hover:opacity-20" />
@@ -468,7 +468,7 @@ export function Goals() {
                                 key={goal.id}
                                 style={{ animationDelay: `${i * 40}ms` }}
                                 className={cn(
-                                    'group surface surface-hover backdrop-blur-sm p-5 transition-all duration-300 hover:border-border hover:bg-card/80 motion-safe:animate-fade-in-up',
+                                    'group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80 motion-safe:animate-fade-in-up',
                                     isCompleted && 'ring-2 ring-[var(--success)]/50'
                                 )}
                             >
@@ -664,12 +664,12 @@ export function Goals() {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>Icon</Label>
+                                <Label htmlFor="goal-icon">Icon</Label>
                                 <Select
                                     value={formData.icon}
                                     onValueChange={(value) => setFormData({ ...formData, icon: value })}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger id="goal-icon">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -685,12 +685,12 @@ export function Goals() {
                                 </Select>
                             </div>
                             <div className="space-y-2">
-                                <Label>Color</Label>
+                                <Label htmlFor="goal-color">Color</Label>
                                 <Select
                                     value={formData.color}
                                     onValueChange={(value) => setFormData({ ...formData, color: value })}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger id="goal-color">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -745,7 +745,6 @@ export function Goals() {
                                 value={contributeAmount}
                                 onChange={(e) => setContributeAmount(e.target.value)}
                                 required
-                                autoFocus
                             />
                             {selectedGoal && (
                                 <p className="text-xs text-muted-foreground">

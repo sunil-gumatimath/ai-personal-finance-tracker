@@ -79,10 +79,11 @@ export function PaymentModal({
                             <Label htmlFor="payment-amount">Payment Amount</Label>
                             <Input
                                 id="payment-amount"
+                                name="amount"
                                 type="number"
                                 min="0"
                                 step="0.01"
-                                placeholder="0.00"
+                                placeholder="0.00…"
                                 value={formData.amount}
                                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                                 required
@@ -99,10 +100,11 @@ export function PaymentModal({
                                 <Label htmlFor="payment-principal">Principal Portion</Label>
                                 <Input
                                     id="payment-principal"
+                                    name="principal_amount"
                                     type="number"
                                     min="0"
                                     step="0.01"
-                                    placeholder="Optional"
+                                    placeholder="Optional…"
                                     value={formData.principal_amount}
                                     onChange={(e) => setFormData({ ...formData, principal_amount: e.target.value })}
                                 />
@@ -115,10 +117,11 @@ export function PaymentModal({
                                 <Label htmlFor="payment-interest">Interest Portion</Label>
                                 <Input
                                     id="payment-interest"
+                                    name="interest_amount"
                                     type="number"
                                     min="0"
                                     step="0.01"
-                                    placeholder="Optional"
+                                    placeholder="Optional…"
                                     value={formData.interest_amount}
                                     onChange={(e) => setFormData({ ...formData, interest_amount: e.target.value })}
                                 />
@@ -129,6 +132,7 @@ export function PaymentModal({
                             <Label htmlFor="payment-date">Payment Date</Label>
                             <Input
                                 id="payment-date"
+                                name="payment_date"
                                 type="date"
                                 value={formData.payment_date}
                                 onChange={(e) => setFormData({ ...formData, payment_date: e.target.value })}
@@ -140,6 +144,7 @@ export function PaymentModal({
                             <Label htmlFor="payment-notes">Notes</Label>
                             <Textarea
                                 id="payment-notes"
+                                name="notes"
                                 placeholder="e.g. Extra payment from side gig"
                                 value={formData.notes}
                                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}

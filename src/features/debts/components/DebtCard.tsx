@@ -40,9 +40,10 @@ import {
 import { parseTransactionDate } from "@/lib/date-utils";
 import { formatUserDate } from "@/lib/format-date";
 import { usePreferences } from "@/hooks/usePreferences";
+import { currencyLocales } from "@/types/preferences";
 import { DEBT_TYPES } from "@/hooks/useDebts";
 import { emptyPaymentForm } from "@/features/debts/payment-form";
-import { toNumber } from "@/lib/number";
+import { toNumber, formatPercent } from "@/lib/number";
 import { cn } from "@/lib/utils";
 import type { Debt, DebtPayment } from "@/types";
 
@@ -115,7 +116,8 @@ export function DebtCard({
   const debtPayments = payments.filter((p) => p.debt_id === debt.id);
   const hasOriginalAmount = toNumber(debt.original_amount) > 0;
   const progress = hasOriginalAmount ? getProgress(debt) : null;
-  const apr = toNumber(debt.interest_rate).toFixed(2);
+  const locale = currencyLocales[preferences.currency] || "en-US";
+  const apr = formatPercent(toNumber(debt.interest_rate), 2, locale);
   const isPaidOff = debt.current_balance === 0;
   const payoffMonths = calculatePayoffTime(debt);
   const totalInterest = calculateTotalInterest(debt);
@@ -125,7 +127,7 @@ export function DebtCard({
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-xl border bg-card/40 backdrop-blur-md p-5 transition-all duration-300 hover:bg-card/70 h-fit",
+        "group relative overflow-hidden rounded-xl border bg-card/40 backdrop-blur-md p-5 transition duration-300 hover:bg-card/70 h-fit",
         isPaidOff
           ? "border-green-500/30 shadow-[0_4px_20px_rgb(34,197,94,0.03)]"
           : "border-border/50",
@@ -149,7 +151,7 @@ export function DebtCard({
               className="rounded-xl p-2.5 shrink-0 transition-transform duration-300 group-hover:scale-105"
               style={{ backgroundColor: `${debt.color}15` }}
             >
-              <DebtIcon className="h-5 w-5" style={{ color: debt.color }} />
+              <DebtIcon className="h-5 w-5" style={{ color: debt.color }} aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -176,7 +178,7 @@ export function DebtCard({
                   <>
                     <span>•</span>
                     <span className="text-[var(--warning)] font-semibold">
-                      {apr}% APR
+                      {apr} APR
                     </span>
                   </>
                 )}
@@ -198,9 +200,9 @@ export function DebtCard({
               onClick={() => setExpandedDebt(isExpanded ? null : debt.id)}
             >
               {isExpanded ? (
-                <ChevronUp className="h-4 w-4" />
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <ChevronDown className="h-4 w-4" />
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
               )}
             </Button>
             <DropdownMenu>
@@ -211,7 +213,7 @@ export function DebtCard({
                   className="h-8 w-8"
                   aria-label={`More actions for ${debt.name}`}
                 >
-                  <MoreHorizontal className="h-4 w-4" />
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -223,17 +225,17 @@ export function DebtCard({
                       setIsPaymentDialogOpen(true);
                     }}
                   >
-                    <DollarSign className="mr-2 h-4 w-4" />
+                    <DollarSign className="mr-2 h-4 w-4" aria-hidden="true" />
                     Record Payment
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={() => handleEdit(debt)}>
-                  <Pencil className="mr-2 h-4 w-4" />
+                  <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
                   Edit
                 </DropdownMenuItem>
                 {!isPaidOff && (
                   <DropdownMenuItem onClick={() => handleMarkPaidOff(debt)}>
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden="true" />
                     Mark as Paid Off
                   </DropdownMenuItem>
                 )}
@@ -241,7 +243,7 @@ export function DebtCard({
                   className="text-destructive"
                   onClick={() => setConfirmDeleteOpen(true)}
                 >
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
                   Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -317,7 +319,7 @@ export function DebtCard({
                 <span className="flex items-center gap-1.5 min-w-0">
                   {toNumber(debt.interest_rate) > 0 && (
                     <span className="shrink-0 rounded-full border border-[var(--warning)]/20 bg-[var(--warning)]/10 px-1.5 py-0.5 font-bold text-[var(--warning)]">
-                      {apr}% APR
+                      {apr} APR
                     </span>
                   )}
                   <span className="text-muted-foreground shrink-0">
@@ -388,7 +390,7 @@ export function DebtCard({
                     setIsPaymentDialogOpen(true);
                   }}
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="h-3 w-3" aria-hidden="true" />
                   Add Payment
                 </Button>
               )}
@@ -437,7 +439,7 @@ export function DebtCard({
                         </div>
                         {payment.notes && (
                           <p className="text-xs text-muted-foreground italic font-medium truncate">
-                            "{payment.notes}"
+                            “{payment.notes}”
                           </p>
                         )}
                       </div>
@@ -487,7 +489,7 @@ export function DebtCard({
               setIsPaymentDialogOpen(true);
             }}
           >
-            <DollarSign className="mr-1.5 h-3.5 w-3.5" />
+            <DollarSign className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Record Payment
           </Button>
         )}

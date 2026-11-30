@@ -44,6 +44,18 @@ import type { Transaction } from '@/types'
 /** Mirrors Reports — the API caps results; beyond this we'd silently truncate. */
 const CALENDAR_TX_LIMIT = 1000
 
+/**
+ * Locale-aware short weekday labels (Sun…Sat). Built from Intl so the header
+ * follows the runtime locale instead of hardcoding English names. Anchored to
+ * UTC noon (not local midnight) so a positive UTC offset can't shift the
+ * formatted name to the next day; 2023-01-01 was a Sunday, matching the
+ * grid's column order.
+ */
+const weekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: "UTC" })
+const WEEKDAY_LABELS = Array.from({ length: 7 }, (_, i) =>
+    weekdayFormatter.format(new Date(Date.UTC(2023, 0, 1 + i, 12))),
+)
+
 export function Calendar() {
     const { user } = useAuth()
     const { formatCurrency, preferences } = usePreferences()
@@ -201,7 +213,7 @@ export function Calendar() {
                             </Button>
                             {/* Announced when month navigation changes it */}
                             <div className="min-w-[140px] text-center font-medium" aria-live="polite">
-                                {format(currentDate, 'MMMM yyyy')}
+                                {new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(currentDate)}
                             </div>
                             <Button
                                 variant="outline"
@@ -241,13 +253,9 @@ export function Calendar() {
 
             <div className="group surface surface-hover backdrop-blur-sm transition-all duration-300 hover:border-border hover:bg-card/80">
                 <div className="grid grid-cols-7 border-b bg-muted/50 text-center text-xs font-semibold leading-6 text-muted-foreground lg:text-sm">
-                    <div className="py-2">Sun</div>
-                    <div className="py-2">Mon</div>
-                    <div className="py-2">Tue</div>
-                    <div className="py-2">Wed</div>
-                    <div className="py-2">Thu</div>
-                    <div className="py-2">Fri</div>
-                    <div className="py-2">Sat</div>
+                    {WEEKDAY_LABELS.map((label) => (
+                        <div key={label} className="py-2">{label}</div>
+                    ))}
                 </div>
                 <div className="grid grid-cols-7 text-sm">
                     {calendarGrid.map((day, idx) => {
@@ -272,7 +280,7 @@ export function Calendar() {
                                     : {})}
                                 className={cn(
                                     "relative min-h-[100px] border-b border-r p-2 transition-colors cursor-default",
-                                    hasTransactions && "hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none",
+                                    hasTransactions && "hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                                     !isSameMonth(day.date, currentDate) && "bg-muted/20 text-muted-foreground",
                                     isToday && "ring-1 ring-primary ring-inset bg-primary/5 font-semibold",
                                     idx % 7 === 0 && "border-l" // Left border for first column

@@ -66,7 +66,7 @@ export function StatCard({
                             changeType === 'neutral' && "bg-muted/50 text-muted-foreground border-border/30"
                         )}>
                             {showTrendIcon && <TrendIcon className="h-3 w-3" />}
-                            <span>{percentageChange}</span>
+                            <span className="tabular-nums">{percentageChange}</span>
                         </div>
                     )}
                 </div>
@@ -74,7 +74,7 @@ export function StatCard({
                 {/* Main Value */}
                 <div className="mb-3">
                     <span className={cn(
-                        "text-2xl sm:text-3xl font-bold tracking-tight text-foreground",
+                        "text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums",
                         valueSemantic && SEMANTIC_TEXT[valueSemantic]
                     )}>
                         {value}

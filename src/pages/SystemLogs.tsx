@@ -355,9 +355,9 @@ export function SystemLogs() {
 				<CardContent className="p-4">
 					<div className="flex flex-col sm:flex-row gap-3">
 						<div className="relative flex-1">
-							<Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+							<Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
 							<Input
-								placeholder="Search by action, description, or user..."
+								placeholder="Search by action, description, or user…"
 								value={searchQuery}
 								onChange={(e) => setSearchQuery(e.target.value)}
 								className="pl-9 h-10"
@@ -426,7 +426,7 @@ export function SystemLogs() {
 					</div>
 					{hasActiveFilters && (
 						<div className="flex items-center gap-2 mt-3 pt-3 border-t">
-							<Filter className="h-3.5 w-3.5 text-muted-foreground" />
+							<Filter className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
 							<span className="text-xs text-muted-foreground">
 								Showing {filteredLogs.length} of {logs.length} entries
 							</span>
