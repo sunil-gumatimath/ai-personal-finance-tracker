@@ -363,6 +363,30 @@ describe("auth?action=login", () => {
 		expect(captured.body).toEqual({ error: "Invalid email or password" });
 	});
 
+	test("401 even when the provider attaches status 403 to an unverified-email error", async () => {
+		rateMocks.checkRateLimit.mockImplementation(async () => ({
+			allowed: true,
+			retryAfter: null,
+		}));
+		authMocks.authClient.signIn.email.mockImplementation(async () => {
+			throw Object.assign(
+				new Error("Email not verified. Please verify your email."),
+				{ status: 403 },
+			);
+		});
+		const { res, captured } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "login" },
+				body: { email: "a@b.com", password: "x" },
+			}),
+			res,
+		);
+		expect(captured.statusCode).toBe(401);
+		expect(captured.body).toEqual({ error: "Invalid email or password" });
+	});
+
 	test("200 sets the session cookie and returns the user", async () => {
 		authMocks.authClient.signIn.email.mockImplementation(async () => ({
 			data: {

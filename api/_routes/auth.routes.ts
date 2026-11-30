@@ -637,7 +637,7 @@ async function handleLogin(req: ApiRequest, res: ApiResponse) {
 			const responseMessage = bodyMsg.includes("missing authentication credentials")
 				? bodyMsg
 				: "Invalid email or password";
-			res.status(status === 403 ? 403 : 401).json({ error: responseMessage });
+			res.status(401).json({ error: responseMessage });
 			return;
 		}
 

@@ -5,7 +5,7 @@
  */
 export function digestBudgetWindowExpression(): string {
 	return `CASE b.period
-             WHEN 'weekly'  THEN GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('week', CURRENT_DATE) - INTERVAL '1 day')
+             WHEN 'weekly'  THEN GREATEST(COALESCE(b.start_date, '1970-01-01'::date), CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::int)
              WHEN 'monthly' THEN GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('month', CURRENT_DATE))
              ELSE GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('year', CURRENT_DATE))
            END`;

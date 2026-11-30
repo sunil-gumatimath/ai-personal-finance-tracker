@@ -80,6 +80,21 @@ function merged(data: RecordLike, existing?: RecordLike): RecordLike {
   return { ...(existing || {}), ...data };
 }
 
+/**
+ * Require an active account on creates or when an update assigns/changes an
+ * account reference, so historical edits on an already-archived account keep
+ * working.
+ */
+export function shouldRequireActiveAccount(
+  field: "account_id" | "to_account_id",
+  data: RecordLike,
+  existing?: RecordLike,
+): boolean {
+  if (!existing) return true;
+  if (field === "to_account_id" && existing.type !== "transfer") return true;
+  return data[field] !== undefined && data[field] !== existing[field];
+}
+
 export async function assertTransactionReferencesOwned(
   userId: string,
   data: RecordLike,
@@ -93,21 +108,22 @@ export async function assertTransactionReferencesOwned(
   }
 
   // The UI hides archived accounts; the API is the only other enforcement
-  // point, so check the SOURCE for all transaction types (not just transfers).
-  assertAccountUsable(
-  	await assertOwnedAccount(userId, tx.account_id, "Account"),
-  	"Account",
-  );
+  // point, so check the SOURCE for all new/reassigned transaction types (while
+  // allowing historical edits when the account reference is unchanged).
+  const sourceAccount = await assertOwnedAccount(userId, tx.account_id, "Account");
+  if (shouldRequireActiveAccount("account_id", data, existing)) {
+    assertAccountUsable(sourceAccount, "Account");
+  }
 
   if (type === "transfer") {
-  	assertAccountUsable(
-  		await assertOwnedAccount(
-  			userId,
-  			tx.to_account_id,
-  			"Destination account",
-  		),
-  		"Destination account",
-  	);
+    const destAccount = await assertOwnedAccount(
+      userId,
+      tx.to_account_id,
+      "Destination account",
+    );
+    if (shouldRequireActiveAccount("to_account_id", data, existing)) {
+      assertAccountUsable(destAccount, "Destination account");
+    }
   	if (tx.account_id === tx.to_account_id) {
   		throw new ValidationError("Transfer accounts must be different");
   	}
