@@ -174,3 +174,21 @@ Recurring templates carry `recurring_frequency`, an optional `recurring_end_date
 `/neon-auth/auth/*` is rewritten to the Neon Auth backend
 (`/neondb/auth/*`) for password reset and account flows. These requests are
 proxied by Vercel and are not part of the `/api/*` route registry.
+
+## CRUD response conventions
+
+The resource routes return the database row or rows directly unless a route
+is documented above:
+
+- `GET /api/accounts`, `/api/categories`, `/api/transactions`, `/api/budgets`,
+  `/api/goals`, and `/api/debts` return an array as the JSON response.
+- `POST` resource routes return `{ …resourceFields }` for the created row.
+- `PUT` resource routes return `{ …resourceFields }` for the updated row.
+- `DELETE` resource routes return a route-specific success object or
+  `{ ok: true }`. Check the route implementation or call before treating an
+  unknown DELETE response shape as stable.
+
+The database row shapes are defined in
+[`src/types/database.ts`](../src/types/database.ts) and in the domain validation
+files under [`api/_domain/`](../api/_domain/). The API does not publish an
+OpenAPI/Swagger schema; this Markdown reference is the maintained contract.
