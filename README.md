@@ -70,8 +70,9 @@ A premium, AI-powered personal finance management platform for tracking transact
 ## Prerequisites
 
 - Bun 1.3.x or later
+- Node.js 24 (used by the CI setup and `.nvmrc`; Bun can run the project without Node for normal local commands)
 - A Neon project for persistent PostgreSQL storage, unless using mock database mode
-- A Kilo Gateway API key for AI features
+- A Kilo Gateway API key only for chat, parse, and digest AI features; rule-based insights work without one
 - Vercel CLI only if you want to test using `vercel dev`
 
 ## Quick Start
@@ -105,7 +106,8 @@ A premium, AI-powered personal finance management platform for tracking transact
    # locally (forces Secure=false). Never use in production.
    ALLOW_INSECURE_COOKIES=true
 
-   # Local development without Neon
+   # Local development without Neon. The mock data layer returns empty rows
+   # and does not persist application records.
    USE_MOCK_DB=true
    ```
 
@@ -123,6 +125,7 @@ A premium, AI-powered personal finance management platform for tracking transact
 
    - KiloCode: get a Kilo Gateway API key from [app.kilo.ai](https://app.kilo.ai) (Your Profile → API key at the bottom of the page).
    - Add the key inside **Settings > Preferences > AI Integration**. Keys are encrypted and stored server-side; the browser only receives configured/not-configured flags.
+   - Chat, transaction parsing, and digest generation require a key. Insights use rule-based detection when no key is configured.
 
 6. **Start local fullstack development:**
 
@@ -170,6 +173,9 @@ In-progress runs for the same branch are cancelled automatically so the latest c
 ## Documentation
 
 - [API reference](docs/API.md) — endpoints, authentication, errors, rate limits, and cron behavior.
+- [Architecture](ARCHITECTURE.md) — runtime structure, data flow, and key design decisions.
+- [Contributing](CONTRIBUTING.md) — local setup, validation, and contribution workflow.
+- [Changelog](CHANGELOG.md) — recent repository changes.
 - Database migrations in `database/migrations/` are the canonical schema history and must be applied in filename order. `database/schema.sql` is a console dump only — it has none of the triggers, foreign keys, CHECK constraints, or RLS policies the app depends on, and must not be used to provision a database.
 - Row Level Security is defined but **not enabled** (every `ENABLE` line in `007` is commented out). Tenant isolation therefore rests entirely on the `user_id = $1` predicates in the repository layer.
   - **Enabling it is a three-part job, and the first part is the one people miss.** `NEON_DATABASE_URL` connects as `neondb_owner`, which has `rolbypassrls = true` — RLS is skipped entirely for that role, and `FORCE ROW LEVEL SECURITY` does *not* override it (FORCE only binds the table owner). Uncommenting the `ENABLE` lines on their own would compile, run, review as "protected", and enforce nothing. See the checklist at the top of `007`: create a `NOBYPASSRLS` role, set `app.current_user_id` per transaction, and leave `public.users` out of the list.
@@ -318,7 +324,3 @@ on the API layer.
 ## Support
 
 For questions or issues, open a GitHub issue and refer to the feature descriptions above.
-
-## License
-
-This project is free and open-source software licensed under the MIT License.
