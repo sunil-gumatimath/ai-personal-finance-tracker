@@ -59,8 +59,12 @@ jobs:
 
       - name: Test (with coverage)
         run: bun test --coverage
-        # No coverage thresholds enforced yet — ratchet them in once a
-        # baseline exists so coverage can only go up.
+        # Baseline (measured 2026-12-03): 87.56% lines / 82.61% functions.
+        # Neither `bun test --coverage-threshold=N` nor a `[test.coverageThreshold]`
+        # bunfig.toml block is enforced by bun 1.4.x (both exit 0 well below the
+        # threshold), so a threshold here would be a false safety net. Ratchet a
+        # real gate in once bun honors one — the floor should start no lower
+        # than the baseline above.
 
       - name: Build
         run: bun run build

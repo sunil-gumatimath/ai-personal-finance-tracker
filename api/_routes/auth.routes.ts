@@ -140,6 +140,16 @@ async function handleLogout(req: ApiRequest, res: ApiResponse) {
 		return;
 	}
 
+	// Auth routes limit themselves (they are excluded from the global limiter),
+	// and logout performs a session DELETE plus an audit write, so it needs the
+	// same guard as login/signup to prevent unbounded DB writes.
+	const clientId = getClientId(req.headers);
+	const rateCheck = await checkRateLimit(clientId, "logout", true);
+	if (!rateCheck.allowed) {
+		res.status(429).json({ error: "Too many requests. Please try again later." });
+		return;
+	}
+
 	const token = getRequestToken(req);
 	if (token) {
 		await query("DELETE FROM neon_auth.session WHERE token = $1", [token]);
