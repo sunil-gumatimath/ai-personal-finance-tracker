@@ -54,6 +54,7 @@ import { api } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import { usePreferences } from '@/hooks/usePreferences'
 import { formatUserDate } from '@/lib/format-date'
+import { parseTransactionDate } from '@/lib/date-utils'
 import { PageHeading } from '@/components/layout'
 import { toNumber } from '@/lib/number'
 import { cn } from '@/lib/utils'
@@ -269,7 +270,7 @@ export function Goals() {
 
     const getDaysRemaining = (deadline: string | null) => {
         if (!deadline) return null
-        const days = differenceInDays(new Date(deadline), new Date())
+        const days = differenceInDays(parseTransactionDate(deadline), new Date())
         return days
     }
 
@@ -508,10 +509,10 @@ export function Goals() {
                                                     >
                                                         <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
                                                         {daysRemaining < 0
-                                                            ? `Overdue · ${formatUserDate(new Date(goal.deadline), preferences)}`
+                                                            ? `Overdue · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`
                                                             : daysRemaining <= 7
-                                                                ? `Due soon · ${daysRemaining === 0 ? 'today' : `${daysRemaining}d left`} · ${formatUserDate(new Date(goal.deadline), preferences)}`
-                                                                : `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} left · ${formatUserDate(new Date(goal.deadline), preferences)}`}
+                                                                ? `Due soon · ${daysRemaining === 0 ? 'today' : `${daysRemaining}d left`} · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`
+                                                                : `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} left · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`}
                                                     </p>
                                                 )}
                                             </div>
@@ -655,7 +656,7 @@ export function Goals() {
                                 onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
                             />
                             {formData.deadline &&
-                             differenceInDays(new Date(formData.deadline), new Date()) < 0 && (
+                             differenceInDays(parseTransactionDate(formData.deadline), new Date()) < 0 && (
                                 <p className="text-xs font-medium text-[var(--warning)]">
                                     This date is in the past — the goal will show as overdue.
                                 </p>

@@ -5,12 +5,18 @@ const IV_LENGTH = 12;
 const ENCRYPTION_PREFIX = 'enc:aes256gcm:';
 
 function getEncryptionKey(): Buffer {
-  const secret = process.env.API_KEY_ENCRYPTION_SECRET || process.env.AUTH_SECRET;
+  // Dedicated secret only — never fall back to AUTH_SECRET. Reusing the auth
+  // signing secret meant leaking or rotating AUTH_SECRET also decrypted every
+  // stored third-party API key, and two secrets with different jobs became one
+  // value. A missing var now fails loudly instead of silently weakening
+  // at-rest encryption.
+  const secret = process.env.API_KEY_ENCRYPTION_SECRET;
   if (!secret) {
     if (process.env.USE_MOCK_DB === 'true' && process.env.NODE_ENV !== 'production') {
+      // Dev-only, mock mode, and never reached when a real key is present.
       return createHash('sha256').update('mock-development-encryption-key').digest();
     }
-    throw new Error('API_KEY_ENCRYPTION_SECRET or AUTH_SECRET must be configured');
+    throw new Error('API_KEY_ENCRYPTION_SECRET must be configured');
   }
   if (process.env.NODE_ENV === 'production' && secret.length < 32) {
     throw new Error('Encryption secret must contain at least 32 characters in production');
