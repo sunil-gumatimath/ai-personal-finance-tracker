@@ -1,6 +1,5 @@
 import { getAuthedUserId } from "../_services/auth.service.js"
 import { queryOne } from "../_repositories/db.js"
-import { buildUpdateQuery } from "../_repositories/_query-builder.js"
 import {
   decryptPreferences,
   encryptPreferences,
@@ -101,19 +100,34 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       const encryptedMerged = encryptPreferences(mergedPlaintext)
 
-      await queryOne(
-        'UPDATE profiles SET preferences = $1, currency = COALESCE($2, currency), updated_at = NOW() WHERE user_id = $3 RETURNING user_id',
-        [JSON.stringify(encryptedMerged), currency || null, userId],
-      )
-
-      if (Object.keys(profileUpdate).length > 0) {
-        // Use safe query builder to prevent SQL injection
-        const usersQuery = buildUpdateQuery('users', profileUpdate, 'id = $1', [userId])
-        const profilesQuery = buildUpdateQuery('profiles', profileUpdate, 'user_id = $1', [userId])
-
-        if (usersQuery) await queryOne(usersQuery.text, usersQuery.values)
-        if (profilesQuery) await queryOne(profilesQuery.text, profilesQuery.values)
-      }
+		const hasFullName = typeof profileUpdate.full_name === 'string'
+		const hasAvatarUrl = Object.hasOwn(profileUpdate, 'avatar_url')
+		await queryOne(
+			`WITH updated_user AS (
+				UPDATE users SET
+					full_name = CASE WHEN $3::boolean THEN $4::text ELSE full_name END,
+					avatar_url = CASE WHEN $5::boolean THEN $6::text ELSE avatar_url END
+				WHERE id = $7
+				RETURNING id
+			)
+			UPDATE profiles SET
+				preferences = $1,
+				currency = COALESCE($2, currency),
+				full_name = CASE WHEN $3::boolean THEN $4::text ELSE full_name END,
+				avatar_url = CASE WHEN $5::boolean THEN $6::text ELSE avatar_url END,
+				updated_at = NOW()
+			WHERE user_id = $7
+			RETURNING user_id`,
+			[
+				JSON.stringify(encryptedMerged),
+				currency || null,
+				hasFullName,
+				profileUpdate.full_name ?? null,
+				hasAvatarUrl,
+				profileUpdate.avatar_url ?? null,
+				userId,
+			],
+		)
 
       res.status(200).json({
         ok: true,

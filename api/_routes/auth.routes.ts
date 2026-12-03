@@ -185,6 +185,10 @@ async function handleDeleteAccount(req: ApiRequest, res: ApiResponse) {
 		// Delete from public.users (this triggers ON DELETE CASCADE for everything else)
 		await queryOne("DELETE FROM public.users WHERE id = $1", [userId]);
 
+		// Better Auth keeps sessions in a separate table; revoke them explicitly
+		// before deleting the identity so no session survives account deletion.
+		await queryOne('DELETE FROM neon_auth.session WHERE "userId" = $1', [userId]);
+
 		// Delete from neon_auth.user (this wipes identity and login access)
 		await queryOne("DELETE FROM neon_auth.user WHERE id = $1", [userId]);
 		res.setHeader("Set-Cookie", buildClearedSessionCookie(req));

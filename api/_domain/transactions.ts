@@ -247,6 +247,7 @@ function formatDateLocal(d: Date): string {
 export function computeNextDueDate(
 	date: string,
 	frequency: RecurringFrequency,
+	anchorDate?: string,
 ): string {
 	const [y, m, d] = date.split("-").map(Number);
 	if (!y || !m || !d) {
@@ -261,7 +262,11 @@ export function computeNextDueDate(
 			base.setDate(base.getDate() + 7);
 			break;
 		case "monthly": {
-			const targetDay = base.getDate();
+			const [anchorYear, anchorMonth, anchorDay] = (anchorDate ?? date)
+				.split("-")
+				.map(Number);
+			const targetDay =
+				anchorYear && anchorMonth && anchorDay ? anchorDay : base.getDate();
 			base.setDate(1);
 			base.setMonth(base.getMonth() + 1);
 			const lastDay = new Date(
@@ -363,12 +368,18 @@ export function sanitizeRecurringInput(
 	const computed = baseDate ? computeNextDueDate(baseDate, frequency) : null;
 	if (computed) {
 		// Never rewind an advanced series (occurrences may already exist).
+		const frequencyChanged =
+			existing?.is_recurring &&
+			data.recurring_frequency !== undefined &&
+			data.recurring_frequency !== existing.recurring_frequency;
 		const storedDue =
 			existing?.is_recurring && existing?.next_due_date
 				? existing.next_due_date
 				: null;
 		out.next_due_date =
-			storedDue && computed < storedDue ? storedDue : computed;
+			!frequencyChanged && storedDue && computed < storedDue
+				? storedDue
+				: computed;
 	} else {
 		out.next_due_date = null;
 	}

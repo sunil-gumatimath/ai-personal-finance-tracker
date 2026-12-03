@@ -328,7 +328,7 @@ export function LogDetailDrawer({
 							)}
 
 							{/* Metadata */}
-							{Object.keys(log.metadata).length > 0 && (
+							{Object.keys(log.metadata ?? {}).length > 0 && (
 								<div className="space-y-3">
 									<h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
 										<Info className="h-3.5 w-3.5" />
@@ -336,7 +336,7 @@ export function LogDetailDrawer({
 									</h3>
 									<Card>
 										<CardContent className="p-0 divide-y">
-											{formatMetadata(log.metadata, formatOptions).map(
+											{formatMetadata(log.metadata ?? {}, formatOptions).map(
 												(item, i) => (
 													<div
 														key={i}

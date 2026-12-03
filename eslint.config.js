@@ -63,7 +63,7 @@ export default defineConfig([
 			// patterns. Warn until those components are refactored out of render
 			// scope.
 			"react-hooks/static-components": "warn",
-			"react-hooks/rules-of-hooks": "warn",
+			"react-hooks/rules-of-hooks": "error",
 		},
 	},
 

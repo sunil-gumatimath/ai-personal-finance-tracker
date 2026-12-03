@@ -1,5 +1,6 @@
 import { getAuthedUserId } from "../_services/auth.service.js"
 import { query, queryOne } from "../_repositories/db.js"
+import { digestBudgetWindowExpression } from "../_services/digest-budget-window.js"
 import type { ApiRequest, ApiResponse } from "../_utils/types.js"
 
 interface BudgetAlertRow {
@@ -54,11 +55,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         LEFT JOIN transactions t ON b.category_id = t.category_id
           AND t.user_id = b.user_id
           AND t.type = 'expense'
-          AND t.date >= CASE b.period
-            WHEN 'weekly'  THEN GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('week', CURRENT_DATE))
-            WHEN 'monthly' THEN GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('month', CURRENT_DATE))
-            ELSE GREATEST(COALESCE(b.start_date, '1970-01-01'::date), DATE_TRUNC('year', CURRENT_DATE))
-          END
+          AND t.date >= ${digestBudgetWindowExpression()}
           AND t.date <= LEAST(COALESCE(b.end_date, CURRENT_DATE), CURRENT_DATE)
         WHERE b.user_id = $1
           AND (b.end_date IS NULL OR b.end_date >= CURRENT_DATE)

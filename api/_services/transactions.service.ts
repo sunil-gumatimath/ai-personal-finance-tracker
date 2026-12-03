@@ -286,7 +286,7 @@ async function materializeOneOccurrence(
 ): Promise<MaterializeResult> {
 	const dueDate = template.next_due_date as string;
 	const frequency = template.recurring_frequency as RecurringFrequency;
-	const next = computeNextDueDate(dueDate, frequency);
+	const next = computeNextDueDate(dueDate, frequency, String(template.date));
 	const endDate = template.recurring_end_date as string | null;
 	const seriesEnds = Boolean(endDate && next > endDate);
 

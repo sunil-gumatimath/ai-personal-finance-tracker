@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	CalendarDays,
 	Copy,
@@ -37,6 +37,8 @@ export function Digest() {
 	const [digest, setDigest] = useState<AiDigest | null>(null);
 	const [history, setHistory] = useState<AiDigest[]>([]);
 	const [selectedDigestId, setSelectedDigestId] = useState<string | null>(null);
+	const selectedDigestIdRef = useRef<string | null>(null);
+	selectedDigestIdRef.current = selectedDigestId;
 	const [loading, setLoading] = useState(true);
 	const [generating, setGenerating] = useState(false);
 	const [copied, setCopied] = useState(false);
@@ -55,7 +57,7 @@ export function Digest() {
 			setDigest(res.digest);
 			const list = res.history || (res.digest ? [res.digest] : []);
 			setHistory(list);
-			if (res.digest && !selectedDigestId) {
+			if (res.digest && !selectedDigestIdRef.current) {
 				setSelectedDigestId(res.digest.id);
 			}
 		} catch (error) {
@@ -68,7 +70,7 @@ export function Digest() {
 		} finally {
 			setLoading(false);
 		}
-	}, [selectedDigestId]);
+	}, []);
 
 	useEffect(() => {
 		loadDigests();
@@ -436,7 +438,10 @@ export function Digest() {
 											<button
 												key={item.id}
 												type="button"
-												onClick={() => setSelectedDigestId(item.id)}
+												onClick={() => {
+												selectedDigestIdRef.current = item.id;
+												setSelectedDigestId(item.id);
+											}}
 												className={cn(
 													"w-full text-left rounded-lg p-2.5 transition text-xs flex flex-col gap-0.5",
 													isSelected

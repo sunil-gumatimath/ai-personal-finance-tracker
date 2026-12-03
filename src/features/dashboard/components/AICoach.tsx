@@ -202,9 +202,10 @@ export function AICoach({
 					</div>
 
 					{/* Content — keyed remount gives a short crossfade on swap */}
+					<div aria-live="polite" aria-atomic="true" className="flex-1 min-w-0">
 					<div
 						key={currentInsight.id || clampedIndex}
-						className="flex-1 min-w-0 space-y-1 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-[120ms]"
+						className="space-y-1 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-[120ms]"
 					>
 						<div className="flex items-center gap-2">
 							<Badge
@@ -226,6 +227,7 @@ export function AICoach({
 						<p className="text-xs text-muted-foreground line-clamp-1">
 							{currentInsight.description}
 						</p>
+					</div>
 					</div>
 
 					{/* Actions */}

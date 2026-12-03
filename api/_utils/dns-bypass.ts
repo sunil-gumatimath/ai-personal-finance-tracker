@@ -24,47 +24,23 @@ type BunRequestInit = RequestInit & {
   };
 };
 
-const OVERRIDES: Array<{ domain: string; ips: string[] }> = [
-  {
-    domain: "ep-odd-block-a13wgvy0.neonauth.ap-southeast-1.aws.neon.tech",
-    ips: [],
-  },
-  {
-    domain: "ep-odd-block-a13wgvy0-pooler.ap-southeast-1.aws.neon.tech",
-    ips: [],
-  },
-  {
-    domain: "ep-odd-block-a13wgvy0.ap-southeast-1.aws.neon.tech",
-    ips: [],
-  },
-  {
-    domain: "api.ap-southeast-1.aws.neon.tech",
-    ips: [],
-  },
-];
+function hostnameFromUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    return new URL(value).hostname;
+  } catch {
+    return null;
+  }
+}
 
-const FALLBACK_IPS: Record<string, string[]> = {
-  "ep-odd-block-a13wgvy0.neonauth.ap-southeast-1.aws.neon.tech": [
-    "18.142.78.60",
-    "18.139.181.85",
-    "13.228.33.46",
-  ],
-  "ep-odd-block-a13wgvy0-pooler.ap-southeast-1.aws.neon.tech": [
-    "52.220.170.93",
-    "13.228.184.177",
-    "13.228.46.236",
-  ],
-  "ep-odd-block-a13wgvy0.ap-southeast-1.aws.neon.tech": [
-    "52.220.170.93",
-    "13.228.184.177",
-    "13.228.46.236",
-  ],
-  "api.ap-southeast-1.aws.neon.tech": [
-    "52.220.170.93",
-    "13.228.184.177",
-    "13.228.46.236",
-  ],
-};
+const configuredDomains = new Set(
+  [
+    hostnameFromUrl(process.env.NEON_AUTH_URL),
+    hostnameFromUrl(process.env.NEON_DATABASE_URL),
+    "api.ap-southeast-1.aws.neon.tech",
+  ].filter((domain): domain is string => Boolean(domain)),
+);
+const OVERRIDES = [...configuredDomains].map((domain) => ({ domain, ips: [] as string[] }));
 
 function isEnabled(): boolean {
   return (
@@ -80,7 +56,7 @@ async function resolveIps(domain: string): Promise<string[]> {
   return new Promise((resolve) => {
     resolver.resolve4(domain, (err, addresses) => {
       if (!err && addresses && addresses.length > 0) resolve(addresses);
-      else resolve(FALLBACK_IPS[domain] ?? []);
+			else resolve([]);
     });
   });
 }

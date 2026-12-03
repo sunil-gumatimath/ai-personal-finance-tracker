@@ -166,6 +166,11 @@ export function validateCreateDebtInput(data: Record<string, unknown>) {
   }
   validateDebtFields(data);
   assertDebtCoherence(data);
+  if (Number(data.current_balance) < Number(data.original_amount)) {
+    throw new ValidationError(
+      "Create the debt at its original amount, then record prior payments as a payment entry",
+    );
+  }
 }
 
 export function validateUpdateDebtInput(

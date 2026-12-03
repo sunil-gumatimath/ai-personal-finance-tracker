@@ -1,8 +1,18 @@
 import path from "path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, loadEnv } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
+
+const viteEnv = loadEnv(process.env.NODE_ENV || "development", process.cwd(), "")
+if (
+  !process.env.NEON_AUTH_UPSTREAM_URL &&
+  !viteEnv.NEON_AUTH_UPSTREAM_URL &&
+  !process.env.NEON_AUTH_URL &&
+  !viteEnv.NEON_AUTH_URL
+) {
+  throw new Error("Set NEON_AUTH_URL or NEON_AUTH_UPSTREAM_URL before starting Vite")
+}
 
 export default defineConfig({
   plugins: [
@@ -54,9 +64,9 @@ export default defineConfig({
         // Do NOT use VITE_NEON_AUTH_URL here: that is the *client* base URL
         // (a same-origin /neon-auth path), so pointing the proxy at it makes
         // Vite proxy to itself and sign-in/out requests fail.
-        // Env override keeps the real endpoint out of source control; the
-        // literal is only a fallback (must match src/lib/auth.ts).
-        target: process.env.NEON_AUTH_UPSTREAM_URL ?? 'https://ep-odd-block-a13wgvy0.neonauth.ap-southeast-1.aws.neon.tech/neondb/auth',
+        // Use the configured upstream; never silently route auth to a project
+        // URL embedded in source control.
+        target: process.env.NEON_AUTH_UPSTREAM_URL ?? viteEnv.NEON_AUTH_UPSTREAM_URL ?? process.env.NEON_AUTH_URL ?? viteEnv.NEON_AUTH_URL,
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/neon-auth\/auth/, ''),

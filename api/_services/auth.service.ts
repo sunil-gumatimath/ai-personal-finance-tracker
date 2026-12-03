@@ -7,9 +7,6 @@ const SESSION_COOKIE_NAME = "pft_session";
 /**
  * Neon Auth client initialized with the URL from environment variables.
  */
-const VERCEL_NEON_AUTH_ORIGIN_FALLBACK =
-  "https://ep-odd-block-a13wgvy0.neonauth.ap-southeast-1.aws.neon.tech/neondb/auth";
-
 function normalizeNeonAuthUrl(url: string): string {
   return url
     .replace(".apirest.", ".neonauth.")
@@ -18,7 +15,7 @@ function normalizeNeonAuthUrl(url: string): string {
 }
 
 const authUrl = normalizeNeonAuthUrl(
-  process.env.NEON_AUTH_URL || VERCEL_NEON_AUTH_ORIGIN_FALLBACK,
+	process.env.NEON_AUTH_URL || "",
 );
 
 if (!authUrl && process.env.NODE_ENV === "production") {

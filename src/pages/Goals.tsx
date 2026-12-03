@@ -191,8 +191,6 @@ export function Goals() {
                 0,
                 Math.min(contributionAmount, remaining),
             )
-            if (actualContribution <= 0) return
-
             const newAmount = toNumber(selectedGoal.current_amount) + actualContribution
 
             await api.goals.update(selectedGoal.id, { current_amount: newAmount })

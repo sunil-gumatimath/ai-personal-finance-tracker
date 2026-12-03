@@ -122,10 +122,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const saveSeqRef = useRef(0);
 
   // Sync from Database on Load
+  const userId = user?.id;
   useEffect(() => {
     let cancelled = false;
     const fetchPreferences = async () => {
-      if (!user) {
+      if (!userId) {
         clearPreferencesFromStorage();
         setPreferences(defaultPreferences);
         preferencesRef.current = defaultPreferences;
@@ -155,7 +156,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [userId]);
 
   // Sync preferences across tabs
   useEffect(() => {

@@ -60,6 +60,7 @@ export function useAccountFilters() {
 				const next = new URLSearchParams(prev);
 				next.delete("q");
 				next.delete("type");
+				next.delete("sort");
 				return next;
 			},
 			{ replace: true },
