@@ -65,6 +65,10 @@ export function Digest() {
 				setSelectedDigestId(res.digest.id);
 			}
 		} catch (error) {
+			// Superseded requests must not surface errors or touch loading
+			// state either — a stale failure would show a false error banner
+			// above a freshly generated digest.
+			if (seq !== digestRequestSeq.current) return;
 			console.error("Failed to load digest history:", error);
 			setLoadError(
 				error instanceof ApiError && error.message
@@ -72,7 +76,7 @@ export function Digest() {
 					: "We couldn't reach your saved digests. Check your connection and try again.",
 			);
 		} finally {
-			setLoading(false);
+			if (seq === digestRequestSeq.current) setLoading(false);
 		}
 	}, []);
 

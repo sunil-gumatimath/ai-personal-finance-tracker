@@ -1,18 +1,9 @@
 import { createAuthClient } from "@neondatabase/auth";
 import { queryOne } from "../_repositories/db.js";
 import { getAuthOriginFallback } from "../_config/server-config.js";
+import { normalizeNeonAuthUrl } from "../_utils/neon-auth-url.js";
 
 const SESSION_COOKIE_NAME = "pft_session";
-
-/**
- * Neon Auth client initialized with the URL from environment variables.
- */
-function normalizeNeonAuthUrl(url: string): string {
-  return url
-    .replace(".apirest.", ".neonauth.")
-    .replace("/neondb/rest/v1/auth", "/neondb/auth")
-    .replace("/neondb/rest/v1", "/neondb/auth");
-}
 
 const authUrl = normalizeNeonAuthUrl(
 	process.env.NEON_AUTH_URL || "",

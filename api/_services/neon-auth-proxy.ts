@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { normalizeNeonAuthUrl } from "../_utils/neon-auth-url.js";
 
 const HOP_BY_HOP_HEADERS = new Set([
 	"connection",
@@ -25,7 +26,10 @@ export async function proxyNeonAuthRequest(
 		return;
 	}
 
-	const target = new URL(configuredUrl);
+	// Normalize the same way the server auth client does (*.apirest.* hosts
+	// and /neondb/rest/v1 paths) — otherwise browser sign-in is proxied to a
+	// different endpoint than the one server-side auth uses.
+	const target = new URL(normalizeNeonAuthUrl(configuredUrl));
 	const encodedPath = path
 		.split("/")
 		.filter(Boolean)

@@ -374,7 +374,7 @@ export function sanitizeRecurringInput(
 		existing && typeof existing.date === "string" ? existing.date : undefined;
 	const baseDate = typeof out.date === "string" ? out.date : existingDate;
 	const computed = baseDate ? computeNextDueDate(baseDate, frequency) : null;
-	if (computed) {
+	if (computed && baseDate) {
 		// Only an explicit, different frequency counts as a change — a null or
 		// absent value keeps the stored schedule untouched.
 		const frequencyChanged =
@@ -386,14 +386,16 @@ export function sanitizeRecurringInput(
 				? existing.next_due_date
 				: null;
 		if (frequencyChanged) {
-			// Restart the new schedule from today (keeping the original day as
-			// the monthly anchor) so the edit can't backfill occurrences that
-			// are already past relative to the transaction's original date.
-			out.next_due_date = computeNextDueDate(
-				formatDateLocal(new Date()),
-				frequency,
-				baseDate,
-			);
+			// Restart anchored to the ORIGINAL date (preserving weekday for
+			// weekly and month/day for monthly/yearly), then advance until the
+			// first slot that falls after today — this neither backfills
+			// past-dated occurrences nor skips the upcoming anchored one.
+			const today = formatDateLocal(new Date());
+			let next = computeNextDueDate(baseDate, frequency, baseDate);
+			for (let i = 0; next <= today && i < 10000; i++) {
+				next = computeNextDueDate(next, frequency, baseDate);
+			}
+			out.next_due_date = next;
 		} else {
 			// Never rewind an advanced series (occurrences may already exist).
 			out.next_due_date =
