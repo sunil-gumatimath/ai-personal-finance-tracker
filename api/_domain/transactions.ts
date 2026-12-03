@@ -344,8 +344,16 @@ export function sanitizeRecurringInput(
 
 	if (!out.is_recurring) out.is_recurring = true;
 
+	// A null/undefined client value means "keep the stored frequency", not
+	// "reset to monthly" — otherwise an unrelated edit would silently change
+	// the schedule (and the frequencyChanged check below would rewind it).
 	const frequency = assertRecurringFrequency(
-		out.recurring_frequency ?? (existing ? "monthly" : undefined),
+		out.recurring_frequency ??
+			(typeof existing?.recurring_frequency === "string"
+				? existing.recurring_frequency
+				: existing
+					? "monthly"
+					: undefined),
 	);
 	out.recurring_frequency = frequency;
 
@@ -367,19 +375,30 @@ export function sanitizeRecurringInput(
 	const baseDate = typeof out.date === "string" ? out.date : existingDate;
 	const computed = baseDate ? computeNextDueDate(baseDate, frequency) : null;
 	if (computed) {
-		// Never rewind an advanced series (occurrences may already exist).
+		// Only an explicit, different frequency counts as a change — a null or
+		// absent value keeps the stored schedule untouched.
 		const frequencyChanged =
-			existing?.is_recurring &&
-			data.recurring_frequency !== undefined &&
+			existing?.is_recurring === true &&
+			typeof data.recurring_frequency === "string" &&
 			data.recurring_frequency !== existing.recurring_frequency;
 		const storedDue =
 			existing?.is_recurring && existing?.next_due_date
 				? existing.next_due_date
 				: null;
-		out.next_due_date =
-			!frequencyChanged && storedDue && computed < storedDue
-				? storedDue
-				: computed;
+		if (frequencyChanged) {
+			// Restart the new schedule from today (keeping the original day as
+			// the monthly anchor) so the edit can't backfill occurrences that
+			// are already past relative to the transaction's original date.
+			out.next_due_date = computeNextDueDate(
+				formatDateLocal(new Date()),
+				frequency,
+				baseDate,
+			);
+		} else {
+			// Never rewind an advanced series (occurrences may already exist).
+			out.next_due_date =
+				storedDue && computed < storedDue ? storedDue : computed;
+		}
 	} else {
 		out.next_due_date = null;
 	}

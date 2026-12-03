@@ -201,8 +201,11 @@ export function AICoach({
 						</div>
 					</div>
 
-					{/* Content — keyed remount gives a short crossfade on swap */}
-					<div aria-live="polite" aria-atomic="true" className="flex-1 min-w-0">
+					{/* Content — keyed remount gives a short crossfade on swap.
+					    aria-live is off while auto-rotation is running so screen
+					    readers aren't spammed every 8s; it stays polite while
+					    paused so manual selections are still announced. */}
+					<div aria-live={isPaused ? "polite" : "off"} aria-atomic="true" className="flex-1 min-w-0">
 					<div
 						key={currentInsight.id || clampedIndex}
 						className="space-y-1 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-[120ms]"

@@ -38,7 +38,7 @@ export function Digest() {
 	const [history, setHistory] = useState<AiDigest[]>([]);
 	const [selectedDigestId, setSelectedDigestId] = useState<string | null>(null);
 	const selectedDigestIdRef = useRef<string | null>(null);
-	selectedDigestIdRef.current = selectedDigestId;
+	const digestRequestSeq = useRef(0);
 	const [loading, setLoading] = useState(true);
 	const [generating, setGenerating] = useState(false);
 	const [copied, setCopied] = useState(false);
@@ -51,9 +51,13 @@ export function Digest() {
 	const [loadError, setLoadError] = useState<string | null>(null);
 
 	const loadDigests = useCallback(async () => {
+		const seq = ++digestRequestSeq.current;
 		setLoadError(null);
 		try {
 			const res = await api.ai.digest.get();
+			// A retried load or a fresh generation started after this request —
+			// its response is stale and must not overwrite newer state.
+			if (seq !== digestRequestSeq.current) return;
 			setDigest(res.digest);
 			const list = res.history || (res.digest ? [res.digest] : []);
 			setHistory(list);
@@ -73,6 +77,10 @@ export function Digest() {
 	}, []);
 
 	useEffect(() => {
+		selectedDigestIdRef.current = selectedDigestId;
+	}, [selectedDigestId]);
+
+	useEffect(() => {
 		loadDigests();
 	}, [loadDigests]);
 
@@ -84,6 +92,9 @@ export function Digest() {
 				days: period === "custom" ? customDays : undefined,
 			};
 			const { digest: fresh } = await api.ai.digest.generate(payload);
+			// Invalidate any in-flight history load so its stale response can't
+			// overwrite the digest we just generated.
+			digestRequestSeq.current += 1;
 			setDigest(fresh);
 			if (fresh) {
 				setSelectedDigestId(fresh.id);

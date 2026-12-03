@@ -33,9 +33,23 @@ function hostnameFromUrl(value: string | undefined): string | null {
   }
 }
 
+/**
+ * NEON_AUTH_URL may point at the *.apirest.* endpoint while auth traffic is
+ * normalized to the matching *.neonauth.* host — both need DNS overrides.
+ */
+function authHostnames(value: string | undefined): string[] {
+  const host = hostnameFromUrl(value);
+  if (!host) return [];
+  const hosts = [host];
+  if (host.includes(".apirest.")) {
+    hosts.push(host.replace(".apirest.", ".neonauth."));
+  }
+  return hosts;
+}
+
 const configuredDomains = new Set(
   [
-    hostnameFromUrl(process.env.NEON_AUTH_URL),
+    ...authHostnames(process.env.NEON_AUTH_URL),
     hostnameFromUrl(process.env.NEON_DATABASE_URL),
     "api.ap-southeast-1.aws.neon.tech",
   ].filter((domain): domain is string => Boolean(domain)),

@@ -48,11 +48,39 @@ export async function proxyNeonAuthRequest(
 		headers.set(name, Array.isArray(value) ? value.join(", ") : value);
 	}
 
+	const contentTypeHeader = req.headers["content-type"];
+	const contentType = Array.isArray(contentTypeHeader)
+		? contentTypeHeader.join(", ")
+		: contentTypeHeader;
+	const isFormEncoded =
+		typeof contentType === "string" &&
+		contentType.includes("application/x-www-form-urlencoded");
+
 	let body: BodyInit | undefined;
 	if (req.method !== "GET" && req.method !== "HEAD") {
-		if (typeof req.body === "string") body = req.body;
-		else if (req.body instanceof Uint8Array) body = Buffer.from(req.body).toString("utf8");
-		else if (req.body !== undefined) body = JSON.stringify(req.body);
+		if (typeof req.body === "string") {
+			body = req.body;
+		} else if (req.body instanceof Uint8Array) {
+			body = Buffer.from(req.body).toString("utf8");
+		} else if (req.body !== undefined) {
+			if (isFormEncoded && typeof req.body === "object") {
+				// Vercel already parsed the form body into an object; re-encode
+				// it as form data and fix Content-Type, otherwise Neon receives
+				// JSON labelled as urlencoded.
+				const params = new URLSearchParams();
+				for (const [name, value] of Object.entries(req.body)) {
+					for (const part of Array.isArray(value) ? value : [value]) {
+						if (part !== undefined && part !== null) {
+							params.append(name, String(part));
+						}
+					}
+				}
+				body = params.toString();
+				headers.set("content-type", "application/x-www-form-urlencoded");
+			} else {
+				body = JSON.stringify(req.body);
+			}
+		}
 	}
 
 	try {

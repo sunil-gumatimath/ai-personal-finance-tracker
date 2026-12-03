@@ -4,14 +4,20 @@ import react from "@vitejs/plugin-react"
 import { defineConfig, loadEnv } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
 
-const viteEnv = loadEnv(process.env.NODE_ENV || "development", process.cwd(), "")
-const neonAuthUpstream =
-	process.env.NEON_AUTH_UPSTREAM_URL ??
-	viteEnv.NEON_AUTH_UPSTREAM_URL ??
-	process.env.NEON_AUTH_URL ??
-	viteEnv.NEON_AUTH_URL
+export default defineConfig(({ mode }) => {
+  // loadEnv must use Vite's selected mode (not NODE_ENV) so `vite build
+  // --mode staging` loads `.env.staging`, matching Vite's own env loading.
+  const viteEnv = loadEnv(mode, process.cwd(), "")
+  const neonAuthUpstream =
+    process.env.NEON_AUTH_UPSTREAM_URL ??
+    viteEnv.NEON_AUTH_UPSTREAM_URL ??
+    process.env.NEON_AUTH_URL ??
+    viteEnv.NEON_AUTH_URL
+  // Keep the /api proxy pointed at the same port scripts/dev.ts binds the
+  // API server to, so a custom PORT doesn't strand the frontend.
+  const apiPort = Number(process.env.PORT) || 3001
 
-export default defineConfig({
+  return {
   plugins: [
     react(),
     tailwindcss(),
@@ -52,7 +58,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: `http://localhost:${apiPort}`,
         changeOrigin: true,
         ws: true,
       },
@@ -186,4 +192,5 @@ export default defineConfig({
       },
     },
   },
+  }
 })
