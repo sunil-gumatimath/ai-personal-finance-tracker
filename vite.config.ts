@@ -5,14 +5,11 @@ import { defineConfig, loadEnv } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
 
 const viteEnv = loadEnv(process.env.NODE_ENV || "development", process.cwd(), "")
-if (
-  !process.env.NEON_AUTH_UPSTREAM_URL &&
-  !viteEnv.NEON_AUTH_UPSTREAM_URL &&
-  !process.env.NEON_AUTH_URL &&
-  !viteEnv.NEON_AUTH_URL
-) {
-  throw new Error("Set NEON_AUTH_URL or NEON_AUTH_UPSTREAM_URL before starting Vite")
-}
+const neonAuthUpstream =
+	process.env.NEON_AUTH_UPSTREAM_URL ??
+	viteEnv.NEON_AUTH_UPSTREAM_URL ??
+	process.env.NEON_AUTH_URL ??
+	viteEnv.NEON_AUTH_URL
 
 export default defineConfig({
   plugins: [
@@ -59,18 +56,22 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
       },
-      '/neon-auth': {
+      ...(neonAuthUpstream
+        ? {
+        '/neon-auth': {
         // Upstream target must be the REAL Neon Auth endpoint.
         // Do NOT use VITE_NEON_AUTH_URL here: that is the *client* base URL
         // (a same-origin /neon-auth path), so pointing the proxy at it makes
         // Vite proxy to itself and sign-in/out requests fail.
         // Use the configured upstream; never silently route auth to a project
         // URL embedded in source control.
-        target: process.env.NEON_AUTH_UPSTREAM_URL ?? viteEnv.NEON_AUTH_UPSTREAM_URL ?? process.env.NEON_AUTH_URL ?? viteEnv.NEON_AUTH_URL,
+        target: neonAuthUpstream,
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/neon-auth\/auth/, ''),
-      },
+        },
+      }
+        : {}),
     },
   },
   build: {
