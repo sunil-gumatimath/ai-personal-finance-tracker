@@ -368,9 +368,10 @@ export function getFieldChanges(
 }
 
 export function formatMetadata(
-	metadata: Record<string, unknown>,
+	metadata: Record<string, unknown> | null | undefined,
 	opts?: FormatOptions,
 ): Array<{ label: string; value: string }> {
+	if (!metadata) return [];
 	return Object.entries(metadata).map(([key, value]) => {
 		const label = formatFieldName(key);
 		let formattedValue: string;

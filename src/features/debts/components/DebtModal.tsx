@@ -140,25 +140,29 @@ export function DebtModal({
                             </div>
                         </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="current_balance">Current Balance</Label>
-                            <Input
-                                id="current_balance"
-                                name="current_balance"
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                placeholder="Same as original if new"
-                                required={!!editingDebt}
-                                value={formData.current_balance}
-                                onChange={(e) => setFormData({ ...formData, current_balance: e.target.value })}
-                            />
+                        {editingDebt ? (
+                            <div className="space-y-2">
+                                <Label htmlFor="current_balance">Current Balance</Label>
+                                <Input
+                                    id="current_balance"
+                                    name="current_balance"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                    required
+                                    value={formData.current_balance}
+                                    onChange={(e) => setFormData({ ...formData, current_balance: e.target.value })}
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Required when editing — a blank field will not fall back to the original amount.
+                                </p>
+                            </div>
+                        ) : (
                             <p className="text-xs text-muted-foreground">
-                                {editingDebt
-                                    ? 'Required when editing — a blank field will not fall back to the original amount.'
-                                    : 'Optional for new debts — leave blank to start at the original balance.'}
+                                New debts start at their original balance. Record any prior payments afterward to keep your balance accurate.
                             </p>
-                        </div>
+                        )}
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">

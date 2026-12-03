@@ -105,6 +105,22 @@ describe("computeNextDueDate", () => {
 		expect(computeNextDueDate("2026-01-31", "monthly")).toBe("2026-02-28");
 	});
 
+	test("monthly preserves the anchor day across short months", () => {
+		const feb = computeNextDueDate("2026-01-31", "monthly", "2026-01-31");
+		expect(feb).toBe("2026-02-28");
+		const mar = computeNextDueDate(feb, "monthly", "2026-01-31");
+		expect(mar).toBe("2026-03-31");
+	});
+
+	test("yearly preserves Feb 29 anchor across leap years", () => {
+		expect(computeNextDueDate("2024-02-29", "yearly", "2024-02-29")).toBe(
+			"2025-02-28",
+		);
+		expect(computeNextDueDate("2027-02-28", "yearly", "2024-02-29")).toBe(
+			"2028-02-29",
+		);
+	});
+
 	test("rejects malformed dates", () => {
 		expect(() => computeNextDueDate("not-a-date", "monthly")).toThrow(
 			ValidationError,
@@ -156,11 +172,31 @@ describe("sanitizeRecurringInput", () => {
 			{ description: "edited" },
 			{
 				is_recurring: true,
+				recurring_frequency: "weekly",
 				date: "2026-01-15",
 				next_due_date: "2026-05-15",
 			},
 		);
+		expect(out.recurring_frequency).toBe("weekly");
 		expect(out.next_due_date).toBe("2026-05-15");
+	});
+
+	test("restarts next_due_date past today when frequency changes", () => {
+		const out = sanitizeRecurringInput(
+			{ recurring_frequency: "weekly" },
+			{
+				is_recurring: true,
+				recurring_frequency: "monthly",
+				date: "2026-01-31",
+				next_due_date: "2099-05-31",
+			},
+		);
+		const now = new Date();
+		const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+		expect(out.recurring_frequency).toBe("weekly");
+		expect(typeof out.next_due_date).toBe("string");
+		expect(String(out.next_due_date) > today).toBe(true);
+		expect(String(out.next_due_date) < "2099-05-31").toBe(true);
 	});
 
 	test("requires a valid frequency when recurring", () => {

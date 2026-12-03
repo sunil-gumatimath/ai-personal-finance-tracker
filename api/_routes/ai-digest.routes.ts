@@ -43,32 +43,37 @@ function getYearStart(date = new Date()): string {
  * Stable archive key for a digest period.
  *
  * `week_start` is the `UNIQUE(user_id, week_start)` upsert key, so it has to
- * identify the *period*, not the day the digest happened to be generated. It
- * previously took `result.startDate` — a rolling `today - N days` date — which
- * meant a "month" digest stored a date 30 days ago in a column named
- * `week_start` (contradicting migration 005's "one row per user per week,
- * Monday-based" intent), and regenerating the same period on a different
- * calendar day produced a *different* key, so the upsert inserted a duplicate
- * row instead of replacing the old one. The archive grew on every refresh.
+ * identify the *period*, not the rolling `today - N days` window. Previously
+ * `custom` without an explicit `startDate` fell back to `result.startDate`
+ * (which rolls daily), so regenerating the same custom digest on a later day
+ * inserted duplicate archive rows instead of replacing the existing one.
  *
  * An explicit `startDate` (custom period) is honoured verbatim, since that one
- * really is chosen by the user.
+ * really is chosen by the user. Otherwise, `custom` keys on the Monday of the
+ * target week (`endDate` if provided, else `now`), matching `week`.
  */
-function getPeriodStartDate(
+function parseLocalDate(value: string): Date | null {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+	if (!match) return null;
+	return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+export function getPeriodStartDate(
 	period: "week" | "month" | "year" | "custom" | undefined,
 	requestedStart?: string,
-	fallbackStart?: string,
+	requestedEnd?: string,
+	now = new Date(),
 ): string {
 	if (period === "custom" && requestedStart) return requestedStart;
-	const now = new Date();
 	switch (period) {
 		case "month":
 			return getMonthStart(now);
 		case "year":
 			return getYearStart(now);
-		case "custom":
-			// No explicit start: any stable date identifies this custom window.
-			return fallbackStart ?? getWeekStart(now);
+		case "custom": {
+			const anchor = requestedEnd ? (parseLocalDate(requestedEnd) ?? now) : now;
+			return getWeekStart(anchor);
+		}
 		case "week":
 		default:
 			return getWeekStart(now);
@@ -119,7 +124,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 			const weekStart = getPeriodStartDate(
 				body.period,
 				body.startDate,
-				result.startDate,
+				body.endDate,
 			);
 
 			// Upsert the digest for this timeframe.

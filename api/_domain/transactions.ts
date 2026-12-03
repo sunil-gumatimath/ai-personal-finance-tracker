@@ -322,6 +322,15 @@ function assertRecurringFrequency(value: unknown): RecurringFrequency {
  * recomputed due date would land before the stored one, the stored one wins
  * (prevents re-generating occurrences that were already materialized).
  */
+/** Normalize a YYYY-MM-DD string or Date instance from the DB driver. */
+function toIsoDateString(value: unknown): string | undefined {
+	if (typeof value === "string") return value.slice(0, 10);
+	if (value instanceof Date && !Number.isNaN(value.getTime())) {
+		return formatDateLocal(value);
+	}
+	return undefined;
+}
+
 export function sanitizeRecurringInput(
 	data: TransactionInput,
 	existing?: Record<string, unknown> | null,
@@ -363,12 +372,14 @@ export function sanitizeRecurringInput(
 	);
 	out.recurring_frequency = frequency;
 
+	const existingDate = existing ? toIsoDateString(existing.date) : undefined;
+	const baseDate = toIsoDateString(out.date) ?? existingDate;
+
 	if (out.recurring_end_date !== undefined && out.recurring_end_date !== null) {
 		const endDate = out.recurring_end_date;
 		if (!isDateString(endDate)) {
 			throw new ValidationError("Invalid end date format. Use YYYY-MM-DD");
 		}
-		const baseDate = typeof out.date === "string" ? out.date : existing?.date;
 		if (baseDate && endDate < baseDate) {
 			throw new ValidationError(
 				"End date must be on or after the transaction date",
@@ -376,9 +387,6 @@ export function sanitizeRecurringInput(
 		}
 	}
 
-	const existingDate =
-		existing && typeof existing.date === "string" ? existing.date : undefined;
-	const baseDate = typeof out.date === "string" ? out.date : existingDate;
 	const computed = baseDate ? computeNextDueDate(baseDate, frequency) : null;
 	if (computed && baseDate) {
 		// Only an explicit, different frequency counts as a change — a null or
@@ -387,10 +395,9 @@ export function sanitizeRecurringInput(
 			existing?.is_recurring === true &&
 			typeof data.recurring_frequency === "string" &&
 			data.recurring_frequency !== existing.recurring_frequency;
-		const storedDue =
-			existing?.is_recurring && existing?.next_due_date
-				? existing.next_due_date
-				: null;
+		const storedDue = existing?.is_recurring
+			? toIsoDateString(existing.next_due_date) ?? null
+			: null;
 		if (frequencyChanged) {
 			// Restart anchored to the ORIGINAL date (preserving weekday for
 			// weekly and month/day for monthly/yearly), then advance until the
