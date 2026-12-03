@@ -10,10 +10,6 @@ title = "Finance Tracker gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Local-only env files that never reach git"
-paths = ['''^\.env$''', '''^\.vercel/\.env\.development\.local$''']
-
 [[allowlists]]
 description = "Synthetic ciphertext/key fixtures in the crypto round-trip test"
 paths = ['''^api/_utils/crypto\.test\.ts$''']

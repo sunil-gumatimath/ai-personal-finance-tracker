@@ -72,13 +72,14 @@ export function formatAction(action: string): string {
 	);
 }
 
-export function formatResource(resource: string): {
+export function formatResource(resource: string | null | undefined): {
 	type: string;
 	id: string;
 	short: string;
 } {
-	const parts = resource.split("/");
-	const type = parts[0] || resource;
+	const safeResource = resource?.trim() || "Unknown resource";
+	const parts = safeResource.split("/");
+	const type = parts[0] || safeResource;
 	const id = parts[1] || "";
 	const short = id ? `${type}#${id.slice(0, 8)}...` : type;
 	return { type, id, short };
@@ -367,9 +368,10 @@ export function getFieldChanges(
 }
 
 export function formatMetadata(
-	metadata: Record<string, unknown>,
+	metadata: Record<string, unknown> | null | undefined,
 	opts?: FormatOptions,
 ): Array<{ label: string; value: string }> {
+	if (!metadata) return [];
 	return Object.entries(metadata).map(([key, value]) => {
 		const label = formatFieldName(key);
 		let formattedValue: string;

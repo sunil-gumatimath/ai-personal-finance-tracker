@@ -1,10 +1,29 @@
 import path from "path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, loadEnv } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
+import { normalizeNeonAuthUrl } from "./api/_utils/neon-auth-url"
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // loadEnv must use Vite's selected mode (not NODE_ENV) so `vite build
+  // --mode staging` loads `.env.staging`, matching Vite's own env loading.
+  const viteEnv = loadEnv(mode, process.cwd(), "")
+  const configuredNeonAuthUpstream =
+    process.env.NEON_AUTH_UPSTREAM_URL ??
+    viteEnv.NEON_AUTH_UPSTREAM_URL ??
+    process.env.NEON_AUTH_URL ??
+    viteEnv.NEON_AUTH_URL
+  // Same normalization the server auth client and API proxy apply, so dev
+  // sign-in targets the same endpoint regardless of the configured URL form.
+  const neonAuthUpstream = configuredNeonAuthUpstream
+    ? normalizeNeonAuthUrl(configuredNeonAuthUpstream)
+    : undefined
+  // Keep the /api proxy pointed at the same port scripts/dev.ts binds the
+  // API server to, so a custom PORT doesn't strand the frontend.
+  const apiPort = Number(process.env.PORT) || 3001
+
+  return {
   plugins: [
     react(),
     tailwindcss(),
@@ -45,22 +64,26 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: `http://localhost:${apiPort}`,
         changeOrigin: true,
         ws: true,
       },
-      '/neon-auth': {
+      ...(neonAuthUpstream
+        ? {
+        '/neon-auth': {
         // Upstream target must be the REAL Neon Auth endpoint.
         // Do NOT use VITE_NEON_AUTH_URL here: that is the *client* base URL
         // (a same-origin /neon-auth path), so pointing the proxy at it makes
         // Vite proxy to itself and sign-in/out requests fail.
-        // Env override keeps the real endpoint out of source control; the
-        // literal is only a fallback (must match src/lib/auth.ts).
-        target: process.env.NEON_AUTH_UPSTREAM_URL ?? 'https://ep-odd-block-a13wgvy0.neonauth.ap-southeast-1.aws.neon.tech/neondb/auth',
+        // Use the configured upstream; never silently route auth to a project
+        // URL embedded in source control.
+        target: neonAuthUpstream,
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/neon-auth\/auth/, ''),
-      },
+        },
+      }
+        : {}),
     },
   },
   build: {
@@ -175,4 +198,5 @@ export default defineConfig({
       },
     },
   },
+  }
 })

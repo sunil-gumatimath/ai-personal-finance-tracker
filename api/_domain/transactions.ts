@@ -247,6 +247,7 @@ function formatDateLocal(d: Date): string {
 export function computeNextDueDate(
 	date: string,
 	frequency: RecurringFrequency,
+	anchorDate?: string,
 ): string {
 	const [y, m, d] = date.split("-").map(Number);
 	if (!y || !m || !d) {
@@ -261,7 +262,11 @@ export function computeNextDueDate(
 			base.setDate(base.getDate() + 7);
 			break;
 		case "monthly": {
-			const targetDay = base.getDate();
+			const [anchorYear, anchorMonth, anchorDay] = (anchorDate ?? date)
+				.split("-")
+				.map(Number);
+			const targetDay =
+				anchorYear && anchorMonth && anchorDay ? anchorDay : base.getDate();
 			base.setDate(1);
 			base.setMonth(base.getMonth() + 1);
 			const lastDay = new Date(
@@ -273,10 +278,16 @@ export function computeNextDueDate(
 			break;
 		}
 		case "yearly": {
-			const targetDay = base.getDate();
-			const targetMonth = base.getMonth();
+			// Honor the anchor's month/day like the monthly branch does, so a
+			// Feb 29 template clamps to Feb 28 in non-leap years but returns
+			// to Feb 29 — without this the clamp carries forward forever.
+			const [anchorYear, anchorMonth, anchorDay] = (anchorDate ?? date)
+				.split("-")
+				.map(Number);
+			const hasAnchor = Boolean(anchorYear && anchorMonth && anchorDay);
+			const targetDay = hasAnchor ? anchorDay : base.getDate();
+			const targetMonth = hasAnchor ? anchorMonth - 1 : base.getMonth();
 			const nextYear = base.getFullYear() + 1;
-			// Clamp Feb 29 → Feb 28 when the next year is not a leap year.
 			const lastDay = new Date(nextYear, targetMonth + 1, 0).getDate();
 			base.setFullYear(nextYear, targetMonth, Math.min(targetDay, lastDay));
 			break;
@@ -311,6 +322,15 @@ function assertRecurringFrequency(value: unknown): RecurringFrequency {
  * recomputed due date would land before the stored one, the stored one wins
  * (prevents re-generating occurrences that were already materialized).
  */
+/** Normalize a YYYY-MM-DD string or Date instance from the DB driver. */
+function toIsoDateString(value: unknown): string | undefined {
+	if (typeof value === "string") return value.slice(0, 10);
+	if (value instanceof Date && !Number.isNaN(value.getTime())) {
+		return formatDateLocal(value);
+	}
+	return undefined;
+}
+
 export function sanitizeRecurringInput(
 	data: TransactionInput,
 	existing?: Record<string, unknown> | null,
@@ -339,17 +359,27 @@ export function sanitizeRecurringInput(
 
 	if (!out.is_recurring) out.is_recurring = true;
 
+	// A null/undefined client value means "keep the stored frequency", not
+	// "reset to monthly" — otherwise an unrelated edit would silently change
+	// the schedule (and the frequencyChanged check below would rewind it).
 	const frequency = assertRecurringFrequency(
-		out.recurring_frequency ?? (existing ? "monthly" : undefined),
+		out.recurring_frequency ??
+			(typeof existing?.recurring_frequency === "string"
+				? existing.recurring_frequency
+				: existing
+					? "monthly"
+					: undefined),
 	);
 	out.recurring_frequency = frequency;
+
+	const existingDate = existing ? toIsoDateString(existing.date) : undefined;
+	const baseDate = toIsoDateString(out.date) ?? existingDate;
 
 	if (out.recurring_end_date !== undefined && out.recurring_end_date !== null) {
 		const endDate = out.recurring_end_date;
 		if (!isDateString(endDate)) {
 			throw new ValidationError("Invalid end date format. Use YYYY-MM-DD");
 		}
-		const baseDate = typeof out.date === "string" ? out.date : existing?.date;
 		if (baseDate && endDate < baseDate) {
 			throw new ValidationError(
 				"End date must be on or after the transaction date",
@@ -357,18 +387,33 @@ export function sanitizeRecurringInput(
 		}
 	}
 
-	const existingDate =
-		existing && typeof existing.date === "string" ? existing.date : undefined;
-	const baseDate = typeof out.date === "string" ? out.date : existingDate;
 	const computed = baseDate ? computeNextDueDate(baseDate, frequency) : null;
-	if (computed) {
-		// Never rewind an advanced series (occurrences may already exist).
-		const storedDue =
-			existing?.is_recurring && existing?.next_due_date
-				? existing.next_due_date
-				: null;
-		out.next_due_date =
-			storedDue && computed < storedDue ? storedDue : computed;
+	if (computed && baseDate) {
+		// Only an explicit, different frequency counts as a change — a null or
+		// absent value keeps the stored schedule untouched.
+		const frequencyChanged =
+			existing?.is_recurring === true &&
+			typeof data.recurring_frequency === "string" &&
+			data.recurring_frequency !== existing.recurring_frequency;
+		const storedDue = existing?.is_recurring
+			? toIsoDateString(existing.next_due_date) ?? null
+			: null;
+		if (frequencyChanged) {
+			// Restart anchored to the ORIGINAL date (preserving weekday for
+			// weekly and month/day for monthly/yearly), then advance until the
+			// first slot that falls after today — this neither backfills
+			// past-dated occurrences nor skips the upcoming anchored one.
+			const today = formatDateLocal(new Date());
+			let next = computeNextDueDate(baseDate, frequency, baseDate);
+			for (let i = 0; next <= today && i < 10000; i++) {
+				next = computeNextDueDate(next, frequency, baseDate);
+			}
+			out.next_due_date = next;
+		} else {
+			// Never rewind an advanced series (occurrences may already exist).
+			out.next_due_date =
+				storedDue && computed < storedDue ? storedDue : computed;
+		}
 	} else {
 		out.next_due_date = null;
 	}

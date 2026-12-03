@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
     format,
     startOfMonth,
@@ -74,8 +74,10 @@ export function Calendar() {
     const [truncated, setTruncated] = useState(false)
     const [selectedDate, setSelectedDate] = useState<Date | null>(null)
     const [isDialogOpen, setIsDialogOpen] = useState(false)
+    const requestSeq = useRef(0)
 
     const fetchTransactions = useCallback(async () => {
+        const requestId = ++requestSeq.current
         if (!user) {
             setLoading(false)
             return
@@ -101,6 +103,7 @@ export function Calendar() {
                 until: endStr,
                 limit: CALENDAR_TX_LIMIT,
             })
+            if (requestId !== requestSeq.current) return
             const rows = (res.transactions || []) as Transaction[]
             // The API now bounds the query to the displayed month, so the
             // LIMIT applies to this window rather than to all history after
@@ -109,12 +112,13 @@ export function Calendar() {
             setTransactions(rows)
             setTruncated(res.truncated === true)
         } catch (err) {
+            if (requestId !== requestSeq.current) return
             console.error('Error fetching transactions:', err)
             // A silent failure used to render an empty-looking month.
             toast.error('Failed to load calendar transactions')
             setError(true)
         } finally {
-            setLoading(false)
+            if (requestId === requestSeq.current) setLoading(false)
         }
     }, [user, currentDate])
 

@@ -39,7 +39,7 @@ import { LogDetailDrawer, LogTimeline } from "@/features/system-logs";
 import { useSystemLogs } from "@/hooks/useSystemLogs";
 import { buildLogExport, downloadLogFile } from "@/lib/log-export";
 import { formatAction, generateHumanDescription, type FormatOptions } from "@/lib/log-formatter";
-import { ROUTE_TITLES } from "@/pages";
+import { PageHeading } from "@/components/layout";
 import type { LogEntry } from "@/types/api";
 
 export type { LogEntry } from "@/types/api";
@@ -219,11 +219,10 @@ export function SystemLogs() {
 		<div className="space-y-6">
 			{/* Header */}
 			<div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-				<div>
-					<div className="flex items-center gap-3">
-						<h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-							{ROUTE_TITLES["/system-logs"]}
-						</h1>
+				<PageHeading
+					path="/system-logs"
+					subtitle={`Track and audit every change across your finances — transactions, accounts, sign-ins, recurring runs, and system errors.${liveSupported ? "" : " Live streaming is available in local development only; use Refresh to pull the latest entries."}`}
+				>
 						{/* Three honest states: live, reconnecting, and "this
 						    platform has no socket" — never a red OFFLINE on a
 						    supported deployment. */}
@@ -264,18 +263,7 @@ export function SystemLogs() {
 											: "Manual refresh"}
 							</span>
 						</div>
-					</div>
-					<p className="text-sm text-muted-foreground mt-1.5">
-						Track and audit every change across your finances — transactions,
-						accounts, sign-ins, recurring runs, and system errors.
-					</p>
-					{!liveSupported && (
-						<p className="mt-1 text-xs text-muted-foreground">
-							Live streaming is available in local development only; use
-							Refresh to pull the latest entries.
-						</p>
-					)}
-				</div>
+				</PageHeading>
 
 				<div className="flex items-center gap-2">
 					<Button

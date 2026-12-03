@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	CalendarDays,
 	Copy,
@@ -37,6 +37,8 @@ export function Digest() {
 	const [digest, setDigest] = useState<AiDigest | null>(null);
 	const [history, setHistory] = useState<AiDigest[]>([]);
 	const [selectedDigestId, setSelectedDigestId] = useState<string | null>(null);
+	const selectedDigestIdRef = useRef<string | null>(null);
+	const digestRequestSeq = useRef(0);
 	const [loading, setLoading] = useState(true);
 	const [generating, setGenerating] = useState(false);
 	const [copied, setCopied] = useState(false);
@@ -49,16 +51,24 @@ export function Digest() {
 	const [loadError, setLoadError] = useState<string | null>(null);
 
 	const loadDigests = useCallback(async () => {
+		const seq = ++digestRequestSeq.current;
 		setLoadError(null);
 		try {
 			const res = await api.ai.digest.get();
+			// A retried load or a fresh generation started after this request —
+			// its response is stale and must not overwrite newer state.
+			if (seq !== digestRequestSeq.current) return;
 			setDigest(res.digest);
 			const list = res.history || (res.digest ? [res.digest] : []);
 			setHistory(list);
-			if (res.digest && !selectedDigestId) {
+			if (res.digest && !selectedDigestIdRef.current) {
 				setSelectedDigestId(res.digest.id);
 			}
 		} catch (error) {
+			// Superseded requests must not surface errors or touch loading
+			// state either — a stale failure would show a false error banner
+			// above a freshly generated digest.
+			if (seq !== digestRequestSeq.current) return;
 			console.error("Failed to load digest history:", error);
 			setLoadError(
 				error instanceof ApiError && error.message
@@ -66,8 +76,12 @@ export function Digest() {
 					: "We couldn't reach your saved digests. Check your connection and try again.",
 			);
 		} finally {
-			setLoading(false);
+			if (seq === digestRequestSeq.current) setLoading(false);
 		}
+	}, []);
+
+	useEffect(() => {
+		selectedDigestIdRef.current = selectedDigestId;
 	}, [selectedDigestId]);
 
 	useEffect(() => {
@@ -82,6 +96,11 @@ export function Digest() {
 				days: period === "custom" ? customDays : undefined,
 			};
 			const { digest: fresh } = await api.ai.digest.generate(payload);
+			// Invalidate any in-flight history load so its stale response can't
+			// overwrite the digest we just generated — and take over the loading
+			// state too, since the invalidated request's finally won't clear it.
+			digestRequestSeq.current += 1;
+			setLoading(false);
 			setDigest(fresh);
 			if (fresh) {
 				setSelectedDigestId(fresh.id);
@@ -436,7 +455,10 @@ export function Digest() {
 											<button
 												key={item.id}
 												type="button"
-												onClick={() => setSelectedDigestId(item.id)}
+												onClick={() => {
+												selectedDigestIdRef.current = item.id;
+												setSelectedDigestId(item.id);
+											}}
 												className={cn(
 													"w-full text-left rounded-lg p-2.5 transition text-xs flex flex-col gap-0.5",
 													isSelected

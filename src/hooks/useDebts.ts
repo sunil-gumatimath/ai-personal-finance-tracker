@@ -258,12 +258,11 @@ export function useDebts() {
 				formData.original_amount,
 				"Original Amount",
 			);
-			const currentBalance =
-				formData.current_balance.trim() === ""
-					? originalAmount
-					: parseMoneyField(formData.current_balance, "Current Balance", {
-							allowNegative: true,
-						});
+			const currentBalance = editingDebt
+				? parseMoneyField(formData.current_balance, "Current Balance", {
+						allowNegative: true,
+					})
+				: originalAmount;
 			const debtData = {
 				name: formData.name,
 				type: formData.type,

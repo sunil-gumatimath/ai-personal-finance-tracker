@@ -1,42 +1,8 @@
-import { spawn, execSync } from "child_process";
+import { spawn } from "child_process";
 
 console.log("Starting Fullstack Development Server...");
 
-const PORT = 3001;
-
-function freePort(port: number) {
-	try {
-		if (process.platform === "win32") {
-			const output = execSync(`netstat -ano | findstr :${port}`, {
-				encoding: "utf8",
-			});
-			const lines = output.trim().split("\n");
-			for (const line of lines) {
-				const match = line.match(/LISTENING\s+(\d+)/);
-				if (match && match[1]) {
-					const pid = match[1];
-					console.log(
-						`Port ${port} is in use by PID ${pid}. Terminating process to free the port...`,
-					);
-					execSync(`taskkill /F /PID ${pid}`);
-				}
-			}
-		} else {
-			const pid = execSync(`lsof -t -i:${port}`, { encoding: "utf8" }).trim();
-			if (pid) {
-				console.log(
-					`Port ${port} is in use by PID ${pid}. Terminating process to free the port...`,
-				);
-				execSync(`kill -9 ${pid}`);
-			}
-		}
-	} catch (_e) {
-		// Port is free
-	}
-}
-
-freePort(3001);
-freePort(5173);
+const PORT = Number(process.env.PORT) || 3001;
 
 const api = spawn("bun", ["--watch", "api/_server.ts"], {
 	stdio: "inherit",

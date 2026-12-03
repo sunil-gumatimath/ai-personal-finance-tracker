@@ -235,7 +235,8 @@ export function AIAgentChat() {
 
 	// Append one streamed delta, lazily creating the assistant bubble on the
 	// first token so the typing dots stay visible until generation starts.
-	const appendDelta = useCallback((delta: string) => {
+	const appendDelta = useCallback((delta: string, signal?: AbortSignal) => {
+		if (signal?.aborted) return;
 		streamingContentRef.current += delta;
 		if (streamingTsRef.current === null) {
 			const ts = Date.now();
@@ -307,7 +308,7 @@ export function AIAgentChat() {
 					kilocodeModel: preferences.kilocodeModel,
 				},
 				history,
-				appendDelta,
+				(delta) => appendDelta(delta, controller.signal),
 				controller.signal,
 			);
 

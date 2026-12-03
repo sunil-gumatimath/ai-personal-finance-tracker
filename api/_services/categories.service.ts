@@ -1,5 +1,6 @@
 import { NotFoundError, ValidationError } from "../_errors/AppError.js";
 import { assertUuid } from "../_domain/common.js";
+import { queryOne } from "../_repositories/db.js";
 import { validateCategoryType, validateCreateCategoryInput, validateUpdateCategoryInput } from "../_domain/categories.js";
 import { ensureDefaultCategories } from "../_utils/default-categories.js";
 import { assertCategoryReferencesOwned } from "./ownership.service.js";
@@ -59,5 +60,23 @@ export async function updateUserCategory(
 
 export async function deleteUserCategory(userId: string, id: string) {
   assertUuid(id, "category ID");
-  await deleteCategory(userId, id);
+  const linked = await queryOne<{ count: string }>(
+    "SELECT COUNT(*)::text AS count FROM budgets WHERE user_id = $1 AND category_id = $2",
+    [userId, id],
+  );
+  if (Number(linked?.count ?? 0) > 0) {
+    throw new ValidationError("Delete or reassign this category's budgets before deleting the category");
+  }
+  try {
+    await deleteCategory(userId, id);
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : "";
+    if (code === "23503") {
+      throw new ValidationError("Delete or reassign this category's linked records before deleting the category");
+    }
+    throw error;
+  }
 }

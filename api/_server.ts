@@ -349,14 +349,7 @@ try {
 } catch (error: any) {
   if (error.code === 'EADDRINUSE' || (error.message && error.message.includes('EADDRINUSE'))) {
     console.error(`\n❌ Failed to start API server: Port ${PORT} is already in use!`)
-    console.error(`💡 Tips to resolve this:`)
-    if (process.platform === 'win32') {
-      console.error(`   Run the following command in PowerShell to free port ${PORT}:`)
-      console.error(`   Stop-Process -Id (Get-NetTCPConnection -LocalPort ${PORT}).OwningProcess -Force`)
-    } else {
-      console.error(`   Run the following command in Terminal to free port ${PORT}:`)
-      console.error(`   kill -9 $(lsof -t -i:${PORT})`)
-    }
+    console.error(`💡 Close the process using port ${PORT}, or start the API with an unused PORT value.`)
     console.error()
     process.exit(1)
   } else {

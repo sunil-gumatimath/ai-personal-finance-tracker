@@ -207,10 +207,15 @@ describe("auth?action=delete-account", () => {
 			message: "Account deleted completely",
 		});
 		expect(captured.headers["Set-Cookie"]).toContain("pft_session=;");
-		expect(dbMocks.queryOne).toHaveBeenCalledWith(
-			"DELETE FROM public.users WHERE id = $1",
+		// All three deletes must run in a single statement so a mid-way
+		// failure can't leave a half-deleted account.
+		expect(dbMocks.query).toHaveBeenCalledWith(
+			expect.stringContaining("DELETE FROM public.users WHERE id = $1"),
 			["user-123"],
 		);
+		const wipeSql = String(dbMocks.query.mock.calls.at(-1)?.[0]);
+		expect(wipeSql).toContain('DELETE FROM neon_auth.session WHERE "userId" = $1');
+		expect(wipeSql).toContain("DELETE FROM neon_auth.user WHERE id = $1");
 		expect(logMocks.logEvent).toHaveBeenCalledWith(
 			null,
 			expect.objectContaining({ action: "USER_DELETED", severity: "critical" }),

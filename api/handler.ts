@@ -10,6 +10,7 @@ import {
 } from "./_config/server-config.js";
 import { resolveRouteEntry } from "./_routes/index.js";
 import { logEvent } from "./_services/audit-log.service.js";
+import { proxyNeonAuthRequest } from "./_services/neon-auth-proxy.js";
 
 // Allow long-running AI requests (free-tier reasoning models are slow).
 // Hobby plan serverless functions can run up to 60s; the AbortSignal in
@@ -38,6 +39,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 			return;
 		}
 		apiPath = pathname.replace(/^\/api\//, "");
+	}
+	if (apiPath === "neon-auth" || apiPath.startsWith("neon-auth/")) {
+		await proxyNeonAuthRequest(req, res, apiPath.slice("neon-auth".length).replace(/^\//, ""));
+		return;
 	}
 	// Strip the /api/handler self-reference if routing ever lands here directly.
 	if (apiPath === "handler" || apiPath.startsWith("handler/")) {

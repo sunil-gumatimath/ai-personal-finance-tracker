@@ -279,15 +279,35 @@ type MaterializeResult =
 	| { kind: "completed"; dueDate: string }
 	| { kind: "created"; occurrence: TransactionRow; dueDate: string };
 
+/**
+ * DATE columns can arrive as 'YYYY-MM-DD' strings or JS Date objects
+ * depending on the driver. Normalize to 'YYYY-MM-DD' — String(Date) yields
+ * "Sat Jan 31 2026 …", which silently breaks the monthly anchor in
+ * computeNextDueDate and reintroduces the month-end drift this guards.
+ */
+function toDateString(value: unknown): string {
+	if (value instanceof Date) {
+		const y = value.getFullYear();
+		const m = String(value.getMonth() + 1).padStart(2, "0");
+		const d = String(value.getDate()).padStart(2, "0");
+		return `${y}-${m}-${d}`;
+	}
+	return String(value).slice(0, 10);
+}
+
 /** Advance one template by a cycle and insert its occurrence. */
 async function materializeOneOccurrence(
 	template: TransactionRow,
 	userId: string,
 ): Promise<MaterializeResult> {
-	const dueDate = template.next_due_date as string;
+	const dueDate = toDateString(template.next_due_date);
 	const frequency = template.recurring_frequency as RecurringFrequency;
-	const next = computeNextDueDate(dueDate, frequency);
-	const endDate = template.recurring_end_date as string | null;
+	const anchorDate = toDateString(template.date);
+	const next = computeNextDueDate(dueDate, frequency, anchorDate);
+	const endDate =
+		template.recurring_end_date == null
+			? null
+			: toDateString(template.recurring_end_date);
 	const seriesEnds = Boolean(endDate && next > endDate);
 
 	// Compare-and-swap: claim this cycle by advancing next_due_date (or
@@ -298,18 +318,18 @@ async function materializeOneOccurrence(
 				`
         UPDATE transactions
         SET is_recurring = false, next_due_date = NULL
-        WHERE id = $1 AND user_id = $2 AND next_due_date = $3
+        WHERE id = $1 AND user_id = $2 AND next_due_date = $3 AND date = $4
         `,
-				[template.id, userId, dueDate],
+				[template.id, userId, dueDate, anchorDate],
 			)
 		: await query<TransactionRow>(
 				`
         UPDATE transactions
         SET next_due_date = $1, updated_at = NOW()
-        WHERE id = $2 AND user_id = $3 AND next_due_date = $4
+        WHERE id = $2 AND user_id = $3 AND next_due_date = $4 AND date = $5
         RETURNING *
         `,
-				[next, template.id, userId, dueDate],
+				[next, template.id, userId, dueDate, anchorDate],
 			);
 
 	if (!rowCount || rowCount === 0) {

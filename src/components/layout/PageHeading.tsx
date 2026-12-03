@@ -19,16 +19,19 @@ interface PageHeadingProps {
  * drifted too. Reading the label from ROUTE_TITLES removes that whole class of
  * mismatch by construction.
  */
-export function PageHeading({ path, subtitle, actions }: PageHeadingProps) {
+export function PageHeading({ path, subtitle, actions, children }: PageHeadingProps) {
 	const title = ROUTE_TITLES[path] ?? "Dashboard";
 	const description = subtitle ?? ROUTE_SUBTITLES[path];
 
 	return (
 		<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 			<div>
-				<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance">
-					{title}
-				</h1>
+				<div className="flex items-center gap-3">
+					<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance">
+						{title}
+					</h1>
+					{children}
+				</div>
 				{description && (
 					<p className="text-sm sm:text-base text-muted-foreground text-pretty">
 						{description}
