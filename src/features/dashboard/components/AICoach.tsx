@@ -47,8 +47,11 @@ export function AICoach({
 }: AICoachProps) {
 	const [currentIndex, setCurrentIndex] = useState(0);
 	const [userPaused, setUserPaused] = useState(false);
+	// Hover and focus are tracked separately: mouseleave must not resume
+	// rotation (and silence the live region) while focus is still inside.
 	const [hoverPaused, setHoverPaused] = useState(false);
-	const isPaused = userPaused || hoverPaused;
+	const [focusPaused, setFocusPaused] = useState(false);
+	const isPaused = userPaused || hoverPaused || focusPaused;
 
 	// No reset effect needed: the index is clamped defensively at render time
 	// (below) and rotation wraps via modulo, so a stale index after a
@@ -189,8 +192,8 @@ export function AICoach({
 		<Card className="surface backdrop-blur-sm"
 			onMouseEnter={() => setHoverPaused(true)}
 			onMouseLeave={() => setHoverPaused(false)}
-			onFocus={() => setHoverPaused(true)}
-			onBlur={() => setHoverPaused(false)}
+			onFocus={() => setFocusPaused(true)}
+			onBlur={() => setFocusPaused(false)}
 		>
 			<CardContent className="p-4">
 				<div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

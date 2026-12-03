@@ -97,8 +97,10 @@ export function Digest() {
 			};
 			const { digest: fresh } = await api.ai.digest.generate(payload);
 			// Invalidate any in-flight history load so its stale response can't
-			// overwrite the digest we just generated.
+			// overwrite the digest we just generated — and take over the loading
+			// state too, since the invalidated request's finally won't clear it.
 			digestRequestSeq.current += 1;
+			setLoading(false);
 			setDigest(fresh);
 			if (fresh) {
 				setSelectedDigestId(fresh.id);

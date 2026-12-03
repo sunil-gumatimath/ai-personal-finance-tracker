@@ -278,10 +278,16 @@ export function computeNextDueDate(
 			break;
 		}
 		case "yearly": {
-			const targetDay = base.getDate();
-			const targetMonth = base.getMonth();
+			// Honor the anchor's month/day like the monthly branch does, so a
+			// Feb 29 template clamps to Feb 28 in non-leap years but returns
+			// to Feb 29 — without this the clamp carries forward forever.
+			const [anchorYear, anchorMonth, anchorDay] = (anchorDate ?? date)
+				.split("-")
+				.map(Number);
+			const hasAnchor = Boolean(anchorYear && anchorMonth && anchorDay);
+			const targetDay = hasAnchor ? anchorDay : base.getDate();
+			const targetMonth = hasAnchor ? anchorMonth - 1 : base.getMonth();
 			const nextYear = base.getFullYear() + 1;
-			// Clamp Feb 29 → Feb 28 when the next year is not a leap year.
 			const lastDay = new Date(nextYear, targetMonth + 1, 0).getDate();
 			base.setFullYear(nextYear, targetMonth, Math.min(targetDay, lastDay));
 			break;

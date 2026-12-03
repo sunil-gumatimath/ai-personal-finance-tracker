@@ -318,18 +318,18 @@ async function materializeOneOccurrence(
 				`
         UPDATE transactions
         SET is_recurring = false, next_due_date = NULL
-        WHERE id = $1 AND user_id = $2 AND next_due_date = $3
+        WHERE id = $1 AND user_id = $2 AND next_due_date = $3 AND date = $4
         `,
-				[template.id, userId, dueDate],
+				[template.id, userId, dueDate, anchorDate],
 			)
 		: await query<TransactionRow>(
 				`
         UPDATE transactions
         SET next_due_date = $1, updated_at = NOW()
-        WHERE id = $2 AND user_id = $3 AND next_due_date = $4
+        WHERE id = $2 AND user_id = $3 AND next_due_date = $4 AND date = $5
         RETURNING *
         `,
-				[next, template.id, userId, dueDate],
+				[next, template.id, userId, dueDate, anchorDate],
 			);
 
 	if (!rowCount || rowCount === 0) {
