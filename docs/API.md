@@ -5,7 +5,7 @@ The API is served under `/api/*` from a single Vercel serverless function
 same route registry, so behavior is identical in development and production.
 
 Unless noted otherwise, endpoints return JSON. Authentication uses an HttpOnly session cookie
-(`pft_session`, `SameSite=Strict`, `Secure` in production) issued by Neon Auth —
+(`pft_session`, `SameSite=Lax`, `Secure` in production) issued by Neon Auth —
 no bearer tokens in the client. Requests without a valid session return
 `401 { "error": "Unauthorized" }` (the cron route is the exception: it
 authenticates with `CRON_SECRET`).
@@ -34,10 +34,10 @@ possessing another user's UUID grants no access.
 
 Errors thrown as `AppError` subclasses map to their status code
 (`ValidationError` → 400 with a user-safe message, `NotFoundError` → 404);
-anything else is a generic 500. Rate limiting: AI endpoints are limited to
-20 req/min per client IP (auth login/signup are stricter at 5/min inside
-`auth.routes.ts`, and failed logins count triple); exceeding either blocks the
-client for 15 minutes.
+anything else is a generic 500. Rate limiting: AI endpoints and `/api/cron` are
+limited to 20 req/min per client IP (auth login/signup are stricter at 5/min
+inside `auth.routes.ts`, and failed logins count triple); exceeding either
+blocks the client for 15 minutes.
 
 ## Auth
 
@@ -47,15 +47,15 @@ client for 15 minutes.
 | POST | `/api/auth?action=login` | Sign in (`email`, `password`) — rate limited, 5 attempts/min then 15 min block |
 | POST | `/api/auth?action=signup` | Register (`email`, `password`, `fullName`) — rate limited like login; seeds default categories |
 | POST | `/api/auth?action=sync` | Update profile after sign-in (`fullName`) and ensure default categories exist |
-| POST | `/api/auth?action=logout` | End session (clears the cookie) |
+| POST | `/api/auth?action=logout` | End session (clears the cookie) — rate limited like login to bound session deletes and audit writes |
 | DELETE | `/api/auth?action=delete-account` | Permanently wipe all data + auth identity |
 
 ## Profile & Preferences
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/profile` | Profile + preferences (API keys sanitized out of the response) |
-| PATCH | `/api/profile` | Update profile / preferences / AI settings — accepts `preferences`, `apiKeys` (e.g. `kilocodeApiKey`, `null` clears it), `currency` (ISO code), optional `full_name`, `avatar_url` |
+| GET | `/api/profile` | Preferences and currency only — returns `{ preferences, currency }` with API keys sanitized out. Profile name/avatar live in the auth user (`/api/auth?action=me`) |
+| PATCH | `/api/profile` | Update profile / preferences / AI settings — accepts `preferences`, `apiKeys` (e.g. `kilocodeApiKey`, `null` clears it), `currency` (ISO code), optional `full_name`, `avatar_url`. Returns `{ ok: true, preferences, currency }` |
 
 ## Accounts
 
@@ -137,7 +137,7 @@ client for 15 minutes.
 | POST | `/api/ai/chat` | Chat message (`message` ≤ 4000 chars, optional `aiPreferences.aiProvider`, optional `history`) |
 | POST | `/api/ai/chat` (streaming) | Same body with `Accept: text/event-stream` — reply streams as newline-delimited JSON events: `{"type":"delta","text":"…"}` per token, then `{"type":"done"}`, or `{"type":"error","message":"…"}` on any failure (including 401/400, which are in-band once the stream has started). Falls back to buffered JSON when the header is absent |
 | POST | `/api/ai/parse-transaction` | Natural-language transaction extraction (`message` ≤ 500 chars, optional `aiPreferences`) — validates against the user's own categories/accounts, writes nothing; returns 422 if unparseable |
-| GET | `/api/ai/digest` | Latest stored weekly AI digest |
+| GET | `/api/ai/digest` | Stored digests — returns `{ digest, history }`, where `digest` is the latest period summary and `history` holds up to 20 recent entries |
 | POST | `/api/ai/digest` | Generate (or regenerate) an AI digest (`period`: `week`\|`month`\|`year`\|`custom`, optional `days`, `startDate`/`endDate` `YYYY-MM-DD`, max 3650-day span) |
 
 AI chat, parse-transaction, and digest require a KiloCode API key (stored in
@@ -177,16 +177,22 @@ proxied by Vercel and are not part of the `/api/*` route registry.
 
 ## CRUD response conventions
 
-The resource routes return the database row or rows directly unless a route
-is documented above:
+The resource routes wrap their payloads in a named key unless a route is
+documented above:
 
-- `GET /api/accounts`, `/api/categories`, `/api/transactions`, `/api/budgets`,
-  `/api/goals`, and `/api/debts` return an array as the JSON response.
-- `POST` resource routes return `{ …resourceFields }` for the created row.
-- `PUT` resource routes return `{ …resourceFields }` for the updated row.
-- `DELETE` resource routes return a route-specific success object or
-  `{ ok: true }`. Check the route implementation or call before treating an
-  unknown DELETE response shape as stable.
+- `GET` list routes return `{ accounts }`, `{ categories }`,
+  `{ transactions, total, truncated }`, `{ budgets }`, `{ goals }`,
+  `{ debts }`, and `{ payments }` for debt payment history.
+- `POST` resource routes return `201` with the created row under its singular
+  key: `{ account }`, `{ category }`, `{ transaction }`, `{ budget }`,
+  `{ goal }`, or `{ debt }`. Debt payments return `{ payment, debt }` so the
+  client receives the updated balance without another fetch.
+- `PUT` resource routes return the updated row under the same singular key.
+- `DELETE` resource routes return `{ ok: true }`.
+- `GET /api/accounts?action=linked-count&accountId=…` returns `{ count }`.
+
+`total` on transaction and system-log lists is the full matched count before
+the limit; `truncated` is `true` when the response hit that limit.
 
 The database row shapes are defined in
 [`src/types/database.ts`](../src/types/database.ts) and in the domain validation

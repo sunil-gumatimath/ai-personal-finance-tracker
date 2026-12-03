@@ -7,6 +7,11 @@ It does not assign formal release versions.
 
 - Added a dedicated API-key encryption secret with no fallback to
   `AUTH_SECRET`.
+- Refreshed the curated KiloCode free-model shortlist to five models and set
+  `reflection/beam-contributor` as the default; `KILOCODE_FREE_MODELS` still
+  overrides the list.
+- Removed the deprecated `baseUrl` compiler option from `tsconfig.json` and
+  `tsconfig.app.json`.
 - Updated local goal-date handling.
 - Added logout rate limiting.
 - Updated the README and API reference to match the current application.

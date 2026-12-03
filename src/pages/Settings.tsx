@@ -668,9 +668,10 @@ export function Settings() {
 										</SelectContent>
 									</Select>
 									<p className="text-[10px] text-muted-foreground leading-normal mt-1">
-										Only free Kilo Gateway models are listed and accepted — the
-										server rejects anything else. The free catalog changes
-										occasionally; models here reflect Kilo's current free list.
+										The five best free Kilo Gateway models are listed and
+										accepted — the server rejects anything else. The free
+										catalog changes occasionally; this shortlist reflects Kilo's
+										current free list.
 									</p>
 								</div>
 							</div>

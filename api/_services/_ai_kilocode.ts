@@ -15,121 +15,75 @@ interface FreeModel {
 }
 
 /**
- * Snapshot of the Kilo Gateway's $0-priced ("free") models, from Kilo's live
- * free-models catalog (https://api.kilo.ai/api/gateway/v1/models, entries with
- * `isFree: true`). The catalog changes over time — when it does, update this
- * list or set the KILOCODE_FREE_MODELS env var (comma-separated model IDs) to
- * override it without code changes.
+ * The five best $0-priced ("free") models from Kilo's live catalog
+ * (https://api.kilo.ai/api/gateway/v1/models, entries with `isFree: true`).
+ * Picked by benchmarking the free pool on this app's actual jobs: finance
+ * arithmetic, JSON extraction for insights, and streamed chat latency.
+ *
+ * The catalog changes over time — when it does, update this list or set the
+ * KILOCODE_FREE_MODELS env var (comma-separated model IDs) to override it
+ * without code changes.
  *
  * Excluded from the catalog on purpose:
  * - `nvidia/nemotron-3.5-content-safety:free` — a guardrail/moderation model,
  *   not a general-purpose assistant.
- * - `stealth/*` — anonymous third-party re-serves, a needless privacy downgrade
- *   for a financial app.
+ * - `stealth/*` (`stealth/glyph-cluster`) — anonymous third-party re-serves, a
+ *   needless privacy downgrade for a financial app.
+ * - `kilo-auto/free` — its own catalog entry warns prompts are logged upstream
+ *   and that it is "not suitable for production or sensitive data workloads".
+ * - `scaledown/toolcall:free` — returns tool calls only, never answer text.
+ * - `liquid/lfm-3-1.7b:free`, `particle-ai/particle-1:free`,
+ *   `openrouter/free` — slow, upstream-rate-limited, or routed to an
+ *   unpredictable model per request in benchmarks.
+ * - `recursive/flint-v1.1:free` — rejects requests with reasoning disabled and
+ *   spent the whole token budget on reasoning in benchmarks.
  *
- * Ordered by recommended usage: fast, finance-tuned models first (chat feels
- * instant), deep-reasoning models after for users who prefer quality over speed.
+ * Ordered by recommended usage: the default first, then the strongest
+ * alternatives (NVIDIA and Baidu models), then faster multimodal options.
  */
 const FREE_MODELS: FreeModel[] = [
 	{
-		id: "inclusionai/ling-3.1-flash",
-		label: "Ling 3.1 Flash (Recommended Default)",
-		context: "262K",
-		description:
-			"Fast hybrid-reasoning MoE (25B active / 560B) — instant chat, successor to the retired Ling 3.0 Flash Fin.",
-	},
-	{
-		id: "stepfun/step-5-preview-free",
-		label: "Step 5 Preview (Free)",
+		id: "reflection/beam-contributor",
+		label: "Beam 1.0 (Recommended Default)",
 		context: "1M",
 		description:
-			"StepFun flagship for agentic work — strong on finance and professional knowledge, text/image/video in, 1M context.",
-	},
-	{
-		id: "kilo-auto/free",
-		label: "Auto Free (Smart Router)",
-		context: "256K",
-		description:
-			"Rotates through the available free models — no credits required, capability varies.",
-	},
-	{
-		id: "openrouter/free",
-		label: "OpenRouter Free Router (Free)",
-		context: "200K",
-		description:
-			"OpenRouter's free router — picks from OpenRouter's free model pool per request.",
-	},
-	{
-		id: "liquid/lfm-2.5-2.6b:free",
-		label: "LFM2.5 2.6B (Free)",
-		context: "64K",
-		description: "Compact Liquid AI model — great for data extraction and RAG.",
-	},
-	{
-		id: "dots-studio/dots-3-note-preview:free",
-		label: "Dots3-Note Preview (Free)",
-		context: "512K",
-		description: "Dots Studio MoE (16B active / 280B) — long-context note and doc work.",
-	},
-	{
-		id: "thinkingmachines/inkling-small:free",
-		label: "Inkling Small (Free)",
-		context: "1M",
-		description: "Thinking Machines Lab multimodal MoE (12B active / 276B) with 1M context.",
-	},
-	{
-		id: "nvidia/nemotron-3.5-lightning:free",
-		label: "Nemotron 3.5 Lightning (Free)",
-		context: "1M",
-		description:
-			"NVIDIA MoE (3B active / 30B) — high-throughput agentic workloads, 1M context.",
-	},
-	{
-		id: "cohere/north-mini-code:free",
-		label: "North Mini Code (Free)",
-		context: "256K",
-		description: "Cohere compact structured-output model.",
-	},
-	{
-		id: "poolside/laguna-s-2.1:free",
-		label: "Laguna S 2.1 (Free)",
-		context: "262K",
-		description: "Poolside coding agent model.",
-	},
-	{
-		id: "poolside/laguna-xs-2.1:free",
-		label: "Laguna XS 2.1 (Free)",
-		context: "262K",
-		description: "Lightweight Poolside model.",
-	},
-	{
-		id: "nvidia/nemotron-3-super-120b-a12b:free",
-		label: "Nemotron 3 Super (Free)",
-		context: "262K",
-		description: "NVIDIA hybrid MoE reasoning model.",
-	},
-	{
-		id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-		label: "Nemotron 3 Nano Omni (Free)",
-		context: "256K",
-		description: "Fast NVIDIA compact reasoning model (text, image, audio, video in).",
+			"Reflection's reasoning model — the most accurate finance math and JSON extraction in benchmarks.",
 	},
 	{
 		id: "nvidia/nemotron-3-ultra-550b-a55b:free",
 		label: "Nemotron 3 Ultra (Free)",
 		context: "1M",
 		description:
-			"NVIDIA 550B flagship reasoning model — deepest quality, higher latency.",
+			"NVIDIA 550B flagship MoE — consistent, precise analysis; slower structured output.",
+	},
+	{
+		id: "baidu/ernie-5.5-flash-preview:free",
+		label: "ERNIE 5.5 Flash Preview (Free)",
+		context: "1M",
+		description:
+			"Baidu 280B model — strong knowledge work and deep research; preview capacity limits.",
+	},
+	{
+		id: "nvidia/nemotron-3.5-super-vl:free",
+		label: "Nemotron 3.5 Super VL (Free)",
+		context: "1M",
+		description:
+			"Fast multimodal NVIDIA MoE — text, images, documents, and video in, 1M context.",
+	},
+	{
+		id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+		label: "Nemotron 3 Nano Omni (Free)",
+		context: "256K",
+		description:
+			"Fast NVIDIA compact multimodal model — low latency for instant chat.",
 	},
 ];
 
 /**
- * Fast default: Ling 3.1 Flash keeps chat answers instant and is the direct
- * successor to the retired finance-tuned Ling 3.0 Flash Fin. Users who want
- * deeper reasoning can pick Step 5 Preview or Nemotron Ultra in Settings (both
- * stay on the allowlist).
+ * Default: Beam 1.0 was the most accurate free model in the finance-arithmetic
+ * and JSON benchmarks, and answers stay inside the app's token budget.
  */
-const DEFAULT_MODEL = "inclusionai/ling-3.1-flash";
+const DEFAULT_MODEL = "reflection/beam-contributor";
 
 /**
  * Model ids that previously shipped as the app default. Profiles that still
@@ -137,6 +91,10 @@ const DEFAULT_MODEL = "inclusionai/ling-3.1-flash";
  * being pinned to a retired model.
  */
 const LEGACY_DEFAULT_MODELS = [
+	// Default before Beam 1.0 — demoted for incorrect finance arithmetic.
+	"nvidia/nemotron-3.5-lightning:free",
+	// Default before Nemotron 3.5 Lightning — left the free catalog (now paid).
+	"inclusionai/ling-3.1-flash",
 	// Default before Ling 3.1 Flash — retired from the free catalog.
 	"inclusionai/ling-3.0-flash-fin:free",
 	// Default before Ling 3.0 Flash Fin.
@@ -205,29 +163,47 @@ async function callKiloCode(
 	options?: { responseMimeType?: string; stream?: boolean },
 	signal?: AbortSignal,
 ): Promise<Response> {
-	return fetch(`${KILOCODE_BASE_URL}/chat/completions`, {
-		method: "POST",
-		headers: {
-			Authorization: `Bearer ${apiKey}`,
-			"Content-Type": "application/json",
-		},
-		body: JSON.stringify({
-			model,
-			messages: [
-				{
-					role: "user",
-					content: prompt,
-				},
-			],
-			max_tokens: 2048,
-			stream: options?.stream || undefined,
-			response_format:
-				options?.responseMimeType === "application/json"
-					? { type: "json_object" }
-					: undefined,
-		}),
-		signal: upstreamSignal(signal),
+	const body = JSON.stringify({
+		model,
+		messages: [
+			{
+				role: "user",
+				content: prompt,
+			},
+		],
+		max_tokens: 2048,
+		stream: options?.stream || undefined,
+		response_format:
+			options?.responseMimeType === "application/json"
+				? { type: "json_object" }
+				: undefined,
+		// Free reasoning models otherwise spend the whole 2048-token budget on
+		// hidden reasoning and return empty content or truncated JSON. Every
+		// allowlisted model supports this opt-out.
+		reasoning: { enabled: false },
 	});
+
+	const send = (useBearer: boolean) =>
+		fetch(`${KILOCODE_BASE_URL}/chat/completions`, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				// Kilo API keys authenticate with x-api-key; OpenRouter-style keys
+				// use Bearer. Kilo rejects the wrong scheme with 401 INVALID_TOKEN,
+				// so try the Kilo scheme first and fall back once.
+				...(useBearer
+					? { Authorization: `Bearer ${apiKey}` }
+					: { "x-api-key": apiKey }),
+			},
+			body,
+			signal: upstreamSignal(signal),
+		});
+
+	const response = await send(false);
+	if (response.status !== 401) return response;
+
+	await response.body?.cancel().catch(() => {});
+	return send(true);
 }
 
 /** Maps a failed fetch() to a KiloCodeApiError with a client-safe message. */

@@ -2,9 +2,9 @@ import { describe, expect, it } from "bun:test";
 import { getFreeModelIds, resolveKiloModel } from "./_ai_kilocode.js";
 
 // A model that is neither the current default nor a legacy default.
-const OTHER_MODEL = "poolside/laguna-xs-2.1:free";
+const OTHER_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
 // Current default (kept in sync with DEFAULT_MODEL in _ai_kilocode.ts).
-const CURRENT_DEFAULT = "inclusionai/ling-3.1-flash";
+const CURRENT_DEFAULT = "reflection/beam-contributor";
 
 describe("resolveKiloModel", () => {
 	it("falls back to the default when unset or blank", () => {
@@ -14,6 +14,12 @@ describe("resolveKiloModel", () => {
 	});
 
 	it("maps legacy defaults to the current default", () => {
+		expect(resolveKiloModel("nvidia/nemotron-3.5-lightning:free")).toBe(
+			CURRENT_DEFAULT,
+		);
+		expect(resolveKiloModel("inclusionai/ling-3.1-flash")).toBe(
+			CURRENT_DEFAULT,
+		);
 		expect(resolveKiloModel("inclusionai/ling-3.0-flash-fin:free")).toBe(
 			CURRENT_DEFAULT,
 		);
@@ -26,9 +32,11 @@ describe("resolveKiloModel", () => {
 	});
 
 	it("matches ids case-insensitively but returns the caller's casing", () => {
-		expect(resolveKiloModel("  Poolside/Laguna-XS-2.1:Free  ")).toBe(
-			"Poolside/Laguna-XS-2.1:Free",
-		);
+		expect(
+			resolveKiloModel(
+				"  NVIDIA/NEMOTRON-3-NANO-OMNI-30B-A3B-REASONING:FREE  ",
+			),
+		).toBe("NVIDIA/NEMOTRON-3-NANO-OMNI-30B-A3B-REASONING:FREE");
 	});
 
 	it("does not rewrite any currently selectable model", () => {

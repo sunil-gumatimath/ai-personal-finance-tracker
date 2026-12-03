@@ -7,7 +7,7 @@ import {
 } from "./ai-models";
 
 // A model that is neither the current default nor a legacy default.
-const OTHER_MODEL = "poolside/laguna-xs-2.1:free";
+const OTHER_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
 
 describe("resolveAllowedModel", () => {
 	it("falls back to the default when unset or unknown", () => {

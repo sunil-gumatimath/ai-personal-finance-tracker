@@ -40,7 +40,7 @@ api/_repositories/ SQL and Neon database access
 api/_domain/       Validation and pure finance calculations
 api/_middleware/   Rate limiting
 api/_errors/       AppError types
-api/_utils/        Cookies, crypto, body parsing, responses, and formatting
+api/_utils/        Crypto, body parsing, default categories, responses, and formatting
 api/_config/       CORS and server configuration
 api/handler.ts     Vercel serverless entrypoint
 api/_server.ts     Local Bun HTTP and WebSocket server

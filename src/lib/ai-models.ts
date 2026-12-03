@@ -4,9 +4,10 @@
  * any model outside this list, so keeping the two in sync is what makes the
  * "free models only" guarantee hold.
  *
- * Snapshot of Kilo Gateway's $0-priced models (the `isFree: true` entries of
- * https://api.kilo.ai/api/gateway/v1/models). The catalog changes occasionally;
- * the server list can also be overridden with the KILOCODE_FREE_MODELS env var.
+ * The five best $0-priced models from Kilo Gateway's catalog, picked by
+ * benchmarking finance arithmetic, JSON extraction, and streamed chat on this
+ * app's prompts. The catalog changes occasionally; the server list can also be
+ * overridden with the KILOCODE_FREE_MODELS env var.
  */
 
 export interface FreeAiModel {
@@ -16,98 +17,43 @@ export interface FreeAiModel {
 	description: string;
 }
 
-export const DEFAULT_AI_MODEL = "inclusionai/ling-3.1-flash";
+export const DEFAULT_AI_MODEL = "reflection/beam-contributor";
 
 export const FREE_AI_MODELS: FreeAiModel[] = [
 	{
-		id: "inclusionai/ling-3.1-flash",
-		label: "Ling 3.1 Flash (Recommended Default)",
-		context: "262K",
-		description:
-			"Fast hybrid-reasoning MoE (25B active / 560B) — instant chat, successor to the retired Ling 3.0 Flash Fin.",
-	},
-	{
-		id: "stepfun/step-5-preview-free",
-		label: "Step 5 Preview (Free)",
+		id: "reflection/beam-contributor",
+		label: "Beam 1.0 (Recommended Default)",
 		context: "1M",
 		description:
-			"StepFun flagship for agentic work — strong on finance and professional knowledge, text/image/video in, 1M context.",
-	},
-	{
-		id: "kilo-auto/free",
-		label: "Auto Free (Smart Router)",
-		context: "256K",
-		description:
-			"Rotates through the available free models — no credits required, capability varies.",
-	},
-	{
-		id: "openrouter/free",
-		label: "OpenRouter Free Router (Free)",
-		context: "200K",
-		description:
-			"OpenRouter's free router — picks from OpenRouter's free model pool per request.",
-	},
-	{
-		id: "liquid/lfm-2.5-2.6b:free",
-		label: "LFM2.5 2.6B (Free)",
-		context: "64K",
-		description: "Compact Liquid AI model — great for data extraction and RAG.",
-	},
-	{
-		id: "dots-studio/dots-3-note-preview:free",
-		label: "Dots3-Note Preview (Free)",
-		context: "512K",
-		description: "Dots Studio MoE (16B active / 280B) — long-context note and doc work.",
-	},
-	{
-		id: "thinkingmachines/inkling-small:free",
-		label: "Inkling Small (Free)",
-		context: "1M",
-		description: "Thinking Machines Lab multimodal MoE (12B active / 276B) with 1M context.",
-	},
-	{
-		id: "nvidia/nemotron-3.5-lightning:free",
-		label: "Nemotron 3.5 Lightning (Free)",
-		context: "1M",
-		description:
-			"NVIDIA MoE (3B active / 30B) — high-throughput agentic workloads, 1M context.",
-	},
-	{
-		id: "cohere/north-mini-code:free",
-		label: "North Mini Code (Free)",
-		context: "256K",
-		description: "Cohere compact structured-output model.",
-	},
-	{
-		id: "poolside/laguna-s-2.1:free",
-		label: "Laguna S 2.1 (Free)",
-		context: "262K",
-		description: "Poolside coding agent model.",
-	},
-	{
-		id: "poolside/laguna-xs-2.1:free",
-		label: "Laguna XS 2.1 (Free)",
-		context: "262K",
-		description: "Lightweight Poolside model.",
-	},
-	{
-		id: "nvidia/nemotron-3-super-120b-a12b:free",
-		label: "Nemotron 3 Super (Free)",
-		context: "262K",
-		description: "NVIDIA hybrid MoE reasoning model.",
-	},
-	{
-		id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-		label: "Nemotron 3 Nano Omni (Free)",
-		context: "256K",
-		description: "Fast NVIDIA compact reasoning model (text, image, audio, video in).",
+			"Reflection's reasoning model — the most accurate finance math and JSON extraction in benchmarks.",
 	},
 	{
 		id: "nvidia/nemotron-3-ultra-550b-a55b:free",
 		label: "Nemotron 3 Ultra (Free)",
 		context: "1M",
 		description:
-			"NVIDIA 550B flagship reasoning model — deepest quality, higher latency.",
+			"NVIDIA 550B flagship MoE — consistent, precise analysis; slower structured output.",
+	},
+	{
+		id: "baidu/ernie-5.5-flash-preview:free",
+		label: "ERNIE 5.5 Flash Preview (Free)",
+		context: "1M",
+		description:
+			"Baidu 280B model — strong knowledge work and deep research; preview capacity limits.",
+	},
+	{
+		id: "nvidia/nemotron-3.5-super-vl:free",
+		label: "Nemotron 3.5 Super VL (Free)",
+		context: "1M",
+		description:
+			"Fast multimodal NVIDIA MoE — text, images, documents, and video in, 1M context.",
+	},
+	{
+		id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+		label: "Nemotron 3 Nano Omni (Free)",
+		context: "256K",
+		description:
+			"Fast NVIDIA compact multimodal model — low latency for instant chat.",
 	},
 ];
 
@@ -118,6 +64,10 @@ export const FREE_AI_MODELS: FreeAiModel[] = [
  * database.
  */
 export const LEGACY_DEFAULT_AI_MODELS = [
+	// Default before Beam 1.0 — demoted for incorrect finance arithmetic.
+	"nvidia/nemotron-3.5-lightning:free",
+	// Default before Nemotron 3.5 Lightning — left the free catalog (now paid).
+	"inclusionai/ling-3.1-flash",
 	// Default before Ling 3.1 Flash — retired from the free catalog.
 	"inclusionai/ling-3.0-flash-fin:free",
 	// Default before Ling 3.0 Flash Fin.

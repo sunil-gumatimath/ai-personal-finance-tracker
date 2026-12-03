@@ -9,7 +9,7 @@ A premium, AI-powered personal finance management platform for tracking transact
 - **AI Financial Coach**: Personalized coaching cards, spending alerts, kudos, and anomaly detection with currency-aware thresholds.
 - **AI Assistant Chat**: Natural-language conversations about balances, budgets, goals, debt, categories, trends, and spending questions.
 - **KiloCode AI**: Configure the Kilo Gateway API key in Settings.
-- **Free Model Selection**: Choose from a curated allowlist of free KiloCode models (with context sizes and descriptions), default `inclusionai/ling-3.1-flash`.
+- **Free Model Selection**: Choose from the five best free KiloCode models (with context sizes and descriptions), default `reflection/beam-contributor`. The shortlist was picked by benchmarking Kilo's live free catalog (`isFree: true`) on finance arithmetic, JSON insights, and streamed chat; when the catalog changes, update the list in `api/_services/_ai_kilocode.ts` (server) and `src/lib/ai-models.ts` (client), or set `KILOCODE_FREE_MODELS` to override without code changes.
 - **Persisted Insights**: AI insights are stored in the database, can be dismissed per-card, and are reused to avoid unnecessary regeneration.
 - **Chat Cooldown**: UI-level cooldown between AI requests to prevent spam.
 - **Privacy Notice**: Settings explicitly warns that financial data is sent to the KiloCode API.
@@ -44,9 +44,9 @@ A premium, AI-powered personal finance management platform for tracking transact
 ### Premium User Experience
 
 - Responsive design for desktop and mobile.
-- Light, dark, and system themes with seven accent colors (Default, Emerald, Navy, Violet, Cyan, Rose, Sunset). Appearance is controlled from one dropdown in the header (and on the auth screens) as well as from Settings.
+- Light, dark, and system themes with seven accent colors (Default, Emerald, Navy, Violet, Cyan, Rose, and Sunset — stored internally as the id `amber`). Appearance is controlled from one dropdown in the header (and on the auth screens) as well as from Settings.
 - Progressive Web App support through Vite PWA.
-- Multi-currency support: USD, INR, EUR, GBP, and JPY.
+- Multi-currency support: USD, INR (the default), EUR, GBP, and JPY.
 - Regional date-format preferences (MM/DD/YYYY, DD/MM/YYYY, YYYY-MM-DD) applied through a single formatter (`src/lib/format-date.ts`).
 - Security-focused API defaults, including auth rate limiting, security headers, strict CORS handling, and sanitized error responses.
 - System logs page with severity/action/date-range filtering, search, and a per-entry detail drawer for monitoring audit events. Live WebSocket streaming is available in local development only; deployed environments show a "Manual refresh" indicator and rely on the Refresh action (Vercel serverless has no long-lived socket support).
@@ -111,7 +111,7 @@ A premium, AI-powered personal finance management platform for tracking transact
    USE_MOCK_DB=true
    ```
 
-   See [`.env.example`](./.env.example) for every supported variable, including `ALLOWED_ORIGINS` (extra CORS/auth origins), `VITE_APP_URL` (public app URL for auth redirects/emails), `KILOCODE_FREE_MODELS`, `PORT`, and `CRON_SECRET`.
+   See [`.env.example`](./.env.example) for every supported variable, including `ALLOWED_ORIGINS` (extra CORS/auth origins), `KILOCODE_FREE_MODELS`, `PORT`, and `CRON_SECRET`.
 
 4. **Database setup for Neon:**
 
@@ -220,6 +220,7 @@ Notes:
 - `vercel.json` is configured to use `bun install` and `bun run build`, matching the local toolchain and `bun.lock`. API requests under `/api/*` are routed to a single Vercel serverless function at `api/handler.ts`.
 - Internal API modules live in underscore-prefixed directories (`api/_routes/`, `api/_services/`, …) that Vercel ignores when detecting serverless functions, so only `api/handler.ts` is deployed — keeping the deployment within the Hobby plan's 12-function limit.
 - `api/handler.ts` and the local `api/_server.ts` share the same route registry, security headers, CORS allowlist, and rate-limit logic via `api/_config/` and `api/_routes/`, so runtime behavior stays consistent between local development and production.
+- **Your own Neon Auth host is hardcoded in `vercel.json` in two places** — the `/neon-auth/auth/*` rewrite and the CSP `connect-src` directive — plus the local-dev fallbacks in `src/lib/auth.ts` (`directNeonAuthUrl`) and `vite.config.ts` (the Vite proxy target). Pointing the app at a different Neon project means updating all of them and rebuilding. `NEON_AUTH_URL`/`VITE_NEON_AUTH_URL` alone are not sufficient for the deployed site.
 - A lightweight `GET /api/health` liveness probe is available for uptime monitoring and deploy checks.
 
 ## Project Structure
@@ -301,7 +302,7 @@ The app uses Neon PostgreSQL with these primary tables:
 | `debts` | Loans, cards, and other debts with interest and payoff metadata |
 | `debt_payments` | Debt payment history with principal and interest breakdown |
 | `ai_insights` | Persisted AI-generated anomalies, coaching tips, and kudos |
-| `ai_digests` | Weekly AI-generated summaries (one per user per week) |
+| `ai_digests` | AI-generated period summaries for week, month, year, or custom ranges (one row per user per period key) |
 | `system_logs` | Audit log of user actions, errors, and deployment events with severity and metadata |
 | `rate_limits` | Sliding-window rate-limit counters (DB-backed limiter) |
 | `users` | Authentication user records |
