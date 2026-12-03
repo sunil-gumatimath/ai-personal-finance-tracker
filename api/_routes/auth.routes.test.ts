@@ -213,7 +213,7 @@ describe("auth?action=delete-account", () => {
 			expect.stringContaining("DELETE FROM public.users WHERE id = $1"),
 			["user-123"],
 		);
-		const wipeSql = dbMocks.query.mock.calls.at(-1)?.[0] as string;
+		const wipeSql = String(dbMocks.query.mock.calls.at(-1)?.[0]);
 		expect(wipeSql).toContain('DELETE FROM neon_auth.session WHERE "userId" = $1');
 		expect(wipeSql).toContain("DELETE FROM neon_auth.user WHERE id = $1");
 		expect(logMocks.logEvent).toHaveBeenCalledWith(
