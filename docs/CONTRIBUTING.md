@@ -16,7 +16,7 @@ bun run dev
 
 Set `NEON_DATABASE_URL` and the required Neon Auth variables for a persistent
 database. For local work that does not need database records, set
-`USE_MOCK_DB=true`. See [`.env.example`](.env.example) for the complete variable
+`USE_MOCK_DB=true`. See [`.env.example`](../.env.example) for the complete variable
 list.
 
 ## Validation
@@ -70,7 +70,7 @@ dump and is not the canonical migration source.
 
 ## Pull requests
 
-Use the checklist in [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+Use the checklist in [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md).
 The CI workflow requires lint, both TypeScript checks, tests, and a production
 build. Document user-facing behavior and database changes in the same pull
 request.

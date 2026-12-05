@@ -173,9 +173,9 @@ In-progress runs for the same branch are cancelled automatically so the latest c
 ## Documentation
 
 - [API reference](docs/API.md) — endpoints, authentication, errors, rate limits, and cron behavior.
-- [Architecture](ARCHITECTURE.md) — runtime structure, data flow, and key design decisions.
-- [Contributing](CONTRIBUTING.md) — local setup, validation, and contribution workflow.
-- [Changelog](CHANGELOG.md) — recent repository changes.
+- [Architecture](docs/ARCHITECTURE.md) — runtime structure, data flow, and key design decisions.
+- [Contributing](docs/CONTRIBUTING.md) — local setup, validation, and contribution workflow.
+- [Changelog](docs/CHANGELOG.md) — recent repository changes.
 - Database migrations in `database/migrations/` are the canonical schema history and must be applied in filename order. `database/schema.sql` is a console dump only — it has none of the triggers, foreign keys, CHECK constraints, or RLS policies the app depends on, and must not be used to provision a database.
 - Row Level Security is defined but **not enabled** (every `ENABLE` line in `007` is commented out). Tenant isolation therefore rests entirely on the `user_id = $1` predicates in the repository layer.
   - **Enabling it is a three-part job, and the first part is the one people miss.** `NEON_DATABASE_URL` connects as `neondb_owner`, which has `rolbypassrls = true` — RLS is skipped entirely for that role, and `FORCE ROW LEVEL SECURITY` does *not* override it (FORCE only binds the table owner). Uncommenting the `ENABLE` lines on their own would compile, run, review as "protected", and enforce nothing. See the checklist at the top of `007`: create a `NOBYPASSRLS` role, set `app.current_user_id` per transaction, and leave `public.users` out of the list.

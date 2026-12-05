@@ -79,7 +79,6 @@ cookies.txt
 *.network-request
 *.network-response
 test-*.json
-!test-ai-chat.md
 
 # Editor directories and files
 .vscode/*
@@ -103,7 +102,10 @@ Desktop.ini
 
 # Agent-local files
 .agents/
+.claude/
+.cursor/
 .delta/
+.gemini/
 skills.md
 skills-lock.json
 
