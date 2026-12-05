@@ -410,8 +410,18 @@ export function Reports() {
 
 	if (loading) {
 		return (
-			<div className="space-y-6">
-				<Skeleton className="h-10 w-64" />
+			<div className="space-y-6 animate-in fade-in duration-200">
+				<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+					<div className="space-y-2">
+						<Skeleton className="h-8 w-36" />
+						<Skeleton className="h-4 w-72 max-w-full" />
+					</div>
+					<div className="flex items-center gap-2">
+						<Skeleton className="h-9 flex-1 rounded-md sm:w-28 sm:flex-none" />
+						<Skeleton className="h-9 flex-1 rounded-md sm:w-28 sm:flex-none" />
+					</div>
+				</div>
+				<Skeleton className="h-[76px] w-full rounded-xl" />
 				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 					{[...Array(4)].map((_, i) => (
 						<Skeleton key={i} className="h-28 rounded-xl" />
@@ -706,7 +716,7 @@ export function Reports() {
 										data={categorySpending.slice(0, CATEGORY_TOP_N)}
 										layout="vertical"
 										// Right margin reserves room for the compact value labels.
-										margin={{ left: 8, right: 52 }}
+										margin={{ left: 8, right: 56 }}
 									>
 										<CartesianGrid horizontal={false} strokeDasharray="3 3" />
 										<XAxis
@@ -722,7 +732,10 @@ export function Reports() {
 											tickLine={false}
 											axisLine={false}
 											fontSize={11}
-											width={90}
+											width={100}
+											tickFormatter={(v: string) =>
+												v.length > 13 ? `${v.slice(0, 12)}…` : v
+											}
 										/>
 										<ChartTooltip
 											content={<CategoryTooltip formatCurrency={formatCurrency} />}
@@ -734,7 +747,7 @@ export function Reports() {
 												dataKey="amount"
 												position="right"
 												fontSize={10}
-												fill="hsl(var(--muted-foreground))"
+												fill="var(--muted-foreground)"
 												formatter={(value: number) =>
 													formatCompactCurrency(
 														value,
@@ -788,9 +801,9 @@ export function Reports() {
 								accounts.map((account) => (
 									<div
 										key={account.id}
-										className="flex items-center justify-between text-sm"
+										className="flex items-center justify-between gap-3 text-sm"
 									>
-										<span className="font-medium">
+										<span className="min-w-0 truncate font-medium">
 										{account.name}
 										{/* Archived accounts are excluded from the Dashboard
 										    "Total Balance" and the Accounts page. Listing them
@@ -802,7 +815,7 @@ export function Reports() {
 											</span>
 										)}
 									</span>
-										<span className="font-mono">
+										<span className="shrink-0 font-mono tabular-nums">
 											{formatCurrency(toNumber(account.balance))}
 										</span>
 									</div>

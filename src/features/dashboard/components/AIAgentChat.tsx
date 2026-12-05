@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { Send, User, BotMessageSquare, X, Sparkles, Square, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -411,7 +412,7 @@ export function AIAgentChat() {
 			// Safe-area insets: the FAB/panel is fixed-positioned, so without these
 			// it sat under the iOS home indicator while the rest of the app
 			// (header, main layout) already accounted for them.
-			className="fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 w-[calc(100vw-2.5rem)] max-w-[380px]"
+			className="fixed left-4 right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 sm:left-auto sm:w-full sm:max-w-[380px]"
 			role="dialog"
 			aria-label="AI financial assistant"
 		>
@@ -603,12 +604,13 @@ export function AIAgentChat() {
 							/>
 							<p className="text-[11px] leading-snug text-foreground">
 								Add a Kilo Gateway API key to use the assistant.{" "}
-								<a
-									href="/settings"
+								<Link
+									to="/settings"
+									onClick={() => setIsOpen(false)}
 									className="font-medium underline underline-offset-2"
 								>
 									Open Settings
-								</a>
+								</Link>
 							</p>
 						</div>
 					)}

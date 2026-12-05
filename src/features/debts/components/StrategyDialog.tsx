@@ -241,12 +241,12 @@ export function StrategyDialog({
 
             {/* Avalanche Card */}
             <div className="relative overflow-hidden rounded-xl border border-purple-500/20 bg-purple-500/5 p-4">
-              <div className="absolute top-0 right-0 bg-[var(--info)]/10 text-[var(--info)] px-2 py-0.5 rounded-bl-lg text-xs font-semibold uppercase tracking-wider">
+              <div className="absolute top-0 right-0 bg-purple-500/10 text-purple-600 dark:text-purple-400 px-2 py-0.5 rounded-bl-lg text-xs font-semibold uppercase tracking-wider">
                 Max Savings
               </div>
               <div className="flex items-center gap-2 mb-2">
-                <Zap className="h-4 w-4 text-[var(--info)]" aria-hidden="true" />
-                <span className="text-sm font-semibold text-[var(--info)]">
+                <Zap className="h-4 w-4 text-purple-600 dark:text-purple-400" aria-hidden="true" />
+                <span className="text-sm font-semibold text-purple-600 dark:text-purple-400">
                   Avalanche Strategy
                 </span>
               </div>
@@ -377,7 +377,11 @@ export function StrategyDialog({
                     axisLine={false}
                     tickMargin={8}
                     style={{ fontSize: "10px" }}
-                    interval={Math.ceil(simulations.mergedData.length / 6)}
+                    interval={
+                      simulations.mergedData.length <= 6
+                        ? 0
+                        : Math.ceil(simulations.mergedData.length / 6)
+                    }
                   />
                   <YAxis
                     tickLine={false}
@@ -493,18 +497,18 @@ export function StrategyDialog({
               {avalancheStrategy.map((debt, index) => (
                 <div
                   key={debt.id}
-                  className="flex items-center justify-between text-sm p-3 rounded-xl border border-border/40 bg-card/50"
+                  className="flex items-center justify-between gap-2 text-sm p-3 rounded-xl border border-border/40 bg-card/50"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <Badge
                       variant="outline"
                       className="w-6 h-6 rounded-full p-0 flex items-center justify-center font-bold shrink-0"
                     >
                       {index + 1}
                     </Badge>
-                    <span className="font-semibold">{debt.name}</span>
+                    <span className="truncate font-semibold">{debt.name}</span>
                   </div>
-                  <div className="flex items-center gap-4 text-xs font-semibold">
+                  <div className="flex shrink-0 items-center gap-2 sm:gap-4 text-xs font-semibold">
                     <span className="shrink-0 text-[var(--warning)] bg-[var(--warning)]/10 px-2 py-0.5 rounded-full border border-[var(--warning)]/20 tabular-nums">
                       {formatPercent(toNumber(debt.interest_rate), 2, locale)} APR
                     </span>
@@ -523,9 +527,9 @@ export function StrategyDialog({
               {snowballStrategy.map((debt, index) => (
                 <div
                   key={debt.id}
-                  className="flex items-center justify-between text-sm p-3 rounded-xl border border-border/40 bg-card/50"
+                  className="flex items-center justify-between gap-2 text-sm p-3 rounded-xl border border-border/40 bg-card/50"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <Badge
                       variant="outline"
                       className="w-6 h-6 rounded-full p-0 flex items-center justify-center font-bold shrink-0"
@@ -533,9 +537,9 @@ export function StrategyDialog({
                       {index + 1}
                     </Badge>
                     {/* Same field order as the Avalanche tab — only weight/color differ */}
-                    <span className="font-semibold">{debt.name}</span>
+                    <span className="truncate font-semibold">{debt.name}</span>
                   </div>
-                  <div className="flex items-center gap-4 text-xs font-semibold">
+                  <div className="flex shrink-0 items-center gap-2 sm:gap-4 text-xs font-semibold">
                     <span className="shrink-0 text-[var(--warning)] bg-[var(--warning)]/10 px-2 py-0.5 rounded-full border border-[var(--warning)]/20 tabular-nums">
                       {formatPercent(toNumber(debt.interest_rate), 2, locale)} APR
                     </span>

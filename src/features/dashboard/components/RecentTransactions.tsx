@@ -27,7 +27,7 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
     // Loading skeleton mirrors the loaded rows
     if (isLoading) {
         return (
-            <div className="rounded-2xl border border-border bg-card p-6" aria-busy="true">
+            <div className="rounded-xl border border-border bg-card p-6" aria-busy="true">
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                         <Skeleton className="h-9 w-9 rounded-xl" />
@@ -57,7 +57,7 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
 
     if (transactions.length === 0) {
         return (
-            <div className="rounded-2xl border border-border bg-card p-6">
+            <div className="rounded-xl border border-border bg-card p-6">
                 {/* Header */}
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
     const visibleTransactions = transactions.slice(0, MAX_ROWS)
 
     return (
-        <div className="rounded-2xl border border-border bg-card p-6">
+        <div className="rounded-xl border border-border bg-card p-6">
             {/* Header */}
             <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">

@@ -99,7 +99,7 @@ export function Accounts() {
 				actions={
 					<>
 						<BalanceVisibilityToggle />
-						<Button onClick={form.openCreate} className="w-full sm:w-auto">
+						<Button onClick={form.openCreate} className="flex-1 sm:flex-none">
 							<Plus className="mr-2 h-4 w-4" />
 							Add Account
 						</Button>

@@ -118,7 +118,7 @@ export function DebtCard({
   const progress = hasOriginalAmount ? getProgress(debt) : null;
   const locale = currencyLocales[preferences.currency] || "en-US";
   const apr = formatPercent(toNumber(debt.interest_rate), 2, locale);
-  const isPaidOff = debt.current_balance === 0;
+  const isPaidOff = !debt.is_active || toNumber(debt.current_balance) === 0;
   const payoffMonths = calculatePayoffTime(debt);
   const totalInterest = calculateTotalInterest(debt);
   const isExpanded = expandedDebt === debt.id;
@@ -129,7 +129,7 @@ export function DebtCard({
       className={cn(
         "group relative overflow-hidden rounded-xl border bg-card/40 backdrop-blur-md p-5 transition duration-300 hover:bg-card/70 h-fit",
         isPaidOff
-          ? "border-green-500/30 shadow-[0_4px_20px_rgb(34,197,94,0.03)]"
+          ? "border-[var(--success)]/30 shadow-[0_4px_20px_rgb(34,197,94,0.03)]"
           : "border-border/50",
       )}
       style={
@@ -145,8 +145,8 @@ export function DebtCard({
     >
       <div className="absolute inset-0 bg-gradient-to-br from-white/[0.01] to-transparent pointer-events-none" />
       <div className="relative space-y-4">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3 flex-1">
             <div
               className="rounded-xl p-2.5 shrink-0 transition-transform duration-300 group-hover:scale-105"
               style={{ backgroundColor: `${debt.color}15` }}
@@ -185,7 +185,7 @@ export function DebtCard({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
@@ -312,19 +312,12 @@ export function DebtCard({
                   } as React.CSSProperties
                 }
               />
-              <div className="flex justify-between gap-2 text-xs font-medium">
-                <span className="text-foreground font-semibold">
+              <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs font-medium">
+                <span className="text-foreground font-semibold tabular-nums">
                   {formatCurrency(toNumber(debt.current_balance))} remaining
                 </span>
-                <span className="flex items-center gap-1.5 min-w-0">
-                  {toNumber(debt.interest_rate) > 0 && (
-                    <span className="shrink-0 rounded-full border border-[var(--warning)]/20 bg-[var(--warning)]/10 px-1.5 py-0.5 font-bold text-[var(--warning)]">
-                      {apr} APR
-                    </span>
-                  )}
-                  <span className="text-muted-foreground shrink-0">
-                    of {formatCurrency(toNumber(debt.original_amount))}
-                  </span>
+                <span className="text-muted-foreground shrink-0 tabular-nums">
+                  of {formatCurrency(toNumber(debt.original_amount))}
                 </span>
               </div>
             </>
@@ -415,7 +408,7 @@ export function DebtCard({
                     {/* Dotted indicator */}
                     <div
                       aria-hidden="true"
-                      className="absolute -left-[31px] top-1.5 h-4.5 w-4.5 rounded-full border-2 border-background bg-card flex items-center justify-center transition-colors duration-200"
+                      className="absolute -left-[32.5px] top-1.5 size-4 rounded-full border-2 border-background bg-card flex items-center justify-center transition-colors duration-200"
                       style={{ borderColor: debt.color }}
                     >
                       <div
@@ -443,7 +436,7 @@ export function DebtCard({
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs font-bold">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                         <span className="px-2 py-0.5 rounded-full bg-[var(--income)]/10 text-[var(--income)] border border-[var(--income)]/20 shrink-0 tabular-nums whitespace-nowrap">
                           Principal:{" "}
                           {formatCurrency(toNumber(payment.principal_amount))}

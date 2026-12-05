@@ -153,10 +153,16 @@ export function ArchivedAccountCard({
 						{formatCurrency(toNumber(account.balance))}
 					</h3>
 				</div>
-				<div className="pt-4 border-t border-border/30">
-					<CardTitle className="text-sm font-bold text-foreground">
+				<div className="pt-4 border-t border-border/30 min-w-0">
+					<CardTitle className="truncate text-sm font-bold text-foreground">
 						{account.name}
 					</CardTitle>
+					<Badge
+						variant="secondary"
+						className="mt-1 text-[9px] font-black tracking-widest uppercase py-0 px-1.5 h-4 border-0"
+					>
+						{account.type.replace("_", " ")}
+					</Badge>
 				</div>
 			</CardContent>
 		</Card>

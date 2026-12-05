@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { useDebts } from "@/hooks/useDebts";
@@ -80,11 +81,7 @@ export function Debts() {
   } = useDebts();
 
   if (loading) {
-    return (
-      <div className="flex h-full min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 motion-safe:animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+    return <DebtsSkeleton />;
   }
 
   // Calculate payoff metrics for overall summary. A missing original amount
@@ -166,11 +163,11 @@ export function Debts() {
       ) : (
         <>
           {/* Payoff Progress Dashboard */}
-          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80 col-span-2 flex items-center justify-between gap-4">
-              <div className="space-y-2 flex-1">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80 sm:col-span-2 flex items-center justify-between gap-4">
+              <div className="space-y-2 flex-1 min-w-0">
                 <span className="text-sm font-medium text-muted-foreground">Total Debt Remaining</span>
-                <div className="flex items-baseline gap-2">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
                     {formatCurrency(totalDebt)}
                   </span>
@@ -179,7 +176,7 @@ export function Debts() {
                   </span>
                 </div>
                 <div className="space-y-1 pt-1">
-                  <div className="flex justify-between text-xs font-bold text-muted-foreground">
+                  <div className="flex justify-between gap-2 text-xs font-bold text-muted-foreground">
                     <span>{Math.round(payoffProgress)}% Paid Off</span>
                     <span>{formatCurrency(totalPaid)} Saved</span>
                   </div>
@@ -191,8 +188,8 @@ export function Debts() {
 
             <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
               <span className="text-sm font-medium text-muted-foreground">Monthly Minimums</span>
-              <div className="relative mb-2 mt-1">
-                <span className="text-2xl font-bold tracking-tight text-foreground">
+              <div className="relative mb-2 mt-1 min-w-0">
+                <span className="block truncate text-2xl font-bold tracking-tight text-foreground tabular-nums">
                   {formatCurrency(totalMinPayment)}
                 </span>
               </div>
@@ -201,8 +198,8 @@ export function Debts() {
 
             <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
               <span className="text-sm font-medium text-muted-foreground">Weighted Average APR</span>
-              <div className="relative mb-2 mt-1">
-                <span className="text-2xl font-bold tracking-tight text-foreground">
+              <div className="relative mb-2 mt-1 min-w-0">
+                <span className="block truncate text-2xl font-bold tracking-tight text-foreground tabular-nums">
                   {formatPercent(avgInterestRate, 2, locale)}
                 </span>
               </div>
@@ -362,6 +359,34 @@ export function Debts() {
         avalancheStrategy={avalancheStrategy}
         snowballStrategy={snowballStrategy}
       />
+    </div>
+  );
+}
+
+/** Loading skeleton shaped like the loaded Debts page layout. */
+function DebtsSkeleton() {
+  return (
+    <div className="space-y-6 animate-in fade-in duration-200">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-4 w-64" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-9 w-32 rounded-md" />
+          <Skeleton className="h-9 w-28 rounded-md" />
+        </div>
+      </div>
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <Skeleton className="h-36 rounded-xl sm:col-span-2" />
+        <Skeleton className="h-36 rounded-xl" />
+        <Skeleton className="h-36 rounded-xl" />
+      </div>
+      <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-64 rounded-xl" />
+        ))}
+      </div>
     </div>
   );
 }

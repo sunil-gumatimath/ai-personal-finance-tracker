@@ -33,7 +33,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/initials";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -210,6 +210,7 @@ export function Settings() {
 	// Shared helper — this page used to carry its own copy that produced
 	// different initials than the sidebar/header for the same user.
 	const initials = getInitials(user?.user_metadata?.full_name || user?.email);
+	const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
 	useEffect(() => {
 		setProfileData({
@@ -333,6 +334,7 @@ export function Settings() {
 		setIsDeletingAccount(true);
 		try {
 			await deleteAccount();
+			setIsDeleteDialogOpen(false);
 			toast.success("Account deleted. You can sign up again anytime.", {
 				description:
 					"Your account and all associated data have been permanently deleted.",
@@ -381,6 +383,10 @@ export function Settings() {
 						<div className="p-4 space-y-4">
 							<div className="flex items-center gap-4 mb-4">
 								<Avatar className="h-16 w-16">
+									<AvatarImage
+										src={user?.user_metadata?.avatar_url || undefined}
+										alt={user?.user_metadata?.full_name || "User avatar"}
+									/>
 									<AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
 										{initials}
 									</AvatarFallback>
@@ -476,7 +482,7 @@ export function Settings() {
 									>
 										<SelectTrigger
 											id="currency-select"
-											className="h-9 text-sm cursor-pointer"
+											className="h-9 w-full text-sm cursor-pointer"
 										>
 											<Globe className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
 											<SelectValue />
@@ -505,7 +511,7 @@ export function Settings() {
 									>
 										<SelectTrigger
 											id="date-format-select"
-											className="h-9 text-sm cursor-pointer"
+											className="h-9 w-full text-sm cursor-pointer"
 										>
 											<SelectValue />
 										</SelectTrigger>
@@ -652,7 +658,11 @@ export function Settings() {
 											id="kilocodeModel"
 											className="h-9 text-sm w-full"
 										>
-											<SelectValue placeholder="Select a free model" />
+											<SelectValue placeholder="Select a free model">
+												{FREE_AI_MODELS.find(
+													(m) => m.id === aiSettings.kilocodeModel,
+												)?.label ?? "Select a free model"}
+											</SelectValue>
 										</SelectTrigger>
 										<SelectContent>
 											{FREE_AI_MODELS.map((m) => (
@@ -703,7 +713,7 @@ export function Settings() {
 							<h2 className="text-sm font-medium">Password</h2>
 						</div>
 						<div className="p-4">
-							<div className="flex items-center justify-between gap-4">
+							<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
 								<div>
 									<p className="text-sm font-medium">Reset Password</p>
 									<p className="text-xs text-muted-foreground">
@@ -715,7 +725,7 @@ export function Settings() {
 									size="sm"
 									onClick={handlePasswordReset}
 									disabled={isSendingReset}
-									className="h-8 cursor-pointer"
+									className="h-8 w-fit cursor-pointer"
 								>
 									{isSendingReset ? (
 										<>
@@ -740,7 +750,7 @@ export function Settings() {
 							</h2>
 						</div>
 						<div className="p-4">
-							<div className="flex items-center justify-between gap-4">
+							<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
 								<div>
 									<p className="text-sm font-medium">Sign Out</p>
 									<p className="text-xs text-muted-foreground">
@@ -751,13 +761,13 @@ export function Settings() {
 									variant="outline"
 									size="sm"
 									onClick={signOut}
-									className="h-8 border-destructive/30 text-destructive hover:bg-destructive hover:text-white cursor-pointer"
+									className="h-8 w-fit border-destructive/30 text-destructive hover:bg-destructive hover:text-white cursor-pointer"
 								>
 									<LogOut className="mr-1.5 h-3.5 w-3.5" /> Sign Out
 								</Button>
 							</div>
 
-							<div className="flex items-center justify-between gap-4 mt-4 pt-4 border-t border-destructive/10">
+							<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mt-4 pt-4 border-t border-destructive/10">
 								<div>
 									<p className="text-sm font-medium">Delete Account</p>
 									<p className="text-xs text-muted-foreground">
@@ -765,12 +775,17 @@ export function Settings() {
 									</p>
 								</div>
 
-								<AlertDialog>
+								<AlertDialog
+									open={isDeleteDialogOpen}
+									onOpenChange={(open) => {
+										if (!isDeletingAccount) setIsDeleteDialogOpen(open);
+									}}
+								>
 									<AlertDialogTrigger asChild>
 										<Button
 											variant="destructive"
 											size="sm"
-											className="h-8 bg-destructive hover:bg-destructive/90 cursor-pointer"
+											className="h-8 w-fit bg-destructive hover:bg-destructive/90 cursor-pointer"
 											disabled={isDeletingAccount}
 										>
 											{isDeletingAccount ? (
@@ -799,14 +814,28 @@ export function Settings() {
 											</AlertDialogDescription>
 										</AlertDialogHeader>
 										<AlertDialogFooter>
-											<AlertDialogCancel className="rounded-lg">
+											<AlertDialogCancel
+												disabled={isDeletingAccount}
+												className="rounded-lg"
+											>
 												Cancel
 											</AlertDialogCancel>
 											<AlertDialogAction
-												onClick={handleDeleteAccount}
+												disabled={isDeletingAccount}
+												onClick={(e) => {
+													e.preventDefault();
+													void handleDeleteAccount();
+												}}
 												className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-lg"
 											>
-												Yes, delete my account
+												{isDeletingAccount ? (
+													<>
+														<Loader2 className="mr-1.5 h-3.5 w-3.5 motion-safe:animate-spin" />
+														Deleting…
+													</>
+												) : (
+													"Yes, delete my account"
+												)}
 											</AlertDialogAction>
 										</AlertDialogFooter>
 									</AlertDialogContent>

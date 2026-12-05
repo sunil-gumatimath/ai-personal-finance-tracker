@@ -33,6 +33,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import { currencyLocales } from "@/types/preferences";
 import { usePreferences } from "@/hooks/usePreferences";
 import { LogDetailDrawer, LogTimeline } from "@/features/system-logs";
@@ -218,94 +219,97 @@ export function SystemLogs() {
 	return (
 		<div className="space-y-6">
 			{/* Header */}
-			<div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-				<PageHeading
-					path="/system-logs"
-					subtitle={`Track and audit every change across your finances — transactions, accounts, sign-ins, recurring runs, and system errors.${liveSupported ? "" : " Live streaming is available in local development only; use Refresh to pull the latest entries."}`}
-				>
-						{/* Three honest states: live, reconnecting, and "this
-						    platform has no socket" — never a red OFFLINE on a
-						    supported deployment. */}
-						<div
-							className={cn(
-								"flex items-center gap-2 rounded-full border px-3 py-1.5 transition-colors duration-200",
-								wsStatus === "connected"
-									? "border-[var(--success)]/30 bg-[var(--success)]/10 text-[var(--success)]"
-									: wsStatus === "reconnecting"
-										? "border-[var(--warning)]/30 bg-[var(--warning)]/10 text-[var(--warning)]"
-										: liveSupported
-											? "border-destructive/30 bg-destructive/10 text-destructive"
-											: "border-border bg-muted/60 text-muted-foreground",
-							)}
+			<PageHeading
+				path="/system-logs"
+				subtitle={`Track and audit every change across your finances — transactions, accounts, sign-ins, recurring runs, and system errors.${liveSupported ? "" : " Live streaming is available in local development only; use Refresh to pull the latest entries."}`}
+				actions={
+					<>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={handleRefresh}
+							disabled={isRefreshing}
+							className="gap-1.5 h-9 cursor-pointer"
 						>
-							<span className="relative flex h-2 w-2">
-								{wsStatus === "connected" && (
-									<span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--success)] opacity-75"></span>
+							<RefreshCw
+								className={cn(
+									"h-3.5 w-3.5",
+									isRefreshing && "motion-safe:animate-spin",
 								)}
-								<span
-									className={cn(
-										"relative inline-flex rounded-full h-2 w-2",
-										wsStatus === "connected" && "bg-[var(--success)]",
-										wsStatus === "reconnecting" &&
-											"bg-[var(--warning)] motion-safe:animate-pulse",
-										wsStatus === "disconnected" &&
-											(liveSupported ? "bg-destructive" : "bg-muted-foreground/50"),
-									)}
-								></span>
-							</span>
-							<span className="text-xs font-semibold uppercase tracking-wider">
-								{wsStatus === "connected"
-									? "Live"
-									: wsStatus === "reconnecting"
-										? "Reconnecting"
-										: liveSupported
-											? "Disconnected"
-											: "Manual refresh"}
-							</span>
-						</div>
-				</PageHeading>
-
-				<div className="flex items-center gap-2">
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={handleRefresh}
-						disabled={isRefreshing}
-						className="gap-1.5 h-9 cursor-pointer"
-					>
-						<RefreshCw
+							/>
+							Refresh
+						</Button>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button variant="outline" size="sm" className="gap-1.5 h-9">
+									<Download className="h-3.5 w-3.5" />
+									Export
+									<ChevronDown className="h-3 w-3 opacity-50" />
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuItem onClick={() => exportLogs("json")}>
+									<FileText className="h-4 w-4 mr-2" />
+									Export as JSON
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => exportLogs("csv")}>
+									<Download className="h-4 w-4 mr-2" />
+									Export as CSV
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					</>
+				}
+			>
+				{/* Three honest states: live, reconnecting, and "this
+				    platform has no socket" — never a red OFFLINE on a
+				    supported deployment. */}
+				<div
+					className={cn(
+						"flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 transition-colors duration-200",
+						wsStatus === "connected"
+							? "border-[var(--success)]/30 bg-[var(--success)]/10 text-[var(--success)]"
+							: wsStatus === "reconnecting"
+								? "border-[var(--warning)]/30 bg-[var(--warning)]/10 text-[var(--warning)]"
+								: liveSupported
+									? "border-destructive/30 bg-destructive/10 text-destructive"
+									: "border-border bg-muted/60 text-muted-foreground",
+					)}
+				>
+					<span className="relative flex h-2 w-2">
+						{wsStatus === "connected" && (
+							<span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--success)] opacity-75"></span>
+						)}
+						<span
 							className={cn(
-								"h-3.5 w-3.5",
-								isRefreshing && "motion-safe:animate-spin",
+								"relative inline-flex rounded-full h-2 w-2",
+								wsStatus === "connected" && "bg-[var(--success)]",
+								wsStatus === "reconnecting" &&
+									"bg-[var(--warning)] motion-safe:animate-pulse",
+								wsStatus === "disconnected" &&
+									(liveSupported ? "bg-destructive" : "bg-muted-foreground/50"),
 							)}
-						/>
-						Refresh
-					</Button>
-					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button variant="outline" size="sm" className="gap-1.5 h-9">
-								<Download className="h-3.5 w-3.5" />
-								Export
-								<ChevronDown className="h-3 w-3 opacity-50" />
-							</Button>
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end">
-							<DropdownMenuItem onClick={() => exportLogs("json")}>
-								<FileText className="h-4 w-4 mr-2" />
-								Export as JSON
-							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => exportLogs("csv")}>
-								<Download className="h-4 w-4 mr-2" />
-								Export as CSV
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
+						></span>
+					</span>
+					<span className="text-xs font-semibold uppercase tracking-wider">
+						{wsStatus === "connected"
+							? "Live"
+							: wsStatus === "reconnecting"
+								? "Reconnecting"
+								: liveSupported
+									? "Disconnected"
+									: "Manual refresh"}
+					</span>
 				</div>
-			</div>
+			</PageHeading>
 
 			{/* Stats Grid */}
 			<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-				{STAT_CARDS.map((stat) => (
+				{loading
+					? STAT_CARDS.map((stat) => (
+							<Skeleton key={stat.key} className="h-[88px] rounded-xl" />
+						))
+					: STAT_CARDS.map((stat) => (
 					<Card
 						key={stat.key}
 						className="group relative overflow-hidden py-0 gap-0 transition-[box-shadow,translate] duration-300 ease-out hover:shadow-md hover:-translate-y-0.5"

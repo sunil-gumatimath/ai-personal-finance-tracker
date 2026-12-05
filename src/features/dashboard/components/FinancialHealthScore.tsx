@@ -23,7 +23,7 @@ import {
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
     Dialog,
     DialogContent,
@@ -52,6 +52,7 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
     // Start the arc empty and fill it once mounted so the stroke-dashoffset
     // transition actually plays (CSS transitions need a changed value).
     const [arcMounted, setArcMounted] = useState(false)
+    const gradientId = useId().replace(/:/g, '')
 
     useEffect(() => {
         const raf = requestAnimationFrame(() => setArcMounted(true))
@@ -135,7 +136,7 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                                 <svg viewBox="0 0 120 120" className="w-[120px] h-[120px] transform -rotate-90 opacity-20">
                                     <circle
                                         cx="60" cy="60" r="50" fill="none"
-                                        stroke="hsl(var(--muted-foreground))" strokeWidth="8"
+                                        stroke="var(--muted-foreground)" strokeWidth="8"
                                         strokeDasharray="8 12" opacity="0.4"
                                     />
                                 </svg>
@@ -326,7 +327,7 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                             >
                                 <svg viewBox="0 0 120 120" className="w-[160px] h-[160px] transform -rotate-90">
                                     <defs>
-                                        <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
                                             <stop offset="0%" stopColor={gradientColors.start} />
                                             <stop offset="100%" stopColor={gradientColors.end} />
                                         </linearGradient>
@@ -338,9 +339,9 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                                         cy="60"
                                         r="50"
                                         fill="none"
-                                        stroke="hsl(var(--muted))"
+                                        stroke="var(--muted)"
                                         strokeWidth="8"
-                                        opacity="0.15"
+                                        opacity="0.4"
                                     />
 
                                     {/* Flat plain tick marks */}
@@ -351,7 +352,7 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                                             y1="6"
                                             x2="60"
                                             y2="10"
-                                            stroke="hsl(var(--muted-foreground))"
+                                            stroke="var(--muted-foreground)"
                                             strokeWidth="1.2"
                                             opacity="0.25"
                                             transform={`rotate(${i * 30} 60 60)`}
@@ -364,7 +365,7 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                                         cy="60"
                                         r="50"
                                         fill="none"
-                                        stroke="url(#scoreGradient)"
+                                        stroke={`url(#${gradientId})`}
                                         strokeWidth="10"
                                         strokeLinecap="round"
                                         strokeDasharray={circumference}
@@ -531,7 +532,7 @@ export function FinancialHealthScore({ data, loading, error, onRetry }: Financia
                                         <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
                                             <div
                                                 className={cn("h-full rounded-full", getMetricColor(metric.value).bar)}
-                                                style={{ width: `${metric.value}%` }}
+                                                style={{ width: `${Math.max(0, Math.min(100, metric.value))}%` }}
                                             />
                                         </div>
                                         {metric.detail && (
@@ -585,9 +586,8 @@ function EnhancedMetricBar({ icon: Icon, label, value, weight, description, deta
             <TooltipTrigger asChild>
                 <div
                     tabIndex={0}
-                    role="button"
                     aria-label={`${label}: ${Math.min(100, value)} percent. ${description}`}
-                    className="space-y-1.5 p-2.5 rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="space-y-1.5 p-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <div className="flex items-center justify-between text-[10px] font-bold uppercase text-muted-foreground tracking-wider">
                         <div className="flex items-center gap-2">

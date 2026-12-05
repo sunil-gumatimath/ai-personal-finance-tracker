@@ -70,6 +70,7 @@ export function Transactions() {
 	const [transactions, setTransactions] = useState<Transaction[]>([]);
 	const [categories, setCategories] = useState<Category[]>([]);
 	const [accounts, setAccounts] = useState<Account[]>([]);
+	const [allAccounts, setAllAccounts] = useState<Account[]>([]);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [editingTransaction, setEditingTransaction] =
 		useState<Transaction | null>(null);
@@ -152,12 +153,11 @@ export function Transactions() {
 					? categoriesRes.categories
 					: []) as Category[],
 			);
-			setAccounts(
-				(Array.isArray(accountsRes.accounts)
-					? accountsRes.accounts
-					: []
-				).filter((a: Account) => a.is_active),
-			);
+			const rawAccounts = (Array.isArray(accountsRes.accounts)
+				? accountsRes.accounts
+				: []) as Account[];
+			setAllAccounts(rawAccounts);
+			setAccounts(rawAccounts.filter((a: Account) => a.is_active));
 			setFetchError(false);
 		} catch (error) {
 			console.error("Error fetching data:", error);
@@ -386,6 +386,20 @@ export function Transactions() {
 		}
 	};
 
+	// Include inactive accounts referenced by the currently edited transaction so
+	// its Account / To Account selector never renders blank as "Select account".
+	const dialogAccounts = useMemo(() => {
+		if (!editingTransaction) return accounts;
+		const activeIds = new Set(accounts.map((a) => a.id));
+		const extras = allAccounts.filter(
+			(a) =>
+				!activeIds.has(a.id) &&
+				(a.id === editingTransaction.account_id ||
+					a.id === editingTransaction.to_account_id),
+		);
+		return extras.length > 0 ? [...accounts, ...extras] : accounts;
+	}, [accounts, allAccounts, editingTransaction]);
+
 	if (loading) {
 		return <TransactionsSkeleton />;
 	}
@@ -548,7 +562,7 @@ export function Transactions() {
 				formData={formData}
 				setFormData={setFormData}
 				categories={categories}
-				accounts={accounts}
+				accounts={dialogAccounts}
 				onSubmit={handleSubmit}
 				error={formError}
 				isSaving={isSaving}

@@ -55,49 +55,41 @@ export function Logo({
 				className,
 			)}
 		>
-			{/* Pure Standalone Vector Glyph (No box / container) */}
+			{/* Brand Mark from rak-project */}
 			<svg
-				viewBox="0 0 28 28"
+				viewBox="0 0 32 32"
 				fill="none"
 				xmlns="http://www.w3.org/2000/svg"
 				className={cn(
 					iconSizes[size],
-					"shrink-0",
+					"shrink-0 rounded-[22%] shadow-sm",
 				)}
 				aria-hidden="true"
 			>
 				<defs>
 					<linearGradient
 						id={gradientId}
-						x1="4"
-						y1="4"
-						x2="24"
-						y2="24"
-						gradientUnits="userSpaceOnUse"
+						x1="0"
+						y1="0"
+						x2="1"
+						y2="1"
 					>
-						<stop stopColor="var(--primary)" />
-						<stop offset="1" stopColor="var(--primary)" stopOpacity="0.8" />
+						<stop offset="0%" stopColor="#198754" />
+						<stop offset="100%" stopColor="#146c43" />
 					</linearGradient>
 				</defs>
-
-				{/* Primary Ascending Growth Chevron */}
-				<path
-					d="M4.5 13.5L14 4L23.5 13.5"
-					stroke={`url(#${gradientId})`}
-					strokeWidth="3.25"
+				<rect width="32" height="32" rx="7" fill={`url(#${gradientId})`} />
+				<g
+					fill="none"
+					stroke="#ffffff"
+					strokeWidth="2.4"
 					strokeLinecap="round"
 					strokeLinejoin="round"
-				/>
-
-				{/* Interlocking Base Chevron */}
-				<path
-					d="M7.5 21L14 14.5L20.5 21"
-					stroke="currentColor"
-					className="text-foreground/40 dark:text-foreground/35"
-					strokeWidth="3.25"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-				/>
+				>
+					<path d="M10 9h12" />
+					<path d="M10 13.5h12" />
+					<path d="M14 9c3.4 0 5 1.8 5 4.5S17.4 18 14 18h-3.5l9 6.5" />
+				</g>
 			</svg>
 
 			{/* Typography / Wordmark */}

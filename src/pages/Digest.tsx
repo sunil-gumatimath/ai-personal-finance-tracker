@@ -105,7 +105,7 @@ export function Digest() {
 			if (fresh) {
 				setSelectedDigestId(fresh.id);
 				setHistory((prev) => {
-					const filtered = prev.filter((d) => d.id !== fresh.id && d.week_start !== fresh.week_start);
+					const filtered = prev.filter((d) => d.id !== fresh.id);
 					return [fresh, ...filtered];
 				});
 			}
@@ -226,6 +226,20 @@ export function Digest() {
 								</Button>
 							</>
 						)}
+						<Button
+							onClick={generate}
+							disabled={generating}
+							size="sm"
+							className="h-9 font-medium active:scale-[0.98]"
+						>
+							<RefreshCw
+								className={cn(
+									"mr-1.5 h-4 w-4",
+									generating && "motion-safe:animate-spin",
+								)}
+							/>
+							{generating ? "Synthesizing…" : activeDigest ? "Regenerate" : "Generate Digest"}
+						</Button>
 					</>
 				}
 			/>
@@ -234,23 +248,6 @@ export function Digest() {
 					<Sparkles className="mr-1 h-3 w-3" />
 					AI Report
 				</Badge>
-			</div>
-
-			<div className="flex flex-wrap items-center gap-2">
-					<Button
-						onClick={generate}
-						disabled={generating}
-						size="sm"
-						className="h-9 font-medium active:scale-[0.98]"
-					>
-						<RefreshCw
-							className={cn(
-								"mr-1.5 h-4 w-4",
-								generating && "motion-safe:animate-spin",
-							)}
-						/>
-					{generating ? "Synthesizing…" : activeDigest ? "Regenerate" : "Generate Digest"}
-				</Button>
 			</div>
 
 			{/* Load failure — a missing digest and an unreachable API look identical
@@ -269,11 +266,11 @@ export function Digest() {
 			{/* Timeframe Scope Selector */}
 			<Card className="border-border/50 bg-card/40 backdrop-blur-sm p-4">
 				<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-					<div className="flex items-center gap-2">
+					<div className="flex flex-wrap items-center gap-2">
 						<span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
 							Timeframe Scope:
 						</span>
-						<div className="inline-flex rounded-lg bg-muted/60 p-1">
+						<div className="inline-flex flex-wrap rounded-lg bg-muted/60 p-1 gap-0.5">
 							<button
 								type="button"
 								onClick={() => setPeriod("week")}
@@ -374,12 +371,12 @@ export function Digest() {
 						<div className="space-y-1">
 							<h3 className="text-lg font-semibold">No digests generated yet</h3>
 							<p className="text-sm text-muted-foreground">
-								Generate your first Weekly AI Digest to get a complete financial breakdown with automated anomaly detection, budget safety checks, and personalized coaching.
+								Generate your first AI Digest to get a complete financial breakdown with automated anomaly detection, budget safety checks, and personalized coaching.
 							</p>
 						</div>
 						<Button onClick={generate} className="mt-2 active:scale-[0.98]">
 							<Sparkles className="mr-2 h-4 w-4" />
-							Generate This Week&apos;s Digest
+							Generate Digest
 						</Button>
 					</CardContent>
 				</Card>
@@ -395,9 +392,9 @@ export function Digest() {
 										Financial Intelligence Briefing
 									</CardTitle>
 									{activeDigest && (
-										<CardDescription className="flex items-center gap-1.5 mt-1 text-xs">
-											<CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
-											Week of {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(parseTransactionDate(activeDigest.week_start))}
+										<CardDescription className="flex flex-wrap items-center gap-1.5 mt-1 text-xs">
+											<CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+											Since {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(parseTransactionDate(activeDigest.week_start))}
 											<span className="text-muted-foreground/40">•</span>
 											Generated {formatUserDateLong(new Date(activeDigest.created_at), preferences)}{" "}
 											at {new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(activeDigest.created_at))}
@@ -405,7 +402,7 @@ export function Digest() {
 									)}
 								</div>
 								<Badge variant="secondary" className="w-fit text-xs font-medium">
-									7-Day Rolling Synthesis
+									Rolling Synthesis
 								</Badge>
 							</div>
 						</CardHeader>
@@ -422,7 +419,7 @@ export function Digest() {
 									<Skeleton className="h-4 w-3/4" />
 								</div>
 							) : activeDigest ? (
-								<div className="prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-ul:my-2 prose-li:my-1 prose-strong:font-semibold prose-blockquote:my-2">
+								<div className="prose prose-sm prose-neutral max-w-none text-foreground prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-a:text-primary prose-li:text-muted-foreground prose-p:my-2 prose-ul:my-2 prose-li:my-1 prose-strong:font-semibold prose-blockquote:my-2">
 									<Markdown components={digestMarkdownComponents}>
 										{activeDigest.content}
 									</Markdown>
@@ -440,7 +437,7 @@ export function Digest() {
 									Digest Archives
 								</CardTitle>
 								<CardDescription className="text-xs">
-									Past weekly reports
+									Past financial reports
 								</CardDescription>
 							</CardHeader>
 							<CardContent className="pt-3 px-3 space-y-1.5">
@@ -468,7 +465,7 @@ export function Digest() {
 											>
 												<div className="flex items-center justify-between">
 													<span className="font-semibold text-foreground">
-														Week of {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(parseTransactionDate(item.week_start))}
+														Period starting {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(parseTransactionDate(item.week_start))}
 													</span>
 													{isSelected && (
 														<span className="h-1.5 w-1.5 rounded-full bg-primary" />

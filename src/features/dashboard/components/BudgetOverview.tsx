@@ -152,7 +152,7 @@ const renderActiveShape = (props: React.ComponentProps<typeof Sector>) => {
                 startAngle={startAngle}
                 endAngle={endAngle}
                 fill={fill}
-                stroke="hsl(var(--background))"
+                stroke="var(--background)"
                 strokeWidth={2}
             />
         </g>
@@ -342,7 +342,7 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                                         <Cell
                                             key={`cell-${index}`}
                                             fill={entry.fill}
-                                            stroke="hsl(var(--background))"
+                                            stroke="var(--background)"
                                             strokeWidth={2}
                                         />
                                     ))}
@@ -355,7 +355,7 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                             <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest max-w-[100px] truncate">
                                 {activeIndex !== null ? chartData[activeIndex].category : "Total Spent"}
                             </span>
-                            <span className="text-lg font-extrabold tracking-tight mt-0.5 text-foreground tabular-nums">
+                            <span className="max-w-[106px] truncate text-base sm:text-lg font-extrabold tracking-tight mt-0.5 text-foreground tabular-nums">
                                 {formatCurrency(activeIndex !== null ? chartData[activeIndex].amount : totalSpending)}
                             </span>
                             <span className="text-[9px] font-semibold text-muted-foreground/80 mt-0.5 tabular-nums">
@@ -396,8 +396,8 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                                         <div
                                             className="relative flex shrink-0 items-center justify-center w-8 h-8 rounded-lg border"
                                             style={{
-                                                backgroundColor: `${color}12`,
-                                                borderColor: `${color}25`,
+                                                backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
+                                                borderColor: `color-mix(in srgb, ${color} 25%, transparent)`,
                                                 color: color
                                             }}
                                         >
@@ -426,7 +426,9 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                                                         style={{
                                                             width: `${cat.percentage}%`,
                                                             backgroundColor: color,
-                                                            boxShadow: activeIndex === index ? `0 0 12px ${color}40` : `0 0 6px ${color}15`
+                                                            boxShadow: activeIndex === index
+                                                                ? `0 0 12px color-mix(in srgb, ${color} 40%, transparent)`
+                                                                : `0 0 6px color-mix(in srgb, ${color} 15%, transparent)`
                                                         }}
                                                     />
                                                 </div>

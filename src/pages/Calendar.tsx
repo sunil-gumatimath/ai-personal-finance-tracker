@@ -169,6 +169,7 @@ export function Calendar() {
         }
     }
 
+    const today = new Date()
     const selectedDayData = selectedDate
         ? calendarGrid.find(d => isSameDay(d.date, selectedDate))
         : null
@@ -211,7 +212,7 @@ export function Calendar() {
                                 size="icon"
                                 aria-label="Previous month"
                                 onClick={prevMonth}
-                                className="h-11 w-11"
+                                className="h-9 w-9"
                             >
                                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                             </Button>
@@ -224,14 +225,15 @@ export function Calendar() {
                                 size="icon"
                                 aria-label="Next month"
                                 onClick={nextMonth}
-                                className="h-11 w-11"
+                                className="h-9 w-9"
                             >
                                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
                             </Button>
                             <Button
                                 variant="secondary"
+                                size="sm"
                                 onClick={resetToToday}
-                                className="ml-2 active:scale-[0.98] transition-transform duration-150 ease-out"
+                                className="h-9 active:scale-[0.98] transition-transform duration-150 ease-out"
                             >
                                 Today
                             </Button>
@@ -264,7 +266,9 @@ export function Calendar() {
                 <div className="grid grid-cols-7 text-sm">
                     {calendarGrid.map((day, idx) => {
                         const hasTransactions = day.transactions.length > 0
-                        const isToday = isSameDay(day.date, new Date())
+                        const isToday = isSameDay(day.date, today)
+                        const isLastCol = (idx + 1) % 7 === 0
+                        const isLastRow = idx >= calendarGrid.length - 7
                         return (
                             <div
                                 key={day.date.toString()}
@@ -283,11 +287,12 @@ export function Calendar() {
                                       }
                                     : {})}
                                 className={cn(
-                                    "relative min-h-[100px] border-b border-r p-2 transition-colors cursor-default",
-                                    hasTransactions && "hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                                    "relative min-h-[100px] min-w-0 overflow-hidden p-1.5 sm:p-2 transition-colors cursor-default",
+                                    !isLastRow && "border-b",
+                                    !isLastCol && "border-r",
+                                    hasTransactions && "cursor-pointer hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                                     !isSameMonth(day.date, currentDate) && "bg-muted/20 text-muted-foreground",
                                     isToday && "ring-1 ring-primary ring-inset bg-primary/5 font-semibold",
-                                    idx % 7 === 0 && "border-l" // Left border for first column
                                 )}
                             >
                                 <span className={cn(
@@ -297,26 +302,26 @@ export function Calendar() {
                                     {format(day.date, 'd')}
                                 </span>
 
-                            <div className="mt-2 space-y-1">
+                            <div className="mt-2 space-y-1 min-w-0">
                                 {day.summary.income > 0 && (
-                                    <div className="flex items-center gap-1 rounded bg-[var(--income)]/10 px-1 py-0.5 text-[10px] text-[var(--income)]">
+                                    <div className="flex min-w-0 items-center gap-1 rounded bg-[var(--income)]/10 px-1 py-0.5 text-[10px] text-[var(--income)]">
                                         <ArrowDownLeft className="h-3 w-3 shrink-0" aria-hidden="true" />
                                         {/* Compact below sm so wide amounts stop clipping */}
-                                        <span className="sm:hidden tabular-nums">
+                                        <span className="sm:hidden truncate tabular-nums">
                                             {formatCompactCurrency(day.summary.income, preferences.currency, locale, 1, preferences.hideBalances)}
                                         </span>
-                                        <span className="hidden sm:inline tabular-nums">
+                                        <span className="hidden sm:inline truncate tabular-nums">
                                             {formatCurrency(day.summary.income)}
                                         </span>
                                     </div>
                                 )}
                                 {day.summary.expense > 0 && (
-                                    <div className="flex items-center gap-1 rounded bg-[var(--expense)]/10 px-1 py-0.5 text-[10px] text-[var(--expense)]">
+                                    <div className="flex min-w-0 items-center gap-1 rounded bg-[var(--expense)]/10 px-1 py-0.5 text-[10px] text-[var(--expense)]">
                                         <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                        <span className="sm:hidden tabular-nums">
+                                        <span className="sm:hidden truncate tabular-nums">
                                             {formatCompactCurrency(day.summary.expense, preferences.currency, locale, 1, preferences.hideBalances)}
                                         </span>
-                                        <span className="hidden sm:inline tabular-nums">
+                                        <span className="hidden sm:inline truncate tabular-nums">
                                             {formatCurrency(day.summary.expense)}
                                         </span>
                                     </div>

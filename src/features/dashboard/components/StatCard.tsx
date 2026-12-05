@@ -52,15 +52,15 @@ export function StatCard({
         // the app is a translucent `.surface` at rounded-xl, so these four cards
         // used to read as a different component entirely.
         <Card className="surface gap-0 py-0 backdrop-blur-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
                 {/* Header with title and percentage badge */}
-                <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-medium text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span className="text-xs sm:text-sm font-medium text-muted-foreground min-w-0 truncate">
                         {title}
                     </span>
                     {percentageChange && (
                         <div className={cn(
-                            "flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border",
+                            "flex shrink-0 items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border",
                             changeType === 'positive' && SEMANTIC_BADGE.positive,
                             changeType === 'negative' && SEMANTIC_BADGE.negative,
                             changeType === 'neutral' && "bg-muted/50 text-muted-foreground border-border/30"
@@ -72,9 +72,9 @@ export function StatCard({
                 </div>
 
                 {/* Main Value */}
-                <div className="mb-3">
+                <div className="mb-3 min-w-0">
                     <span className={cn(
-                        "text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums",
+                        "block truncate text-xl sm:text-2xl xl:text-3xl font-bold tracking-tight text-foreground tabular-nums",
                         valueSemantic && SEMANTIC_TEXT[valueSemantic]
                     )}>
                         {value}

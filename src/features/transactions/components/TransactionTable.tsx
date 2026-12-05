@@ -277,8 +277,10 @@ function MobileCards({
 							<p className="truncate font-medium">
 								{transaction.description || "No description"}
 							</p>
-							<div className="flex items-center gap-2 text-xs text-muted-foreground">
-								<span>{formatDate(parseTransactionDate(transaction.date))}</span>
+							<div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+								<span className="shrink-0 whitespace-nowrap">
+									{formatDate(parseTransactionDate(transaction.date))}
+								</span>
 								{transaction.category && (
 									<>
 										<span>•</span>
@@ -335,7 +337,7 @@ function DesktopTable({
 	formatDate: (date: Date) => string;
 }) {
 	return (
-		<div className="hidden md:block">
+		<div className="hidden md:block [&>[data-slot=table-container]]:max-h-[70vh] [&>[data-slot=table-container]]:overflow-y-auto">
 			<Table>
 				{/* Sticky header must match the translucent card it sits in —
 				    bg-background painted an opaque band over the glass surface. */}
@@ -391,9 +393,9 @@ function DesktopTable({
 								</div>
 							</TableCell>
 							<TableCell className="max-w-[280px] font-medium">
-								<div className="flex items-center gap-2">
+								<div className="flex min-w-0 items-center gap-2">
 									<span
-										className="max-w-[280px] truncate"
+										className="min-w-0 truncate"
 										title={transaction.description || undefined}
 									>
 										{transaction.description || "No description"}

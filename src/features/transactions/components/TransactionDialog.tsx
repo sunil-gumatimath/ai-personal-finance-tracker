@@ -206,7 +206,7 @@ export function TransactionDialog({
 								value={formData.type}
 								onValueChange={handleTypeChange}
 							>
-								<SelectTrigger id="tx-type">
+								<SelectTrigger id="tx-type" className="w-full">
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
@@ -293,7 +293,7 @@ export function TransactionDialog({
 									setFormData({ ...formData, category_id: value })
 								}
 							>
-								<SelectTrigger id="tx-category">
+								<SelectTrigger id="tx-category" className="w-full">
 									<SelectValue placeholder="Select category" />
 								</SelectTrigger>
 								<SelectContent>
@@ -319,16 +319,22 @@ export function TransactionDialog({
 							<Select
 								value={formData.account_id}
 								onValueChange={(value) =>
-									setFormData({ ...formData, account_id: value })
+									setFormData((prev) => ({
+										...prev,
+										account_id: value,
+										to_account_id:
+											prev.to_account_id === value ? "" : prev.to_account_id,
+									}))
 								}
 							>
-								<SelectTrigger id="tx-from-account">
+								<SelectTrigger id="tx-from-account" className="w-full">
 									<SelectValue placeholder="Select account" />
 								</SelectTrigger>
 								<SelectContent>
 									{accounts.map((account) => (
 										<SelectItem key={account.id} value={account.id}>
 											{account.name}
+											{!account.is_active ? " (archived)" : ""}
 										</SelectItem>
 									))}
 								</SelectContent>
@@ -352,6 +358,7 @@ export function TransactionDialog({
 								>
 									<SelectTrigger
 										id="tx-to-account"
+										className="w-full"
 										aria-invalid={
 											Boolean(fieldErrors.to_account_id) || undefined
 										}
@@ -369,6 +376,7 @@ export function TransactionDialog({
 											.map((account) => (
 												<SelectItem key={account.id} value={account.id}>
 													{account.name}
+													{!account.is_active ? " (archived)" : ""}
 												</SelectItem>
 											))}
 									</SelectContent>
@@ -440,7 +448,7 @@ export function TransactionDialog({
 											})
 										}
 									>
-										<SelectTrigger id="recurring-frequency">
+										<SelectTrigger id="recurring-frequency" className="w-full">
 											<Repeat className="mr-2 h-4 w-4 text-muted-foreground" />
 											<SelectValue placeholder="Select frequency" />
 										</SelectTrigger>

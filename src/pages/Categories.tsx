@@ -420,7 +420,7 @@ export function Categories() {
                                     setFormData({ ...formData, type: value })
                                 }
                             >
-                                <SelectTrigger id="category-type">
+                                <SelectTrigger id="category-type" className="w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -442,12 +442,13 @@ export function Categories() {
                                         title={swatch.name}
                                         className={cn(
                                             'h-8 w-8 cursor-pointer rounded-full transition-transform duration-150 hover:scale-110',
-                                            formData.color === swatch.value && 'ring-2 ring-offset-2 ring-offset-background',
+                                            formData.color === swatch.value
+                                                ? 'ring-2 ring-offset-2 ring-offset-background ring-primary scale-110'
+                                                : 'ring-1 ring-inset ring-black/10',
                                         )}
                                         style={{
                                             backgroundColor: swatch.value,
                                             boxShadow: formData.color === swatch.value ? `0 0 12px ${swatch.value}` : undefined,
-                                            border: formData.color === swatch.value ? '2px solid white' : undefined,
                                         }}
                                         onClick={() => setFormData({ ...formData, color: swatch.value })}
                                     />
@@ -457,7 +458,7 @@ export function Categories() {
 
                         <div className="space-y-2">
                             <span className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Category Icon</span>
-                            <div className="grid grid-cols-5 gap-2 max-h-[140px] overflow-y-auto p-1 border border-border/30 rounded-xl bg-background/20">
+                            <div className="grid grid-cols-7 gap-2 max-h-[168px] overflow-y-auto p-1.5 border border-border/30 rounded-xl bg-background/20">
                                 {ICON_OPTIONS.map(({ value: iconName, name: iconNameLabel }) => {
                                     const IconOption = iconMap[iconName] || Tag
                                     const isSelected = formData.icon === iconName

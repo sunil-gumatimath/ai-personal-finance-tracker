@@ -34,12 +34,12 @@ export function MainLayout() {
 				<SidebarInset
 					id="main-content"
 					tabIndex={-1}
-					className="flex flex-1 flex-col outline-none"
+					className="flex min-w-0 flex-1 flex-col outline-none"
 				>
 					<Header />
 					<div
 						key={location.pathname}
-						className="w-full px-4 py-4 md:px-6 md:py-6 motion-safe:animate-fade-in-up"
+						className="w-full min-w-0 px-4 py-4 md:px-6 md:py-6 motion-safe:animate-fade-in-up"
 					>
 						<Outlet />
 					</div>

@@ -150,12 +150,12 @@ export function LogDetailDrawer({
 								</h3>
 								<Card>
 									<CardContent className="p-0 divide-y">
-										<div className="flex items-center justify-between p-4">
-											<span className="text-sm text-muted-foreground flex items-center gap-2">
+										<div className="flex items-center justify-between gap-4 p-4">
+											<span className="text-sm text-muted-foreground flex items-center gap-2 shrink-0">
 												<User className="h-3.5 w-3.5" />
 												User
 											</span>
-											<span className="text-sm font-medium">
+											<span className="min-w-0 truncate text-sm font-medium">
 												{log.userEmail || "System"}
 											</span>
 										</div>
@@ -297,7 +297,7 @@ export function LogDetailDrawer({
 														<span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
 															{formatFieldName(change.field)}
 														</span>
-														<div className="grid grid-cols-2 gap-3 text-sm">
+														<div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
 															<div className="px-3 py-2 rounded-lg bg-destructive/10 border border-destructive/20 font-mono text-destructive break-words">
 																<span className="text-[10px] font-semibold uppercase tracking-wider text-destructive/70 block mb-1">
 																	Before

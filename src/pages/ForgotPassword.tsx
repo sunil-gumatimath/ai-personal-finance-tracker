@@ -66,10 +66,15 @@ export function ForgotPassword() {
                                     placeholder="user@gmail.com"
                                     spellCheck={false}
                                     value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
+                                    onChange={(e) => {
+                                        setEmail(e.target.value)
+                                        if (formError) setFormError(null)
+                                    }}
                                     required
                                     autoComplete="email"
                                     autoFocus
+                                    aria-invalid={Boolean(formError) || undefined}
+                                    aria-describedby={formError ? 'forgot-password-error' : undefined}
                                 />
                             </div>
                             {formError && (

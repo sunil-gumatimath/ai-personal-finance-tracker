@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/system/ErrorState'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
@@ -286,11 +287,7 @@ export function Goals() {
     const totalTarget = goals.reduce((sum, g) => sum + toNumber(g.target_amount), 0)
 
     if (loading) {
-        return (
-            <div className="flex h-full items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            </div>
-        )
+        return <GoalsSkeleton />
     }
 
     if (error) {
@@ -471,20 +468,12 @@ export function Goals() {
                                     isCompleted && 'ring-2 ring-[var(--success)]/50'
                                 )}
                             >
-                                {isCompleted && (
-                                    <div className="absolute right-3 top-3">
-                                        <Badge className="bg-[var(--success)] text-[var(--success-foreground)]">
-                                            <Trophy className="mr-1 h-3 w-3" />
-                                            Completed!
-                                        </Badge>
-                                    </div>
-                                )}
                                 <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
                                 <div className="relative space-y-4">
-                                    <div className="flex items-start justify-between">
-                                        <div className="flex items-center gap-3">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="flex min-w-0 items-center gap-3">
                                             <div
-                                                className="rounded-xl p-2.5"
+                                                className="shrink-0 rounded-xl p-2.5"
                                                 style={{ backgroundColor: `${goal.color}20` }}
                                             >
                                                 <GoalIcon
@@ -492,8 +481,8 @@ export function Goals() {
                                                     style={{ color: goal.color }}
                                                 />
                                             </div>
-                                            <div>
-                                                <h3 className="text-base font-bold tracking-tight">{goal.name}</h3>
+                                            <div className="min-w-0">
+                                                <h3 className="truncate text-base font-bold tracking-tight">{goal.name}</h3>
                                                 {goal.deadline && daysRemaining !== null && (
                                                     <p
                                                         className={cn(
@@ -506,40 +495,50 @@ export function Goals() {
                                                         )}
                                                     >
                                                         <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                                        {daysRemaining < 0
-                                                            ? `Overdue · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`
-                                                            : daysRemaining <= 7
-                                                                ? `Due soon · ${daysRemaining === 0 ? 'today' : `${daysRemaining}d left`} · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`
-                                                                : `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} left · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`}
+                                                        <span className="truncate">
+                                                            {daysRemaining < 0
+                                                                ? `Overdue · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`
+                                                                : daysRemaining <= 7
+                                                                    ? `Due soon · ${daysRemaining === 0 ? 'today' : `${daysRemaining}d left`} · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`
+                                                                    : `${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'} left · ${formatUserDate(parseTransactionDate(goal.deadline), preferences)}`}
+                                                        </span>
                                                     </p>
                                                 )}
                                             </div>
                                         </div>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8"
-                                                    aria-label={`Actions for ${goal.name}`}
-                                                >
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => handleEdit(goal)}>
-                                                    <Pencil className="mr-2 h-4 w-4" />
-                                                    Edit
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    className="text-destructive"
-                                                    onClick={() => setGoalToDelete(goal)}
-                                                >
-                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                    Delete
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                        <div className="flex shrink-0 items-center gap-1">
+                                            {isCompleted && (
+                                                <Badge className="bg-[var(--success)] text-[var(--success-foreground)]">
+                                                    <Trophy className="mr-1 h-3 w-3" />
+                                                    Completed!
+                                                </Badge>
+                                            )}
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8"
+                                                        aria-label={`Actions for ${goal.name}`}
+                                                    >
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onClick={() => handleEdit(goal)}>
+                                                        <Pencil className="mr-2 h-4 w-4" />
+                                                        Edit
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        className="text-destructive"
+                                                        onClick={() => setGoalToDelete(goal)}
+                                                    >
+                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                        Delete
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </div>
                                     </div>
                                     <div className="space-y-2">
                                         <div className="flex justify-between text-sm">
@@ -589,8 +588,13 @@ export function Goals() {
             )}
 
             {/* Add/Edit Goal Dialog */}
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
+            <Dialog
+                open={isDialogOpen}
+                onOpenChange={(open) => {
+                    if (!isSaving) setIsDialogOpen(open)
+                }}
+            >
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[425px]">
                     <DialogHeader>
                         <DialogTitle>
                             {editingGoal ? 'Edit Goal' : 'Create New Goal'}
@@ -634,7 +638,7 @@ export function Goals() {
                                 <Input
                                     id="current"
                                     type="number"
-                                    min="0.01"
+                                    min="0"
                                     step="0.01"
                                     placeholder="0"
                                     value={formData.current_amount}
@@ -668,7 +672,7 @@ export function Goals() {
                                     value={formData.icon}
                                     onValueChange={(value) => setFormData({ ...formData, icon: value })}
                                 >
-                                    <SelectTrigger id="goal-icon">
+                                    <SelectTrigger id="goal-icon" className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -689,7 +693,7 @@ export function Goals() {
                                     value={formData.color}
                                     onValueChange={(value) => setFormData({ ...formData, color: value })}
                                 >
-                                    <SelectTrigger id="goal-color">
+                                    <SelectTrigger id="goal-color" className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -710,7 +714,7 @@ export function Goals() {
                         </div>
 
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                            <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSaving}>
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={isSaving}>
@@ -723,8 +727,13 @@ export function Goals() {
             </Dialog>
 
             {/* Contribute Dialog */}
-            <Dialog open={isContributeDialogOpen} onOpenChange={setIsContributeDialogOpen}>
-                <DialogContent className="sm:max-w-[350px]">
+            <Dialog
+                open={isContributeDialogOpen}
+                onOpenChange={(open) => {
+                    if (!isSaving) setIsContributeDialogOpen(open)
+                }}
+            >
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[350px]">
                     <DialogHeader>
                         <DialogTitle>Add to {selectedGoal?.name}</DialogTitle>
                         <DialogDescription>
@@ -737,7 +746,7 @@ export function Goals() {
                             <Input
                                 id="contribute-amount"
                                 type="number"
-                                min="0"
+                                min="0.01"
                                 step="0.01"
                                 inputMode="decimal"
                                 placeholder="100"
@@ -752,7 +761,7 @@ export function Goals() {
                             )}
                         </div>
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setIsContributeDialogOpen(false)}>
+                            <Button type="button" variant="outline" onClick={() => setIsContributeDialogOpen(false)} disabled={isSaving}>
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={isSaving}>
@@ -807,6 +816,31 @@ export function Goals() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+        </div>
+    )
+}
+
+/** Loading skeleton shaped like the loaded Goals page layout. */
+function GoalsSkeleton() {
+    return (
+        <div className="space-y-6 animate-in fade-in duration-200">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-2">
+                    <Skeleton className="h-8 w-32" />
+                    <Skeleton className="h-4 w-64" />
+                </div>
+                <Skeleton className="h-9 w-full rounded-md sm:w-32" />
+            </div>
+            <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+                {[1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} className="h-36 rounded-xl" />
+                ))}
+            </div>
+            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-56 rounded-xl" />
+                ))}
+            </div>
         </div>
     )
 }

@@ -571,24 +571,30 @@ export function Budgets() {
                                 onValueChange={(value) => setFormData({ ...formData, category_id: value })}
                                 required
                             >
-                                <SelectTrigger id="budget-category">
+                                <SelectTrigger id="budget-category" className="w-full">
                                     <SelectValue placeholder="Select category" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {categories.map((category) => (
-                                        <SelectItem key={category.id} value={category.id}>
-                                            <span className="flex items-center gap-2">
-                                                {category.color && (
-                                                    <span
-                                                        className="inline-block h-2 w-2 shrink-0 rounded-full"
-                                                        style={{ backgroundColor: category.color }}
-                                                        aria-hidden="true"
-                                                    />
-                                                )}
-                                                {category.name}
-                                            </span>
-                                        </SelectItem>
-                                    ))}
+                                    {categories.length === 0 ? (
+                                        <div className="px-2 py-3 text-center text-xs text-muted-foreground">
+                                            No expense categories yet — create one in Categories first.
+                                        </div>
+                                    ) : (
+                                        categories.map((category) => (
+                                            <SelectItem key={category.id} value={category.id}>
+                                                <span className="flex items-center gap-2">
+                                                    {category.color && (
+                                                        <span
+                                                            className="inline-block h-2 w-2 shrink-0 rounded-full"
+                                                            style={{ backgroundColor: category.color }}
+                                                            aria-hidden="true"
+                                                        />
+                                                    )}
+                                                    {category.name}
+                                                </span>
+                                            </SelectItem>
+                                        ))
+                                    )}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -626,7 +632,7 @@ export function Budgets() {
                                     setFormData({ ...formData, period: value })
                                 }
                             >
-                                <SelectTrigger id="budget-period">
+                                <SelectTrigger id="budget-period" className="w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

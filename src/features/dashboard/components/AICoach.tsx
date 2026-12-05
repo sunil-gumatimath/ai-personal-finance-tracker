@@ -237,7 +237,7 @@ export function AICoach({
 					</div>
 
 					{/* Actions */}
-					<div className="flex items-center gap-3 shrink-0">
+					<div className="flex flex-wrap items-center gap-3 shrink-0">
 							{insights.length > 1 && (
 								<Button
 									size="sm"
@@ -255,7 +255,7 @@ export function AICoach({
 								</Button>
 							)}
 						{insights.length > 1 && (
-							<div className="hidden sm:flex items-center gap-1.5 mr-2">
+							<div className="flex items-center gap-1.5 mr-2">
 								{insights.map((_, i) => (
 									<button
 										key={i}

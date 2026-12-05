@@ -111,7 +111,7 @@ export function DebtModal({
                                         setFormData({ ...formData, type: value })
                                     }
                                 >
-                                    <SelectTrigger id="debt-type">
+                                    <SelectTrigger id="debt-type" className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -262,7 +262,7 @@ export function DebtModal({
                                         className={cn(
                                             'h-7 w-7 rounded-full transition-transform duration-150 ease-out hover:scale-110 active:scale-95',
                                             formData.color === color.value
-                                                ? 'ring-2 ring-offset-2 ring-primary scale-110'
+                                                ? 'ring-2 ring-offset-2 ring-offset-background ring-primary scale-110'
                                                 : 'ring-1 ring-inset ring-black/10'
                                         )}
                                         style={{ backgroundColor: color.value }}

@@ -248,49 +248,59 @@ export function Signup() {
                             </div>
 
                             <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                                <div className="relative">
+                                    <Input
+                                        id="confirmPassword"
+                                        ref={confirmPasswordRef}
+                                        type={showConfirmPassword ? 'text' : 'password'}
+                                        placeholder="••••••••…"
+                                        spellCheck={false}
+                                        value={formData.confirmPassword}
+                                        onChange={(e) =>
+                                            updateField('confirmPassword', e.target.value)
+                                        }
+                                        required
+                                        autoComplete="new-password"
+                                        className="pr-10"
+                                        aria-invalid={
+                                            passwordMismatch ||
+                                            validationField === 'confirmPassword' ||
+                                            undefined
+                                        }
+                                        aria-describedby={
+                                            [
+                                                passwordMismatch
+                                                    ? 'confirm-password-error'
+                                                    : undefined,
+                                                validationError && validationField === 'confirmPassword'
+                                                    ? 'signup-error'
+                                                    : undefined,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' ') || undefined
+                                        }
+                                    />
                                     <Button
                                         type="button"
                                         variant="ghost"
-                                        size="sm"
+                                        size="icon"
+                                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent cursor-pointer"
                                         onClick={() => setShowConfirmPassword((c) => !c)}
+                                        aria-label={
+                                            showConfirmPassword
+                                                ? 'Hide confirm password'
+                                                : 'Show confirm password'
+                                        }
                                         aria-pressed={showConfirmPassword}
-                                        className="h-6 px-1.5 text-xs text-muted-foreground cursor-pointer"
                                     >
-                                        {showConfirmPassword ? 'Hide' : 'Show'}
+                                        {showConfirmPassword ? (
+                                            <EyeOff className="h-4 w-4 text-muted-foreground" />
+                                        ) : (
+                                            <Eye className="h-4 w-4 text-muted-foreground" />
+                                        )}
                                     </Button>
                                 </div>
-                                <Input
-                                    id="confirmPassword"
-                                    ref={confirmPasswordRef}
-                                    type={showConfirmPassword ? 'text' : 'password'}
-                                    placeholder="••••••••…"
-                                    spellCheck={false}
-                                    value={formData.confirmPassword}
-                                    onChange={(e) =>
-                                        updateField('confirmPassword', e.target.value)
-                                    }
-                                    required
-                                    autoComplete="new-password"
-                                    aria-invalid={
-                                        passwordMismatch ||
-                                        validationField === 'confirmPassword' ||
-                                        undefined
-                                    }
-                                    aria-describedby={
-                                        [
-                                            passwordMismatch
-                                                ? 'confirm-password-error'
-                                                : undefined,
-                                            validationError && validationField === 'confirmPassword'
-                                                ? 'signup-error'
-                                                : undefined,
-                                        ]
-                                            .filter(Boolean)
-                                            .join(' ') || undefined
-                                    }
-                                />
                                 {passwordMismatch && (
                                     <p
                                         role="alert"

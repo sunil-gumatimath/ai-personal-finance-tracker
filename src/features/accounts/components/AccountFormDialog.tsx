@@ -88,7 +88,7 @@ export function AccountFormDialog({
 										onChange({ type: value })
 									}
 								>
-									<SelectTrigger id="account-type" className="h-11">
+									<SelectTrigger id="account-type" className="h-11 w-full">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
@@ -138,7 +138,7 @@ export function AccountFormDialog({
 										className={cn(
 											"h-9 w-9 rounded-full transition-transform duration-200 [@media(hover:hover)]:hover:scale-110",
 											formData.color === color.value
-												? "ring-2 ring-offset-2 ring-primary scale-110"
+												? "ring-2 ring-offset-2 ring-offset-background ring-primary scale-110"
 												: "ring-1 ring-inset ring-black/10",
 										)}
 										style={{ backgroundColor: color.value }}

@@ -255,7 +255,7 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                     >
                         <AreaChart
                             data={data}
-                            margin={{ top: 20, right: 10, left: -10, bottom: 16 }}
+                            margin={{ top: 20, right: 12, left: 4, bottom: 16 }}
                         >
                             <defs>
                                 <linearGradient id="fillIncomeStep" x1="0" y1="0" x2="0" y2="1">
@@ -273,14 +273,14 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={10}
-                                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11, fontWeight: 500 }}
+                                tick={{ fill: 'var(--muted-foreground)', fontSize: 11, fontWeight: 500 }}
                             />
                             <YAxis
                                 tickLine={false}
                                 axisLine={false}
                                 tickFormatter={makeTickFormatter(preferences.currency, locale, preferences.hideBalances)}
                                 tickMargin={10}
-                                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11, fontWeight: 500 }}
+                                tick={{ fill: 'var(--muted-foreground)', fontSize: 11, fontWeight: 500 }}
                             />
                             <ChartTooltip
                                 content={
@@ -303,7 +303,7 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                                     activeDot={{
                                         r: 5,
                                         fill: "var(--color-income)",
-                                        stroke: "hsl(var(--background))",
+                                        stroke: "var(--background)",
                                         strokeWidth: 2,
                                     }}
                                 />
@@ -318,7 +318,7 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                                     activeDot={{
                                         r: 5,
                                         fill: "var(--color-expenses)",
-                                        stroke: "hsl(var(--background))",
+                                        stroke: "var(--background)",
                                         strokeWidth: 2,
                                     }}
                                 />
