@@ -13,13 +13,14 @@ import {
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import {
-	Area,
-	AreaChart,
 	Bar,
 	BarChart,
 	CartesianGrid,
 	Cell,
+	ComposedChart,
 	LabelList,
+	Line,
+	ReferenceLine,
 	XAxis,
 	YAxis,
 } from "recharts";
@@ -64,6 +65,7 @@ interface MonthlyPoint {
 	month: string;
 	income: number;
 	expenses: number;
+	net: number;
 }
 
 // Locale-aware short month names so axis labels follow the user's language.
@@ -272,6 +274,7 @@ export function Reports() {
 				month: label,
 				income: Math.round(income * 100) / 100,
 				expenses: Math.round(expenses * 100) / 100,
+				net: Math.round((income - expenses) * 100) / 100,
 			});
 		}
 		return points;
@@ -607,13 +610,31 @@ export function Reports() {
 				</Card>
 			</div>
 
-			{/* Monthly trend */}
+			{/* Monthly trend — grouped Income/Expense bars + Net Savings line */}
 			<Card className="border-border/50 bg-card/50">
 				<CardHeader>
-					<CardTitle>Income vs. Expenses — last 12 months</CardTitle>
-					<CardDescription>
-						Net cash flow across your recent history
-					</CardDescription>
+					<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+						<div>
+							<CardTitle>Cash Flow &amp; Net Savings — last 12 months</CardTitle>
+							<CardDescription>
+								Monthly income, expenses, and net cash flow trajectory
+							</CardDescription>
+						</div>
+						<div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+							<span className="flex items-center gap-1.5">
+								<span className="h-2.5 w-2.5 rounded-xs bg-[var(--income)]" aria-hidden="true" />
+								Income
+							</span>
+							<span className="flex items-center gap-1.5">
+								<span className="h-2.5 w-2.5 rounded-xs bg-[var(--expense)]" aria-hidden="true" />
+								Expenses
+							</span>
+							<span className="flex items-center gap-1.5">
+								<span className="h-0.5 w-3.5 rounded-full bg-primary" aria-hidden="true" />
+								Net Savings
+							</span>
+						</div>
+					</div>
 				</CardHeader>
 				<CardContent>
 					{trendHasData ? (
@@ -621,11 +642,13 @@ export function Reports() {
 							config={{
 								income: { label: "Income", color: "var(--income)" },
 								expenses: { label: "Expenses", color: "var(--expense)" },
+								net: { label: "Net Savings", color: "var(--primary)" },
 							}}
 							className="h-[280px] w-full"
 						>
-							<AreaChart data={monthlyTrend}>
+							<ComposedChart data={monthlyTrend} barGap={2}>
 								<CartesianGrid vertical={false} strokeDasharray="3 3" />
+								<ReferenceLine y={0} stroke="var(--border)" strokeDasharray="3 3" />
 								<XAxis
 									dataKey="month"
 									tickLine={false}
@@ -648,46 +671,62 @@ export function Reports() {
 									}
 								/>
 							<ChartTooltip
+								cursor={{ fill: "var(--muted)", opacity: 0.2 }}
 								content={
 									<ChartTooltipContent
 										indicator="dot"
-										formatter={(value, name) => (
-											<div className="flex items-center justify-between gap-6 text-xs">
-												<span className="text-muted-foreground">{name}</span>
-												<span
-													className={cn(
-														"font-bold tabular-nums",
-														name === "Income"
-															? "text-[var(--income)]"
-															: "text-[var(--expense)]",
-													)}
-												>
-													{formatCurrency(Number(value))}
-												</span>
-											</div>
-										)}
+										formatter={(value, name) => {
+											const num = Number(value);
+											return (
+												<div className="flex items-center justify-between gap-6 text-xs">
+													<span className="text-muted-foreground">{name}</span>
+													<span
+														className={cn(
+															"font-bold tabular-nums",
+															name === "Income"
+																? "text-[var(--income)]"
+																: name === "Expenses"
+																	? "text-[var(--expense)]"
+																	: num >= 0
+																		? "text-[var(--income)]"
+																		: "text-[var(--expense)]",
+														)}
+													>
+														{name === "Net Savings" && num < 0 ? "−" : name === "Net Savings" && num > 0 ? "+" : ""}
+														{formatCurrency(Math.abs(num))}
+													</span>
+												</div>
+											);
+										}}
 									/>
 								}
 							/>
-							<Area
-								type="monotone"
+							<Bar
 								name="Income"
 								dataKey="income"
-								stroke="var(--income)"
 								fill="var(--income)"
-								fillOpacity={0.15}
-								strokeWidth={2}
+								fillOpacity={0.85}
+								radius={[4, 4, 0, 0]}
+								maxBarSize={18}
 							/>
-							<Area
-								type="monotone"
+							<Bar
 								name="Expenses"
 								dataKey="expenses"
-								stroke="var(--expense)"
 								fill="var(--expense)"
-								fillOpacity={0.15}
-								strokeWidth={2}
+								fillOpacity={0.85}
+								radius={[4, 4, 0, 0]}
+								maxBarSize={18}
 							/>
-							</AreaChart>
+							<Line
+								type="monotone"
+								name="Net Savings"
+								dataKey="net"
+								stroke="var(--primary)"
+								strokeWidth={2}
+								dot={{ r: 3, fill: "var(--primary)", strokeWidth: 0 }}
+								activeDot={{ r: 5, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
+							/>
+							</ComposedChart>
 						</ChartContainer>
 					) : (
 						<p className="flex h-[280px] items-center justify-center text-sm text-muted-foreground">

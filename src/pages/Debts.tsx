@@ -17,7 +17,6 @@ import { currencyLocales } from "@/types/preferences";
 import { PageHeading } from "@/components/layout";
 import { ErrorState } from "@/components/system/ErrorState";
 import {
-  PayoffProgressRing,
   DebtCard,
   DebtModal,
   PaymentModal,
@@ -164,7 +163,7 @@ export function Debts() {
         <>
           {/* Payoff Progress Dashboard */}
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80 sm:col-span-2 flex items-center justify-between gap-4">
+            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80 sm:col-span-2 flex flex-col justify-between gap-3">
               <div className="space-y-2 flex-1 min-w-0">
                 <span className="text-sm font-medium text-muted-foreground">Total Debt Remaining</span>
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -183,7 +182,6 @@ export function Debts() {
                   <Progress value={payoffProgress} className="h-1.5 bg-secondary/50" />
                 </div>
               </div>
-              <PayoffProgressRing percentage={payoffProgress} />
             </div>
 
             <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">

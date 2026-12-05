@@ -6,8 +6,8 @@ import {
 	RecentTransactions,
 	SpendingChart,
 	BudgetOverview,
+	BudgetLimitsCard,
 	AICoach,
-	FinancialHealthScore,
 } from "@/features/dashboard";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,10 +22,10 @@ import type {
 	SpendingByCategory,
 	MonthlyTrend,
 	Category,
+	Budget,
 } from "@/types";
 import { Link } from "react-router-dom";
 import { useAIInsights, type Insight } from "@/hooks/useAIInsights";
-import { useFinancialHealth } from "@/hooks/useFinancialHealth";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/system/ErrorState";
 import { PageHeading } from "@/components/layout";
@@ -96,6 +96,7 @@ export function Dashboard() {
 	const [previousMonthSpending, setPreviousMonthSpending] = useState<
 		SpendingByCategory[]
 	>([]);
+	const [budgets, setBudgets] = useState<Budget[]>([]);
 
 	// Granular loading flags so each section can show its own skeleton
 	// instead of holding the whole page hostage behind one spinner.
@@ -104,14 +105,8 @@ export function Dashboard() {
 	const [loadingCategories, setLoadingCategories] = useState(true);
 	const [loadingTrends, setLoadingTrends] = useState(true);
 	const [loadingRecent, setLoadingRecent] = useState(true);
+	const [loadingBudgets, setLoadingBudgets] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-
-	const {
-		data: healthData,
-		loading: healthLoading,
-		error: healthError,
-		refresh: refreshHealth,
-	} = useFinancialHealth();
 
 	const loadDashboard = useCallback(async () => {
 		// No synchronous state resets here: on mount the loading flags already
@@ -145,8 +140,9 @@ export function Dashboard() {
 			setRecentTransactions(allTransactions.slice(0, 10));
 			setLoadingRecent(false);
 
-			// Fetch accounts in parallel for total balance
+			// Fetch accounts & budgets in parallel
 			const accountsPromise = api.accounts.list();
+			const budgetsPromise = api.budgets.list();
 
 			type TwoMonthRow = {
 				type: Transaction["type"];
@@ -352,14 +348,19 @@ export function Dashboard() {
 				setLoadingTrends(false);
 			}
 
-			// Fetch accounts for total balance (already started in parallel)
-			const accountsRes = await accountsPromise;
+			// Fetch accounts & budgets (already started in parallel)
+			const [accountsRes, budgetsRes] = await Promise.all([
+				accountsPromise,
+				budgetsPromise,
+			]);
 			const rawAccounts = accountsRes.accounts || [];
 			const totalBalance = rawAccounts
 				.filter((a) => a.is_active)
 				.reduce((sum: number, a) => sum + toNumber(a.balance), 0);
 			setStats((prev) => ({ ...prev, totalBalance }));
 			setLoadingBalance(false);
+			setBudgets((budgetsRes.budgets || []) as Budget[]);
+			setLoadingBudgets(false);
 		} catch (error) {
 			console.error("Error fetching dashboard data:", error);
 			// Never render silent zeros over a failed fetch — surface it.
@@ -373,6 +374,7 @@ export function Dashboard() {
 			setLoadingCategories(false);
 			setLoadingTrends(false);
 			setLoadingRecent(false);
+			setLoadingBudgets(false);
 		}
 	}, [user]);
 
@@ -394,6 +396,7 @@ export function Dashboard() {
 		setLoadingCategories(true);
 		setLoadingTrends(true);
 		setLoadingRecent(true);
+		setLoadingBudgets(true);
 		loadDashboard();
 	}, [loadDashboard]);
 
@@ -545,13 +548,11 @@ export function Dashboard() {
 				/>
 			) : (
 				<>
-					{/* Health Score & Spending Flow Row */}
+					{/* Budget Limits & Spending Flow Row */}
 					<div className="grid gap-4 lg:gap-6 grid-cols-1 lg:grid-cols-2 motion-safe:animate-fade-in-up motion-safe:animate-delay-250">
-						<FinancialHealthScore
-							data={healthData}
-							loading={healthLoading}
-							error={healthError}
-							onRetry={refreshHealth}
+						<BudgetLimitsCard
+							budgets={budgets}
+							isLoading={loadingBudgets}
 						/>
 						<BudgetOverview
 							spendingByCategory={spendingByCategory}

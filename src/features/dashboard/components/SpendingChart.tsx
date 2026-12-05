@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Area, AreaChart, XAxis, YAxis, CartesianGrid } from 'recharts'
+import { Bar, BarChart, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { usePreferences } from '@/hooks/usePreferences'
 import { TrendingUp, TrendingDown, ChartLine, Plus } from 'lucide-react'
@@ -150,8 +150,8 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
     const savingsRate = totalIncome > 0 ? ((netFlow / totalIncome) * 100) : 0
     const hasNoData = totalIncome === 0 && totalExpenses === 0
 
-    // Static accessible description — the encoding no longer varies.
-    const chartAriaLabel = 'Area chart comparing monthly income and expenses over the last six months'
+    // Static accessible description — grouped bar chart for discrete monthly totals.
+    const chartAriaLabel = 'Bar chart comparing monthly income and expenses over the last six months'
 
     return (
         <Card className="border border-border bg-card relative z-10">
@@ -253,20 +253,12 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                         role="img"
                         aria-label={chartAriaLabel}
                     >
-                        <AreaChart
+                        <BarChart
                             data={data}
-                            margin={{ top: 20, right: 12, left: 4, bottom: 16 }}
+                            margin={{ top: 16, right: 12, left: 4, bottom: 12 }}
+                            barGap={4}
+                            barCategoryGap="24%"
                         >
-                            <defs>
-                                <linearGradient id="fillIncomeStep" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="var(--color-income)" stopOpacity={0.25} />
-                                    <stop offset="95%" stopColor="var(--color-income)" stopOpacity={0.0} />
-                                </linearGradient>
-                                <linearGradient id="fillExpensesStep" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="var(--color-expenses)" stopOpacity={0.25} />
-                                    <stop offset="95%" stopColor="var(--color-expenses)" stopOpacity={0.0} />
-                                </linearGradient>
-                            </defs>
                             <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.15} />
                             <XAxis
                                 dataKey="month"
@@ -283,6 +275,7 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                                 tick={{ fill: 'var(--muted-foreground)', fontSize: 11, fontWeight: 500 }}
                             />
                             <ChartTooltip
+                                cursor={{ fill: 'var(--muted)', opacity: 0.25 }}
                                 content={
                                     <CustomTooltip
                                         formatCurrency={formatCurrency}
@@ -294,36 +287,22 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                             />
 
                             {visibleSeries.income && (
-                                <Area
+                                <Bar
                                     dataKey="income"
-                                    type="step"
-                                    fill="url(#fillIncomeStep)"
-                                    stroke="var(--color-income)"
-                                    strokeWidth={2}
-                                    activeDot={{
-                                        r: 5,
-                                        fill: "var(--color-income)",
-                                        stroke: "var(--background)",
-                                        strokeWidth: 2,
-                                    }}
+                                    fill="var(--color-income)"
+                                    radius={[4, 4, 0, 0]}
+                                    maxBarSize={32}
                                 />
                             )}
                             {visibleSeries.expenses && (
-                                <Area
+                                <Bar
                                     dataKey="expenses"
-                                    type="step"
-                                    fill="url(#fillExpensesStep)"
-                                    stroke="var(--color-expenses)"
-                                    strokeWidth={2}
-                                    activeDot={{
-                                        r: 5,
-                                        fill: "var(--color-expenses)",
-                                        stroke: "var(--background)",
-                                        strokeWidth: 2,
-                                    }}
+                                    fill="var(--color-expenses)"
+                                    radius={[4, 4, 0, 0]}
+                                    maxBarSize={32}
                                 />
                             )}
-                        </AreaChart>
+                        </BarChart>
                     </ChartContainer>
                 )}
             </CardContent>

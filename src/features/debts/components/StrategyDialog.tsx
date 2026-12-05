@@ -7,7 +7,7 @@ import {
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Area, AreaChart, XAxis, YAxis, CartesianGrid } from "recharts";
+import { Line, LineChart, XAxis, YAxis, CartesianGrid } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -306,66 +306,10 @@ export function StrategyDialog({
                 }}
                 className="h-full w-full"
               >
-                <AreaChart
+                <LineChart
                   data={simulations.mergedData}
-                  margin={{ left: -10, right: 10, top: 10, bottom: 0 }}
+                  margin={{ left: 4, right: 12, top: 10, bottom: 0 }}
                 >
-                  <defs>
-                    <linearGradient
-                      id="snowballGrad"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="5%"
-                        stopColor={SERIES_COLORS.snowball}
-                        stopOpacity={0.15}
-                      />
-                      <stop
-                        offset="95%"
-                        stopColor={SERIES_COLORS.snowball}
-                        stopOpacity={0.0}
-                      />
-                    </linearGradient>
-                    <linearGradient
-                      id="avalancheGrad"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="5%"
-                        stopColor={SERIES_COLORS.avalanche}
-                        stopOpacity={0.15}
-                      />
-                      <stop
-                        offset="95%"
-                        stopColor={SERIES_COLORS.avalanche}
-                        stopOpacity={0.0}
-                      />
-                    </linearGradient>
-                    <linearGradient
-                      id="minimumsGrad"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="5%"
-                        stopColor={SERIES_COLORS.minimums}
-                        stopOpacity={0.05}
-                      />
-                      <stop
-                        offset="95%"
-                        stopColor={SERIES_COLORS.minimums}
-                        stopOpacity={0.0}
-                      />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid
                     vertical={false}
                     strokeDasharray="3 3"
@@ -411,32 +355,35 @@ export function StrategyDialog({
                       />
                     }
                   />
-                  <Area
+                  <Line
                     name="minimums"
                     dataKey="minimums"
                     type="monotone"
                     stroke={SERIES_COLORS.minimums}
-                    strokeWidth={1.5}
-                    strokeDasharray="4 4"
-                    fill="url(#minimumsGrad)"
+                    strokeWidth={2}
+                    strokeDasharray="5 4"
+                    dot={false}
+                    activeDot={{ r: 4, fill: SERIES_COLORS.minimums }}
                   />
-                  <Area
+                  <Line
                     name="snowball"
                     dataKey="snowball"
                     type="monotone"
                     stroke={SERIES_COLORS.snowball}
-                    strokeWidth={2}
-                    fill="url(#snowballGrad)"
+                    strokeWidth={2.5}
+                    dot={false}
+                    activeDot={{ r: 5, fill: SERIES_COLORS.snowball }}
                   />
-                  <Area
+                  <Line
                     name="avalanche"
                     dataKey="avalanche"
                     type="monotone"
                     stroke={SERIES_COLORS.avalanche}
-                    strokeWidth={2}
-                    fill="url(#avalancheGrad)"
+                    strokeWidth={2.5}
+                    dot={false}
+                    activeDot={{ r: 5, fill: SERIES_COLORS.avalanche }}
                   />
-                </AreaChart>
+                </LineChart>
               </ChartContainer>
             </div>
             {/* Legend row — ui/chart exports no ChartLegend component */}

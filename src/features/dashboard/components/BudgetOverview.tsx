@@ -49,7 +49,10 @@ type ChartDatum = {
     amount: number
     percentage: number
     fill: string
+    isOther?: boolean
 }
+
+const MAX_DONUT_SLICES = 5
 
 // Fallback palette cycles the shared chart tokens instead of hardcoded hex.
 const FALLBACK_COLORS = [
@@ -192,20 +195,43 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
         }
     }
 
-    // Prepare chart data with colors
-    const chartData = spendingByCategory.map((cat, index) => ({
-        category: cat.category,
-        amount: cat.amount,
-        percentage: cat.percentage,
-        fill: cat.color || FALLBACK_COLORS[index % FALLBACK_COLORS.length],
-    }))
+    // Prepare chart data: keep Top 5 categories and collapse the tail into
+    // "Other" so the donut never degrades into unreadable slivers.
+    const topSlices: ChartDatum[] = spendingByCategory
+        .slice(0, MAX_DONUT_SLICES)
+        .map((cat, index) => ({
+            category: cat.category,
+            amount: cat.amount,
+            percentage: cat.percentage,
+            fill: cat.color || FALLBACK_COLORS[index % FALLBACK_COLORS.length],
+        }))
+
+    const tailCategories = spendingByCategory.slice(MAX_DONUT_SLICES)
+    const chartData: ChartDatum[] =
+        tailCategories.length > 1
+            ? [
+                  ...topSlices,
+                  {
+                      category: `Other (${tailCategories.length})`,
+                      amount: tailCategories.reduce((sum, c) => sum + c.amount, 0),
+                      percentage: tailCategories.reduce((sum, c) => sum + c.percentage, 0),
+                      fill: '#94a3b8',
+                      isOther: true,
+                  },
+              ]
+            : spendingByCategory.map((cat, index) => ({
+                  category: cat.category,
+                  amount: cat.amount,
+                  percentage: cat.percentage,
+                  fill: cat.color || FALLBACK_COLORS[index % FALLBACK_COLORS.length],
+              }))
 
     const chartConfig = {
         amount: { label: 'Amount' },
-        ...spendingByCategory.reduce((acc, cat, index) => {
+        ...chartData.reduce((acc, cat) => {
             acc[cat.category] = {
                 label: cat.category,
-                color: cat.color || FALLBACK_COLORS[index % FALLBACK_COLORS.length]
+                color: cat.fill,
             }
             return acc
         }, {} as ChartConfig)
@@ -373,7 +399,9 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                         </div>
                         <div className="space-y-1.5 max-h-[220px] overflow-y-auto custom-scrollbar pr-1">
                             {chartData.map((cat, index) => {
-                                const change = getSpendingChange(cat.category, cat.amount)
+                                const change = cat.isOther
+                                    ? { percent: 0, direction: 'same' as const }
+                                    : getSpendingChange(cat.category, cat.amount)
                                 const color = cat.fill
                                 const IconComponent = getCategoryIcon(cat.category)
 
