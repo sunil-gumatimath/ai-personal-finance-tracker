@@ -1,22 +1,21 @@
 ## Summary
 
-<!-- What changed and why? -->
+<!-- Describe what changed and why. -->
 
 ## Validation
 
-- [ ] `bun test`
+- [ ] `bun run lint`
 - [ ] `bun run typecheck`
 - [ ] `bun run typecheck:api`
-- [ ] `bun run lint`
+- [ ] `bun test --coverage`
 - [ ] `bun run build`
 
-## Database changes
+## Database & Docs
 
-- [ ] No database changes
-- [ ] Migration added and documented
+- [ ] No database changes, or migration added under `database/migrations/`
+- [ ] Documentation updated if behavior, routes, or env vars changed (`README.md`, `docs/API.md`, `docs/ARCHITECTURE.md`)
 
-## Checklist
+## Security & Hygiene
 
-- [ ] Secrets and local artifacts are not committed
-- [ ] User-facing behavior is documented when needed
-- [ ] Authorization boundaries were considered
+- [ ] No secrets, `.env`, or generated build/log artifacts committed
+- [ ] Tenant isolation (`user_id` scoping) and authorization boundaries verified
