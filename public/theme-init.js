@@ -15,6 +15,14 @@
     document.documentElement.classList.toggle("theme-cyan", accent === "cyan");
     document.documentElement.classList.toggle("theme-rose", accent === "rose");
     document.documentElement.classList.toggle("theme-amber", accent === "amber");
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (metas.length > 0 && (theme === "dark" || theme === "light")) {
+      metas[0].removeAttribute("media");
+      metas[0].setAttribute("content", dark ? "#09090b" : "#f6f8fa");
+      for (var i = 1; i < metas.length; i++) {
+        metas[i].remove();
+      }
+    }
   } catch (_error) {
     // localStorage may be unavailable; the stylesheet's light theme is the fallback.
   }

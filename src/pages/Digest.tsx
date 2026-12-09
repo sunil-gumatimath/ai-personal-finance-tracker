@@ -419,7 +419,7 @@ export function Digest() {
 									<Skeleton className="h-4 w-3/4" />
 								</div>
 							) : activeDigest ? (
-								<div className="prose prose-sm prose-neutral max-w-none text-foreground prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-a:text-primary prose-li:text-muted-foreground prose-p:my-2 prose-ul:my-2 prose-li:my-1 prose-strong:font-semibold prose-blockquote:my-2">
+								<div className="prose prose-sm prose-themed max-w-none prose-p:my-2 prose-ul:my-2 prose-li:my-1 prose-strong:font-semibold prose-blockquote:my-2">
 									<Markdown components={digestMarkdownComponents}>
 										{activeDigest.content}
 									</Markdown>

@@ -42,11 +42,27 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       const full_name = body.full_name
       const avatar_url = body.avatar_url
 
+      const VALID_CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'JPY'] as const
+const VALID_ACCENTS = new Set(['default', 'emerald', 'navy', 'violet', 'cyan', 'rose', 'amber'])
       // Validate currency if provided
       if (currency !== undefined) {
-        const validCurrencies = ['USD', 'EUR', 'GBP', 'INR', 'JPY']
-        if (!validCurrencies.includes(currency)) {
+        if (!VALID_CURRENCIES.includes(currency as (typeof VALID_CURRENCIES)[number])) {
           res.status(400).json({ error: 'Invalid currency code' })
+          return
+        }
+      }
+
+      if (preferences !== undefined) {
+        if (typeof preferences !== 'object' || preferences === null || Array.isArray(preferences)) {
+          res.status(400).json({ error: 'Preferences must be an object' })
+          return
+        }
+        if (
+          Object.hasOwn(preferences, 'accent') &&
+          preferences.accent !== undefined &&
+          (typeof preferences.accent !== 'string' || !VALID_ACCENTS.has(preferences.accent))
+        ) {
+          res.status(400).json({ error: 'Invalid accent preference' })
           return
         }
       }

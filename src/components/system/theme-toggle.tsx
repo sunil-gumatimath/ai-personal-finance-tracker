@@ -10,10 +10,8 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { toast } from "sonner";
 import { THEME_OPTIONS, ACCENT_OPTIONS } from "./themes";
-import { useAccent } from "./theme-provider";
-import { usePreferences } from "@/hooks/usePreferences";
+import { useAccentSelection } from "@/hooks/useAccentSelection";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,17 +26,7 @@ import { cn } from "@/lib/utils";
  */
 export function ThemeToggle({ className }: { className?: string }) {
 	const { theme, setTheme } = useTheme();
-	const { accent, setAccent } = useAccent();
-	const { savePreferences } = usePreferences();
-
-	const handleAccentSelect = (value: (typeof ACCENT_OPTIONS)[number]["value"]) => {
-		// Apply locally first (no flash), then sync so the choice follows the user
-		// across devices. A failed sync surfaces rather than being swallowed.
-		setAccent(value);
-		savePreferences({ accent: value }).catch(() => {
-			toast.error("Accent couldn't be synced to your account.");
-		});
-	};
+	const { accent, selectAccent } = useAccentSelection();
 
 	return (
 		<DropdownMenu>
@@ -59,7 +47,11 @@ export function ThemeToggle({ className }: { className?: string }) {
 						Theme
 					</DropdownMenuLabel>
 					{THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-						<DropdownMenuItem key={value} onClick={() => setTheme(value)}>
+						<DropdownMenuItem
+							key={value}
+							onClick={() => setTheme(value)}
+							className="cursor-pointer"
+						>
 							<Icon />
 							{label}
 							{theme === value && <Check className="ml-auto" />}
@@ -74,7 +66,7 @@ export function ThemeToggle({ className }: { className?: string }) {
 					{ACCENT_OPTIONS.map(({ value, label, icon: Icon }) => (
 						<DropdownMenuItem
 							key={value}
-							onClick={() => handleAccentSelect(value)}
+							onClick={() => selectAccent(value)}
 							className="cursor-pointer"
 						>
 							<Icon className="text-muted-foreground" />

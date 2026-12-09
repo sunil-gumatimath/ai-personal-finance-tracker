@@ -15,14 +15,14 @@ import { usePreferences } from "@/hooks/usePreferences";
  * server value equals what we already show so we never loop.
  */
 export function AccentSync() {
-	const { accent, setAccent } = useAccent();
+	const { setAccent } = useAccent();
 	const { preferences } = usePreferences();
 	const serverAccent = preferences.accent;
 
 	useEffect(() => {
-		if (!serverAccent || serverAccent === accent) return;
+		if (!serverAccent) return;
 		setAccent(serverAccent);
-	}, [serverAccent, accent, setAccent]);
+	}, [serverAccent, setAccent]);
 
 	return null;
 }

@@ -3,15 +3,13 @@ import {
 	isSupportedCurrency,
 	type Preferences,
 } from "@/types/preferences";
-import { ACCENT_OPTIONS, type AccentName } from "@/components/system/themes";
+import { isAccentName } from "@/components/system/themes";
 
 const STRING_FIELDS = ["dateFormat", "kilocodeModel"] as const;
 // `notifications` / `emailAlerts` / `budgetAlerts` were removed: nothing in the
 // app read them (no push service, no mail sender, no client call to
 // /api/notifications), so the Alerts tab only wrote unread booleans to the DB.
 const BOOLEAN_FIELDS = ["hideBalances", "kilocodeApiKeyConfigured"] as const;
-
-const ACCENT_VALUES = new Set<string>(ACCENT_OPTIONS.map(({ value }) => value));
 
 export function sanitizePreferences(value: unknown): Partial<Preferences> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -45,8 +43,8 @@ export function sanitizePreferences(value: unknown): Partial<Preferences> {
   }
 
   // Only accept known accent values; strip anything else (incl. tampered data).
-  if (typeof input.accent === "string" && ACCENT_VALUES.has(input.accent)) {
-    sanitized.accent = input.accent as AccentName;
+  if (isAccentName(input.accent)) {
+    sanitized.accent = input.accent;
   }
 
   return sanitized;

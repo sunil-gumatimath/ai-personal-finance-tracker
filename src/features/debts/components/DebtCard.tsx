@@ -453,7 +453,7 @@ export function DebtCard({
 
             {/* Interest projection */}
             {!isPaidOff && totalInterest > 0 && (
-              <div className="p-3 rounded-xl bg-[var(--warning)]/5 border border-amber-500/10">
+              <div className="p-3 rounded-xl bg-[var(--warning)]/5 border border-[var(--warning)]/20">
                 <p className="text-xs text-[var(--warning)]/90 leading-relaxed font-medium">
                   <strong>Interest Warning:</strong> At this minimum payment
                   rate, you'll pay approximately{" "}

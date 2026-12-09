@@ -3,7 +3,14 @@
 
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: Geist Mono, ui-monospace, monospace;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --tracking-normal: 0rem;
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -49,10 +56,6 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
 
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --font-serif: var(--font-serif);
-
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -69,7 +72,6 @@
 
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
   --tracking-tight: calc(var(--tracking-normal) - 0.025em);
-  --tracking-normal: var(--tracking-normal);
   --tracking-wide: calc(var(--tracking-normal) + 0.025em);
   --tracking-wider: calc(var(--tracking-normal) + 0.05em);
   --tracking-widest: calc(var(--tracking-normal) + 0.1em);
@@ -184,6 +186,30 @@
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
   }
+
+  /* Theme-aware prose variables for Markdown blocks (AI Chat & Digest) so
+     code, tables, quotes, rules, and markers adapt to both light/dark modes
+     and all 7 accent themes instead of falling back to prose-neutral defaults. */
+  .prose.prose-themed {
+    --tw-prose-body: var(--foreground);
+    --tw-prose-headings: var(--foreground);
+    --tw-prose-lead: var(--muted-foreground);
+    --tw-prose-links: var(--primary);
+    --tw-prose-bold: var(--foreground);
+    --tw-prose-counters: var(--muted-foreground);
+    --tw-prose-bullets: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+    --tw-prose-hr: var(--border);
+    --tw-prose-quotes: var(--foreground);
+    --tw-prose-quote-borders: color-mix(in srgb, var(--primary) 40%, transparent);
+    --tw-prose-captions: var(--muted-foreground);
+    --tw-prose-kbd: var(--foreground);
+    --tw-prose-kbd-shadows: color-mix(in srgb, var(--foreground) 12%, transparent);
+    --tw-prose-code: var(--foreground);
+    --tw-prose-pre-code: var(--foreground);
+    --tw-prose-pre-bg: var(--background);
+    --tw-prose-th-borders: var(--border);
+    --tw-prose-td-borders: color-mix(in srgb, var(--border) 60%, transparent);
+  }
 }
 
 [data-radix-popper-content-wrapper] {
@@ -195,16 +221,6 @@
    ============================================ */
 :root {
   --radius: 0.75rem;
-  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
-  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-mono: Geist Mono, ui-monospace, monospace;
-  --tracking-normal: 0rem;
-  --shadow-x: 0px;
-  --shadow-y: 1px;
-  --shadow-blur: 4px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 0.05;
-  --shadow-color: #000000;
   --shadow-2xs: 0px 1px 3px 0px hsl(220 20% 12% / 0.03);
   --shadow-xs: 0px 1px 3px 0px hsl(220 20% 12% / 0.04);
   --shadow-sm: 0px 1px 3px 0px hsl(220 20% 12% / 0.05), 0px 1px 2px -1px hsl(220 20% 12% / 0.05);
@@ -229,8 +245,8 @@
   --muted-foreground: hsl(220 10% 42%);
   --accent: hsl(220 14% 92.5%);
   --accent-foreground: hsl(224 25% 12%);
-  --destructive: hsl(0 75% 55%);
-  --destructive-foreground: hsl(0 0% 98%);
+  --destructive: hsl(0 74% 46%);
+  --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(220 13% 88.5%);
   --input: hsl(220 13% 88.5%);
   --ring: hsl(224 25% 12%);
@@ -248,10 +264,10 @@
   --sidebar-border: hsl(220 13% 88.5%);
   --sidebar-ring: hsl(224 25% 12%);
 
-  --income: oklch(0.58 0.16 155);
-  --expense: oklch(0.55 0.22 25);
-  --savings: oklch(0.52 0.18 245);
-  --investment: oklch(0.52 0.18 300);
+  --income: oklch(0.49 0.15 155);
+  --expense: oklch(0.53 0.22 25);
+  --savings: oklch(0.5 0.18 245);
+  --investment: oklch(0.5 0.18 300);
 
   /* Semantic status tokens. Deliberately NOT accent-scoped: "success" must
      never turn violet just because the user picked a violet accent, and these
@@ -275,9 +291,9 @@
 .dark {
   --background: hsl(240 10% 3.9%);
   --foreground: hsl(0 0% 98%);
-  --card: hsl(240 10% 3.9%);
+  --card: hsl(240 8% 6.8%);
   --card-foreground: hsl(0 0% 98%);
-  --popover: hsl(240 10% 3.9%);
+  --popover: hsl(240 8% 9%);
   --popover-foreground: hsl(0 0% 98%);
   --primary: hsl(0 0% 98%);
   --primary-foreground: hsl(240 5.9% 10%);
@@ -287,31 +303,25 @@
   --muted-foreground: hsl(240 5% 64.9%);
   --accent: hsl(240 3.7% 15.9%);
   --accent-foreground: hsl(0 0% 98%);
-  --destructive: hsl(0 75% 58%);
-  --destructive-foreground: hsl(0 0% 100%);
-  --border: hsl(240 3.7% 15.9%);
-  --input: hsl(240 3.7% 15.9%);
+  --destructive: hsl(0 84% 65%);
+  --destructive-foreground: hsl(0 40% 10%);
+  --border: hsl(240 5% 22%);
+  --input: hsl(240 5% 22%);
   --ring: hsl(240 4.9% 83.9%);
   --chart-1: hsl(220 70% 50%);
   --chart-2: hsl(160 60% 45%);
   --chart-3: hsl(30 80% 55%);
   --chart-4: hsl(280 65% 60%);
   --chart-5: hsl(340 75% 55%);
-  --sidebar: hsl(240 5.9% 10%);
+  --sidebar: hsl(240 7% 8.5%);
   --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-primary: hsl(217 90% 68%);
+  --sidebar-primary-foreground: hsl(222 45% 10%);
   --sidebar-accent: hsl(240 3.7% 15.9%);
   --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
+  --sidebar-border: hsl(240 5% 20%);
   --sidebar-ring: hsl(217.2 91.2% 59.8%);
   --radius: 0.75rem;
-  --shadow-x: 0px;
-  --shadow-y: 1px;
-  --shadow-blur: 4px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 0.2;
-  --shadow-color: #000000;
   --shadow-2xs: 0px 1px 4px 0px hsl(0 0% 0% / 0.12);
   --shadow-xs: 0px 1px 4px 0px hsl(0 0% 0% / 0.15);
   --shadow-sm: 0px 1px 4px 0px hsl(0 0% 0% / 0.2), 0px 1px 2px -1px hsl(0 0% 0% / 0.2);
@@ -321,10 +331,10 @@
   --shadow-xl: 0px 1px 4px 0px hsl(0 0% 0% / 0.25), 0px 8px 10px -1px hsl(0 0% 0% / 0.2);
   --shadow-2xl: 0px 1px 4px 0px hsl(0 0% 0% / 0.3);
 
-  --income: oklch(0.65 0.14 155);
-  --expense: oklch(0.6 0.22 25);
-  --savings: oklch(0.65 0.16 235);
-  --investment: oklch(0.6 0.18 300);
+  --income: oklch(0.68 0.14 155);
+  --expense: oklch(0.65 0.21 25);
+  --savings: oklch(0.67 0.16 235);
+  --investment: oklch(0.65 0.18 300);
 
   /* Dark counterparts: >= 4.5:1 on the near-black dark canvas. */
   --success: hsl(158 64% 62%);
@@ -350,7 +360,7 @@
   --card-foreground: hsl(158 35% 12%);
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(158 35% 12%);
-  --primary: hsl(160 84% 28%);
+  --primary: hsl(160 84% 24%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(152 22% 92.5%);
   --secondary-foreground: hsl(158 40% 16%);
@@ -358,11 +368,9 @@
   --muted-foreground: hsl(158 12% 38%);
   --accent: hsl(150 25% 91%);
   --accent-foreground: hsl(158 40% 16%);
-  --destructive: hsl(0 72% 51%);
-  --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(154 16% 87%);
   --input: hsl(154 16% 87%);
-  --ring: hsl(160 84% 28%);
+  --ring: hsl(160 84% 24%);
   --chart-1: hsl(160 70% 35%);
   --chart-2: hsl(205 75% 45%);
   --chart-3: hsl(38 92% 50%);
@@ -370,31 +378,27 @@
   --chart-5: hsl(345 75% 52%);
   --sidebar: hsl(152 20% 95.8%);
   --sidebar-foreground: hsl(158 30% 18%);
-  --sidebar-primary: hsl(160 84% 28%);
+  --sidebar-primary: hsl(160 84% 24%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(150 25% 91%);
   --sidebar-accent-foreground: hsl(158 40% 16%);
   --sidebar-border: hsl(154 16% 87%);
-  --sidebar-ring: hsl(160 84% 28%);
-  --income: oklch(0.52 0.15 155);
-  --expense: oklch(0.55 0.22 25);
-  --savings: oklch(0.52 0.18 245);
-  --investment: oklch(0.52 0.18 300);
+  --sidebar-ring: hsl(160 84% 24%);
   color-scheme: light;
 }
 
 /* ============================================
    EMERALD ACCENT (Dark mode)
-   Overrides only accent-bearing tokens so the
-   emerald accent stays legible on dark surfaces.
+   Vivid emerald paired with dark ink foreground so both
+   filled buttons and text-primary meet WCAG AA >= 4.5:1.
    ============================================ */
 .theme-emerald.dark {
-  --primary: hsl(160 74% 36%);
-  --primary-foreground: hsl(0 0% 100%);
-  --ring: hsl(160 74% 46%);
-  --sidebar-primary: hsl(160 74% 42%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-ring: hsl(160 74% 46%);
+  --primary: hsl(160 72% 50%);
+  --primary-foreground: hsl(160 50% 8%);
+  --ring: hsl(160 72% 58%);
+  --sidebar-primary: hsl(160 72% 50%);
+  --sidebar-primary-foreground: hsl(160 50% 8%);
+  --sidebar-ring: hsl(160 72% 58%);
   --chart-1: hsl(160 74% 44%);
   --chart-2: hsl(197 68% 56%);
   --chart-3: hsl(43 86% 60%);
@@ -421,8 +425,6 @@
   --muted-foreground: hsl(220 14% 42%);
   --accent: hsl(216 28% 91%);
   --accent-foreground: hsl(222 42% 16%);
-  --destructive: hsl(0 72% 51%);
-  --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(218 16% 87%);
   --input: hsl(218 16% 87%);
   --ring: hsl(222 72% 32%);
@@ -439,25 +441,21 @@
   --sidebar-accent-foreground: hsl(222 42% 16%);
   --sidebar-border: hsl(218 16% 87%);
   --sidebar-ring: hsl(222 72% 32%);
-  --income: oklch(0.52 0.15 155);
-  --expense: oklch(0.55 0.22 25);
-  --savings: oklch(0.52 0.18 245);
-  --investment: oklch(0.52 0.18 300);
   color-scheme: light;
 }
 
 /* ============================================
    ROYAL NAVY ACCENT (Dark mode)
-   Overrides only accent-bearing tokens so the
-   sapphire accent stays crisp on dark surfaces.
+   Bright sapphire with dark ink foreground for WCAG AA
+   on both filled buttons and text-primary.
    ============================================ */
 .theme-navy.dark {
-  --primary: hsl(217 80% 48%);
-  --primary-foreground: hsl(0 0% 100%);
-  --ring: hsl(217 80% 58%);
-  --sidebar-primary: hsl(217 80% 50%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-ring: hsl(217 80% 58%);
+  --primary: hsl(217 90% 68%);
+  --primary-foreground: hsl(222 45% 10%);
+  --ring: hsl(217 90% 74%);
+  --sidebar-primary: hsl(217 90% 68%);
+  --sidebar-primary-foreground: hsl(222 45% 10%);
+  --sidebar-ring: hsl(217 90% 74%);
   --chart-1: hsl(217 80% 56%);
   --chart-2: hsl(173 70% 48%);
   --chart-3: hsl(43 86% 60%);
@@ -484,8 +482,6 @@
   --muted-foreground: hsl(265 14% 42%);
   --accent: hsl(265 28% 91%);
   --accent-foreground: hsl(265 40% 16%);
-  --destructive: hsl(0 72% 51%);
-  --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(265 16% 87.5%);
   --input: hsl(265 16% 87.5%);
   --ring: hsl(262 76% 45%);
@@ -502,25 +498,21 @@
   --sidebar-accent-foreground: hsl(265 40% 16%);
   --sidebar-border: hsl(265 16% 87.5%);
   --sidebar-ring: hsl(262 76% 45%);
-  --income: oklch(0.52 0.15 155);
-  --expense: oklch(0.55 0.22 25);
-  --savings: oklch(0.52 0.18 245);
-  --investment: oklch(0.52 0.18 300);
   color-scheme: light;
 }
 
 /* ============================================
    ELECTRIC VIOLET ACCENT (Dark mode)
-   Overrides only accent-bearing tokens so the
-   amethyst violet accent stays crisp on dark surfaces.
+   Bright amethyst with dark ink foreground for WCAG AA
+   on both filled buttons and text-primary.
    ============================================ */
 .theme-violet.dark {
-  --primary: hsl(262 76% 54%);
-  --primary-foreground: hsl(0 0% 100%);
-  --ring: hsl(262 76% 64%);
-  --sidebar-primary: hsl(262 76% 56%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-ring: hsl(262 76% 64%);
+  --primary: hsl(262 88% 72%);
+  --primary-foreground: hsl(262 45% 10%);
+  --ring: hsl(262 88% 78%);
+  --sidebar-primary: hsl(262 88% 72%);
+  --sidebar-primary-foreground: hsl(262 45% 10%);
+  --sidebar-ring: hsl(262 88% 78%);
   --chart-1: hsl(262 76% 62%);
   --chart-2: hsl(197 75% 52%);
   --chart-3: hsl(340 75% 62%);
@@ -539,7 +531,7 @@
   --card-foreground: hsl(200 40% 12%);
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(200 40% 12%);
-  --primary: hsl(192 90% 30%);
+  --primary: hsl(192 90% 27%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(195 24% 92.5%);
   --secondary-foreground: hsl(200 40% 16%);
@@ -547,11 +539,9 @@
   --muted-foreground: hsl(200 15% 40%);
   --accent: hsl(195 28% 91%);
   --accent-foreground: hsl(200 40% 16%);
-  --destructive: hsl(0 72% 51%);
-  --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(195 16% 87%);
   --input: hsl(195 16% 87%);
-  --ring: hsl(192 90% 30%);
+  --ring: hsl(192 90% 27%);
   --chart-1: hsl(192 90% 34%);
   --chart-2: hsl(160 70% 38%);
   --chart-3: hsl(262 70% 50%);
@@ -559,31 +549,27 @@
   --chart-5: hsl(340 75% 50%);
   --sidebar: hsl(195 20% 95.5%);
   --sidebar-foreground: hsl(200 30% 20%);
-  --sidebar-primary: hsl(192 90% 30%);
+  --sidebar-primary: hsl(192 90% 27%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(195 28% 90.5%);
   --sidebar-accent-foreground: hsl(200 40% 16%);
   --sidebar-border: hsl(195 16% 87%);
-  --sidebar-ring: hsl(192 90% 30%);
-  --income: oklch(0.52 0.15 155);
-  --expense: oklch(0.55 0.22 25);
-  --savings: oklch(0.52 0.18 245);
-  --investment: oklch(0.52 0.18 300);
+  --sidebar-ring: hsl(192 90% 27%);
   color-scheme: light;
 }
 
 /* ============================================
    CYAN ACCENT (Dark mode)
-   Overrides only accent-bearing tokens so the
-   ocean teal accent stays crisp on dark surfaces.
+   Bright ocean teal with dark ink foreground for WCAG AA
+   on both filled buttons and text-primary.
    ============================================ */
 .theme-cyan.dark {
-  --primary: hsl(192 85% 38%);
-  --primary-foreground: hsl(0 0% 100%);
-  --ring: hsl(192 85% 48%);
-  --sidebar-primary: hsl(192 85% 42%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-ring: hsl(192 85% 48%);
+  --primary: hsl(192 85% 55%);
+  --primary-foreground: hsl(195 50% 8%);
+  --ring: hsl(192 85% 63%);
+  --sidebar-primary: hsl(192 85% 55%);
+  --sidebar-primary-foreground: hsl(195 50% 8%);
+  --sidebar-ring: hsl(192 85% 63%);
   --chart-1: hsl(192 85% 48%);
   --chart-2: hsl(160 70% 48%);
   --chart-3: hsl(265 75% 62%);
@@ -602,7 +588,7 @@
   --card-foreground: hsl(350 35% 12%);
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(350 35% 12%);
-  --primary: hsl(346 77% 44%);
+  --primary: hsl(346 77% 42%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(350 24% 92.5%);
   --secondary-foreground: hsl(350 40% 16%);
@@ -610,11 +596,9 @@
   --muted-foreground: hsl(350 14% 42%);
   --accent: hsl(350 28% 91%);
   --accent-foreground: hsl(350 40% 16%);
-  --destructive: hsl(0 72% 51%);
-  --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(350 16% 88%);
   --input: hsl(350 16% 88%);
-  --ring: hsl(346 77% 44%);
+  --ring: hsl(346 77% 42%);
   --chart-1: hsl(346 77% 46%);
   --chart-2: hsl(262 75% 55%);
   --chart-3: hsl(190 85% 45%);
@@ -622,31 +606,27 @@
   --chart-5: hsl(160 70% 40%);
   --sidebar: hsl(350 20% 96%);
   --sidebar-foreground: hsl(350 28% 20%);
-  --sidebar-primary: hsl(346 77% 44%);
+  --sidebar-primary: hsl(346 77% 42%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(350 28% 90.5%);
   --sidebar-accent-foreground: hsl(350 40% 16%);
   --sidebar-border: hsl(350 16% 88%);
-  --sidebar-ring: hsl(346 77% 44%);
-  --income: oklch(0.52 0.15 155);
-  --expense: oklch(0.55 0.22 25);
-  --savings: oklch(0.52 0.18 245);
-  --investment: oklch(0.52 0.18 300);
+  --sidebar-ring: hsl(346 77% 42%);
   color-scheme: light;
 }
 
 /* ============================================
    ROSE ACCENT (Dark mode)
-   Overrides only accent-bearing tokens so the
-   ruby rose accent stays crisp on dark surfaces.
+   Coral-rose with dark ink foreground for WCAG AA
+   on both filled buttons and text-primary.
    ============================================ */
 .theme-rose.dark {
-  --primary: hsl(346 76% 46%);
-  --primary-foreground: hsl(0 0% 100%);
-  --ring: hsl(346 76% 56%);
-  --sidebar-primary: hsl(346 76% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-ring: hsl(346 76% 56%);
+  --primary: hsl(346 86% 66%);
+  --primary-foreground: hsl(346 45% 10%);
+  --ring: hsl(346 86% 74%);
+  --sidebar-primary: hsl(346 86% 66%);
+  --sidebar-primary-foreground: hsl(346 45% 10%);
+  --sidebar-ring: hsl(346 86% 74%);
   --chart-1: hsl(346 76% 58%);
   --chart-2: hsl(265 75% 62%);
   --chart-3: hsl(197 75% 52%);
@@ -665,7 +645,7 @@
   --card-foreground: hsl(24 40% 12%);
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(24 40% 12%);
-  --primary: hsl(24 92% 40%);
+  --primary: hsl(24 92% 34%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(36 26% 92.5%);
   --secondary-foreground: hsl(24 40% 16%);
@@ -673,11 +653,9 @@
   --muted-foreground: hsl(24 15% 40%);
   --accent: hsl(36 30% 91%);
   --accent-foreground: hsl(24 40% 16%);
-  --destructive: hsl(0 72% 51%);
-  --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(32 18% 87%);
   --input: hsl(32 18% 87%);
-  --ring: hsl(24 92% 40%);
+  --ring: hsl(24 92% 34%);
   --chart-1: hsl(24 92% 42%);
   --chart-2: hsl(42 90% 48%);
   --chart-3: hsl(160 70% 38%);
@@ -685,31 +663,27 @@
   --chart-5: hsl(340 75% 50%);
   --sidebar: hsl(36 22% 95.6%);
   --sidebar-foreground: hsl(24 30% 20%);
-  --sidebar-primary: hsl(24 92% 40%);
+  --sidebar-primary: hsl(24 92% 34%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(36 30% 90.5%);
   --sidebar-accent-foreground: hsl(24 40% 16%);
   --sidebar-border: hsl(32 18% 87%);
-  --sidebar-ring: hsl(24 92% 40%);
-  --income: oklch(0.52 0.15 155);
-  --expense: oklch(0.55 0.22 25);
-  --savings: oklch(0.52 0.18 245);
-  --investment: oklch(0.52 0.18 300);
+  --sidebar-ring: hsl(24 92% 34%);
   color-scheme: light;
 }
 
 /* ============================================
    SUNSET AMBER ACCENT (Dark mode)
-   Overrides only accent-bearing tokens so the
-   topaz amber accent stays crisp on dark surfaces.
+   Warm topaz with dark ink foreground for WCAG AA
+   on both filled buttons and text-primary.
    ============================================ */
 .theme-amber.dark {
-  --primary: hsl(28 88% 46%);
-  --primary-foreground: hsl(0 0% 100%);
-  --ring: hsl(28 88% 54%);
-  --sidebar-primary: hsl(28 88% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-ring: hsl(28 88% 54%);
+  --primary: hsl(32 92% 58%);
+  --primary-foreground: hsl(24 50% 8%);
+  --ring: hsl(32 92% 66%);
+  --sidebar-primary: hsl(32 92% 58%);
+  --sidebar-primary-foreground: hsl(24 50% 8%);
+  --sidebar-ring: hsl(32 92% 66%);
   --chart-1: hsl(28 88% 56%);
   --chart-2: hsl(43 86% 60%);
   --chart-3: hsl(160 70% 48%);
@@ -732,6 +706,7 @@
   }
 
   html {
+    @apply bg-background;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
@@ -763,6 +738,13 @@
     padding-right: env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
   }
+}
+
+/* Suppress transition lag during programmatic accent changes */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
 /* ============================================

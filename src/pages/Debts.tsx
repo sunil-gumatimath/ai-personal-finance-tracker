@@ -27,6 +27,9 @@ import type { DebtPayment } from "@/types";
 
 const NO_PAYMENTS: DebtPayment[] = [];
 
+const DEBT_TAB_TRIGGER_CLASS =
+  "border-0 border-b-2 border-transparent bg-transparent text-muted-foreground rounded-none px-1 py-2 font-semibold text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-foreground";
+
 export function Debts() {
   const { preferences } = usePreferences();
   const locale = currencyLocales[preferences.currency] || "en-US";
@@ -237,13 +240,13 @@ export function Debts() {
               <TabsList className="bg-transparent h-auto p-0 gap-4">
                 <TabsTrigger
                   value="active"
-                  className="bg-transparent border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-1 py-2 font-semibold text-sm"
+                  className={DEBT_TAB_TRIGGER_CLASS}
                 >
                   Active ({activeDebts.length})
                 </TabsTrigger>
                 <TabsTrigger
                   value="paid"
-                  className="bg-transparent border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent rounded-none px-1 py-2 font-semibold text-sm"
+                  className={DEBT_TAB_TRIGGER_CLASS}
                 >
                   Paid Off ({paidOffDebts.length})
                 </TabsTrigger>

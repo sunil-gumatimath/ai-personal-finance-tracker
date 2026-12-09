@@ -54,7 +54,7 @@ export function getActionColor(action: string): ActionColor {
 	if (DESTRUCTIVE_ACTIONS.has(action)) {
 		return {
 			bg: "bg-destructive/10",
-			border: "border-rose-500/20",
+			border: "border-destructive/20",
 			text: "text-destructive",
 			glow: "group-hover:shadow-rose-500/10",
 		};

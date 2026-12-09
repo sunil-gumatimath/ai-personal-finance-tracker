@@ -35,3 +35,9 @@ export const ACCENT_OPTIONS: readonly AccentOption[] = [
     { value: "rose", label: "Rose", icon: Heart },
     { value: "amber", label: "Sunset", icon: Flame },
 ]
+
+export const ACCENT_VALUES = new Set<string>(ACCENT_OPTIONS.map(({ value }) => value))
+
+export function isAccentName(value: unknown): value is AccentName {
+    return typeof value === "string" && ACCENT_VALUES.has(value)
+}

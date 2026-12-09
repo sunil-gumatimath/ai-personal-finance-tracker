@@ -42,6 +42,12 @@ const API_COOLDOWN_MS = 2000;
 // Max height of the auto-growing input before it scrolls internally.
 const INPUT_MAX_HEIGHT_PX = 96;
 
+// Fixed-to-viewport right offset that compensates for react-remove-scroll-bar's
+// --removed-body-scroll-bar-size when a modal (Dialog/Sheet/Select) hides the
+// document scrollbar so the widget stays anchored instead of jumping right.
+const FIXED_BOTTOM_RIGHT_CLASS =
+	"fixed right-[calc(max(1.25rem,env(safe-area-inset-right))_+_var(--removed-body-scroll-bar-size,0px))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50";
+
 export function AIAgentChat() {
 	const { user } = useAuth();
 	const { preferences } = usePreferences();
@@ -391,9 +397,7 @@ export function AIAgentChat() {
 
 	if (!isOpen) {
 		return (
-			<div
-				className="fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50"
-			>
+			<div className={FIXED_BOTTOM_RIGHT_CLASS}>
 				<Button
 					onClick={() => setIsOpen(true)}
 					size="icon"
@@ -412,7 +416,10 @@ export function AIAgentChat() {
 			// Safe-area insets: the FAB/panel is fixed-positioned, so without these
 			// it sat under the iOS home indicator while the rest of the app
 			// (header, main layout) already accounted for them.
-			className="fixed left-4 right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 sm:left-auto sm:w-full sm:max-w-[380px]"
+			className={cn(
+				FIXED_BOTTOM_RIGHT_CLASS,
+				"left-4 sm:left-auto sm:w-full sm:max-w-[380px]",
+			)}
 			role="dialog"
 			aria-label="AI financial assistant"
 		>
@@ -527,11 +534,10 @@ export function AIAgentChat() {
 											? "bg-primary text-primary-foreground"
 											: m.isError
 												? "bg-destructive/10 text-destructive"
-												// Tailwind Typography hardcodes its own --tw-prose-* palette, so
-												// `prose`/`dark:prose-invert` made AI replies ignore both the
-												// light/dark theme and all 7 accents. `prose-neutral` +
-												// explicit token colours keeps them on-theme.
-												: "bg-muted prose prose-sm prose-neutral max-w-none text-foreground prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-a:text-primary prose-li:text-muted-foreground prose-th:text-foreground prose-td:text-muted-foreground prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-strong:font-semibold prose-table:block prose-table:overflow-x-auto prose-table:text-xs prose-th:px-2 prose-th:py-0.5 prose-td:px-2 prose-td:py-0.5 prose-table:border-collapse break-words",
+												// Use `.prose-themed` custom properties instead of `prose-neutral`
+												// so light/dark modes and all 7 accent themes control code,
+												// tables, quotes, rules, and links consistently.
+												: "bg-muted prose prose-sm prose-themed max-w-none prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-strong:font-semibold prose-table:block prose-table:overflow-x-auto prose-table:text-xs prose-th:px-2 prose-th:py-0.5 prose-td:px-2 prose-td:py-0.5 prose-table:border-collapse break-words",
 									)}
 								>
 									{m.role === "assistant" && !m.isError ? (

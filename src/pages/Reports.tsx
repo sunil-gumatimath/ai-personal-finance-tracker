@@ -76,14 +76,11 @@ const MONTH_LABELS = Array.from({ length: 12 }, (_, i) =>
 );
 
 const CATEGORY_COLORS = [
-	"var(--expense)",
-	"#f59e0b",
-	"#8b5cf6",
-	"#06b6d4",
-	"#ec4899",
-	"#84cc16",
-	"#f97316",
-	"#6366f1",
+	"var(--chart-1)",
+	"var(--chart-2)",
+	"var(--chart-3)",
+	"var(--chart-4)",
+	"var(--chart-5)",
 ];
 
 /** Max transactions fetched for reports — beyond this, results are capped server-side. */
@@ -243,20 +240,20 @@ export function Reports() {
 			const name = t.category?.name || "Uncategorized";
 			const existing = byCategory.get(name) || {
 				amount: 0,
-				color: t.category?.color || "#94a3b8",
+				color: t.category?.color || "",
 			};
 			existing.amount += toNumber(t.amount);
 			byCategory.set(name, existing);
 		}
 		const total = [...byCategory.values()].reduce((s, c) => s + c.amount, 0);
 		return [...byCategory.entries()]
-			.map(([category, { amount, color }]) => ({
+			.sort((a, b) => b[1].amount - a[1].amount)
+			.map(([category, { amount, color }], index) => ({
 				category,
 				amount,
-				color,
+				color: color || CATEGORY_COLORS[index % CATEGORY_COLORS.length],
 				percentage: total > 0 ? (amount / total) * 100 : 0,
-			}))
-			.sort((a, b) => b.amount - a.amount);
+			}));
 	}, [periodTransactions]);
 
 	const monthlyTrend = useMemo<MonthlyPoint[]>(() => {

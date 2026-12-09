@@ -42,9 +42,9 @@ interface StrategyDialogProps {
 }
 
 const SERIES_COLORS = {
-  minimums: "#64748b",
-  snowball: "#3b82f6",
-  avalanche: "#a855f7",
+  minimums: "var(--muted-foreground)",
+  snowball: "var(--info)",
+  avalanche: "var(--investment)",
 } as const;
 
 export function StrategyDialog({
@@ -240,13 +240,13 @@ export function StrategyDialog({
             </div>
 
             {/* Avalanche Card */}
-            <div className="relative overflow-hidden rounded-xl border border-purple-500/20 bg-purple-500/5 p-4">
-              <div className="absolute top-0 right-0 bg-purple-500/10 text-purple-600 dark:text-purple-400 px-2 py-0.5 rounded-bl-lg text-xs font-semibold uppercase tracking-wider">
+            <div className="relative overflow-hidden rounded-xl border border-[var(--investment)]/20 bg-[var(--investment)]/5 p-4">
+              <div className="absolute top-0 right-0 bg-[var(--investment)]/10 text-[var(--investment)] px-2 py-0.5 rounded-bl-lg text-xs font-semibold uppercase tracking-wider">
                 Max Savings
               </div>
               <div className="flex items-center gap-2 mb-2">
-                <Zap className="h-4 w-4 text-purple-600 dark:text-purple-400" aria-hidden="true" />
-                <span className="text-sm font-semibold text-purple-600 dark:text-purple-400">
+                <Zap className="h-4 w-4 text-[var(--investment)]" aria-hidden="true" />
+                <span className="text-sm font-semibold text-[var(--investment)]">
                   Avalanche Strategy
                 </span>
               </div>

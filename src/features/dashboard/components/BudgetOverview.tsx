@@ -215,7 +215,7 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
                       category: `Other (${tailCategories.length})`,
                       amount: tailCategories.reduce((sum, c) => sum + c.amount, 0),
                       percentage: tailCategories.reduce((sum, c) => sum + c.percentage, 0),
-                      fill: '#94a3b8',
+                      fill: 'var(--muted-foreground)',
                       isOther: true,
                   },
               ]

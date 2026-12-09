@@ -50,7 +50,7 @@ import {
 	THEME_OPTIONS,
 	type AccentName,
 } from "@/components/system/themes";
-import { useAccent } from "@/components/system/theme-provider";
+import { useAccentSelection } from "@/hooks/useAccentSelection";
 import type { Preferences } from "@/types/preferences";
 import {
 	AlertDialog,
@@ -134,27 +134,16 @@ function ThemeTile({
 const ACCENT_SWATCHES: Record<AccentName, string | undefined> = {
 	default: undefined,
 	emerald: "#10b981",
-	navy: "#1e3a8a",
-	violet: "#8b5cf6",
-	cyan: "#06b6d4",
-	rose: "#f43f5e",
-	amber: "#f59e0b",
+	navy: "#1e40af",
+	violet: "#7c3aed",
+	cyan: "#0891b2",
+	rose: "#e11d48",
+	amber: "#d95f0e",
 };
 
 function ThemeSelector() {
 	const { theme, setTheme } = useTheme();
-	const { accent, setAccent } = useAccent();
-	const { savePreferences } = usePreferences();
-
-	const handleAccentSelect = (value: AccentName) => {
-		// Apply instantly (local), then sync to the DB so the choice follows
-		// the user across devices. A failed save rolls back state per the
-		// PreferencesContext contract; surface it instead of swallowing.
-		setAccent(value);
-		savePreferences({ accent: value }).catch(() => {
-			toast.error("Accent couldn't be synced to your account.");
-		});
-	};
+	const { accent, selectAccent } = useAccentSelection();
 
 	return (
 		<div className="space-y-3">
@@ -174,7 +163,7 @@ function ThemeSelector() {
 					<ThemeTile
 						key={value}
 						selected={accent === value}
-						onClick={() => handleAccentSelect(value)}
+						onClick={() => selectAccent(value)}
 						icon={icon}
 						label={label}
 						swatch={ACCENT_SWATCHES[value]}
@@ -761,7 +750,7 @@ export function Settings() {
 									variant="outline"
 									size="sm"
 									onClick={signOut}
-									className="h-8 w-fit border-destructive/30 text-destructive hover:bg-destructive hover:text-white cursor-pointer"
+									className="h-8 w-fit border-destructive/30 dark:border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground dark:hover:bg-destructive dark:hover:text-destructive-foreground cursor-pointer"
 								>
 									<LogOut className="mr-1.5 h-3.5 w-3.5" /> Sign Out
 								</Button>
@@ -785,7 +774,7 @@ export function Settings() {
 										<Button
 											variant="destructive"
 											size="sm"
-											className="h-8 w-fit bg-destructive hover:bg-destructive/90 cursor-pointer"
+											className="h-8 w-fit cursor-pointer"
 											disabled={isDeletingAccount}
 										>
 											{isDeletingAccount ? (

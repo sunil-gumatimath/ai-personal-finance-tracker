@@ -28,6 +28,8 @@ describe("preferences storage sanitization", () => {
   });
 
   test("keeps a valid accent and drops an invalid one", () => {
+    expect(sanitizePreferences({ accent: "default" })).toEqual({ accent: "default" });
+    expect(sanitizePreferences({ accent: "emerald" })).toEqual({ accent: "emerald" });
     expect(sanitizePreferences({ accent: "navy" })).toEqual({ accent: "navy" });
     expect(sanitizePreferences({ accent: "violet" })).toEqual({ accent: "violet" });
     expect(sanitizePreferences({ accent: "cyan" })).toEqual({ accent: "cyan" });

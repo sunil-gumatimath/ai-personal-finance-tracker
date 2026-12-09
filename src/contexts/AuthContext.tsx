@@ -139,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
             // Storage unavailable.
         }
+        window.dispatchEvent(new Event('app:signed-out'))
         await api.auth.logout().catch(() => undefined)
         await authClient.signOut().catch(() => undefined)
     }, [])
@@ -165,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             } catch {
                 // Storage unavailable.
             }
+            window.dispatchEvent(new Event('app:signed-out'))
             await authClient.signOut().catch(() => undefined)
         } catch (err) {
             console.error('Delete account error:', err)

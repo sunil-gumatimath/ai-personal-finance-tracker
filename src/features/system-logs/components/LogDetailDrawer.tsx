@@ -308,7 +308,7 @@ export function LogDetailDrawer({
 																	formatOptions,
 																)}
 															</div>
-															<div className="px-3 py-2 rounded-lg bg-[var(--success)]/10 border border-emerald-500/15 font-mono text-[var(--success)] break-words">
+															<div className="px-3 py-2 rounded-lg bg-[var(--success)]/10 border border-[var(--success)]/20 font-mono text-[var(--success)] break-words">
 																<span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--success)]/70 block mb-1">
 																	After
 																</span>
