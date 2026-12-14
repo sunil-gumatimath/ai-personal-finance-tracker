@@ -46,7 +46,7 @@ const INPUT_MAX_HEIGHT_PX = 96;
 // --removed-body-scroll-bar-size when a modal (Dialog/Sheet/Select) hides the
 // document scrollbar so the widget stays anchored instead of jumping right.
 const FIXED_BOTTOM_RIGHT_CLASS =
-	"fixed right-[calc(max(1.25rem,env(safe-area-inset-right))_+_var(--removed-body-scroll-bar-size,0px))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50";
+	"fixed right-[calc(max(1.25rem,env(safe-area-inset-right))_+_var(--removed-body-scroll-bar-size,0px))] bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50";
 
 export function AIAgentChat() {
 	const { user } = useAuth();

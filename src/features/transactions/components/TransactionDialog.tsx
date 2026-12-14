@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { Loader2, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -171,7 +170,7 @@ export function TransactionDialog({
 
 	return (
 		<>
-			<Dialog
+			<Sheet
 				open={open}
 				onOpenChange={(next) => {
 					// Escape / backdrop / the X button all funnel through here so a
@@ -180,18 +179,22 @@ export function TransactionDialog({
 					requestClose();
 				}}
 			>
-				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[425px]">
-					<DialogHeader>
-						<DialogTitle>
-							{editingTransaction ? "Edit Transaction" : "Add Transaction"}
-						</DialogTitle>
-						<DialogDescription>
+				<SheetContent
+					side="right"
+					className="w-full sm:max-w-[500px] p-0 gap-0 flex flex-col"
+				>
+					<SheetHeader className="h-[46px] shrink-0 flex-row items-center justify-between border-b border-border px-5 py-0 pr-12">
+						<SheetTitle className="text-[14.5px] font-semibold leading-none">
+							{editingTransaction ? "Edit Transaction" : "New Transaction"}
+						</SheetTitle>
+						<SheetDescription className="sr-only">
 							{editingTransaction
 								? "Update the transaction details below."
 								: "Enter the details for your new transaction."}
-						</DialogDescription>
-					</DialogHeader>
-					<form onSubmit={handleFormSubmit} className="space-y-4">
+						</SheetDescription>
+					</SheetHeader>
+					<form onSubmit={handleFormSubmit} className="flex flex-1 min-h-0 flex-col">
+						<div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
 						{error && (
 							<p
 								role="alert"
@@ -489,7 +492,9 @@ export function TransactionDialog({
 							)}
 						</div>
 
-						<DialogFooter>
+						</div>
+
+						<div className="shrink-0 flex items-center justify-end gap-2 border-t border-border px-5 py-3 bg-card">
 							<Button
 								type="button"
 								variant="outline"
@@ -501,16 +506,16 @@ export function TransactionDialog({
 							<Button type="submit" disabled={isSaving}>
 								{isSaving && (
 									<Loader2
-										className="mr-2 h-4 w-4 motion-safe:animate-spin"
+										className="mr-1.5 h-3.5 w-3.5 motion-safe:animate-spin"
 										aria-hidden="true"
 									/>
 								)}
 								{editingTransaction ? "Update" : "Add"} Transaction
 							</Button>
-						</DialogFooter>
+						</div>
 					</form>
-				</DialogContent>
-			</Dialog>
+				</SheetContent>
+			</Sheet>
 
 			{/* Discard confirmation for a dirty form */}
 			<AlertDialog

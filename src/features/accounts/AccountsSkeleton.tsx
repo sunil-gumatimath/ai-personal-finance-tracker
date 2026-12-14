@@ -18,10 +18,10 @@ export function AccountsSkeleton() {
 				</div>
 			</div>
 
-			<div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-				<Skeleton className="h-48 rounded-xl sm:col-span-2" />
-				<Skeleton className="h-48 rounded-xl" />
-				<Skeleton className="h-48 rounded-xl" />
+			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-[10px] border border-border bg-card overflow-hidden">
+				<Skeleton className="h-24 sm:col-span-2 rounded-none" />
+				<Skeleton className="h-24 rounded-none border-l border-border" />
+				<Skeleton className="h-24 rounded-none border-l border-border" />
 			</div>
 
 			<div className="space-y-6">

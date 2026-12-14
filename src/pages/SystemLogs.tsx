@@ -312,12 +312,9 @@ export function SystemLogs() {
 					: STAT_CARDS.map((stat) => (
 					<Card
 						key={stat.key}
-						className="group relative overflow-hidden py-0 gap-0 transition-[box-shadow,translate] duration-300 ease-out hover:shadow-md hover:-translate-y-0.5"
+						className="py-0 gap-0 transition-colors hover:bg-muted/35"
 					>
-						<div
-							className={`absolute inset-0 bg-gradient-to-br ${stat.accent} opacity-0 group-hover:opacity-100 transition-opacity duration-300`}
-						/>
-						<CardContent className="p-4 relative">
+						<CardContent className="p-3.5 relative">
 							<div className="flex items-center justify-between">
 								<div>
 									<p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">

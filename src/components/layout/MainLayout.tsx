@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { Header } from "./Header";
+import { MobileBottomNav } from "./MobileBottomNav";
 import { AIAgentChat } from "@/features/dashboard";
 
 export function MainLayout() {
@@ -39,11 +40,12 @@ export function MainLayout() {
 					<Header />
 					<div
 						key={location.pathname}
-						className="w-full min-w-0 px-4 py-4 md:px-6 md:py-6 motion-safe:animate-fade-in-up"
+						className="mx-auto w-full max-w-[1160px] min-w-0 px-4 py-5 pb-20 md:px-6 md:py-7 md:pb-7"
 					>
 						<Outlet />
 					</div>
 				</SidebarInset>
+				<MobileBottomNav />
 				<AIAgentChat />
 			</div>
 		</SidebarProvider>

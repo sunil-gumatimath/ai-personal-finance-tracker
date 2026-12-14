@@ -264,7 +264,7 @@ export function Digest() {
 			)}
 
 			{/* Timeframe Scope Selector */}
-			<Card className="border-border/50 bg-card/40 backdrop-blur-sm p-4">
+			<Card className="p-3.5 py-3.5">
 				<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 					<div className="flex flex-wrap items-center gap-2">
 						<span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">

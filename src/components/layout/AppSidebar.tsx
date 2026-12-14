@@ -62,11 +62,9 @@ export function AppSidebar() {
 	const location = useLocation();
 
 	return (
-		<Sidebar className="border-r border-border/50">
-			<SidebarHeader className="border-b border-border/50">
-				<div className="px-2 py-1">
-					<Logo size="md" showText={true} />
-				</div>
+		<Sidebar className="border-r border-sidebar-border">
+			<SidebarHeader className="h-[46px] justify-center border-b border-sidebar-border px-3 py-0">
+				<Logo size="sm" showText={true} />
 			</SidebarHeader>
 
 			<SidebarContent>

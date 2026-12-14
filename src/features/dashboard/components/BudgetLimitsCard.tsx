@@ -3,7 +3,6 @@ import { ArrowRight, PiggyBank, Plus } from "lucide-react";
 import {
 	Card,
 	CardContent,
-	CardDescription,
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
@@ -53,26 +52,23 @@ export function BudgetLimitsCard({
 	if (isLoading) {
 		return (
 			<Card
-				className="h-full flex flex-col overflow-hidden border border-border bg-card"
+				className="h-full flex flex-col gap-0 py-0 overflow-hidden"
 				aria-busy="true"
 			>
-				<CardHeader className="pb-3 border-b border-border/10 bg-muted/5">
-					<div className="flex items-center gap-2.5">
-						<Skeleton className="h-9 w-9 rounded-xl" />
-						<div className="space-y-1.5">
-							<Skeleton className="h-3.5 w-28" />
-							<Skeleton className="h-2.5 w-40" />
-						</div>
+				<CardHeader className="px-4 py-3 border-b border-border/70">
+					<div className="flex items-center justify-between">
+						<Skeleton className="h-4 w-28" />
+						<Skeleton className="h-3.5 w-20" />
 					</div>
 				</CardHeader>
-				<CardContent className="flex-1 space-y-4 pt-4 pb-4">
+				<CardContent className="flex-1 space-y-3.5 p-4">
 					{[0, 1, 2, 3].map((i) => (
 						<div key={i} className="space-y-2">
 							<div className="flex justify-between">
 								<Skeleton className="h-3.5 w-28" />
 								<Skeleton className="h-3.5 w-20" />
 							</div>
-							<Skeleton className="h-2 w-full rounded-full" />
+							<Skeleton className="h-1.5 w-full rounded-full" />
 						</div>
 					))}
 				</CardContent>
@@ -82,41 +78,23 @@ export function BudgetLimitsCard({
 
 	if (budgets.length === 0) {
 		return (
-			<Card className="h-full flex flex-col overflow-hidden border border-border bg-card">
-				<CardHeader className="pb-3 border-b border-border/10 bg-muted/5">
-					<div className="flex items-center gap-2.5">
-						<div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">
-							<PiggyBank className="h-4.5 w-4.5" />
-						</div>
-						<div>
-							<CardTitle className="text-sm font-bold tracking-tight">
-								Budget Limits
-							</CardTitle>
-							<CardDescription className="text-xs">
-								Category limits &amp; pacing
-							</CardDescription>
-						</div>
-					</div>
+			<Card className="h-full flex flex-col gap-0 py-0 overflow-hidden">
+				<CardHeader className="px-4 py-3 border-b border-border/70">
+					<CardTitle className="text-[13.5px] font-semibold">
+						Budget Limits
+					</CardTitle>
 				</CardHeader>
-				<CardContent className="flex-1 flex flex-col items-center justify-center py-12 text-center">
-					<div className="relative mb-6">
-						<div className="absolute inset-0 bg-primary/10 rounded-full blur-xl" />
-						<div className="relative bg-muted/50 rounded-full p-6">
-							<PiggyBank className="h-12 w-12 text-muted-foreground/60" />
-						</div>
+				<CardContent className="flex-1 flex flex-col items-center justify-center py-10 px-4 text-center">
+					<div className="p-3 rounded-lg bg-muted mb-3">
+						<PiggyBank className="h-5 w-5 text-muted-foreground" />
 					</div>
-					<p className="text-sm font-medium mb-1">No budgets set yet</p>
+					<p className="text-sm font-semibold mb-1">No budgets set yet</p>
 					<p className="text-xs text-muted-foreground mb-4 max-w-[220px]">
 						Set monthly or weekly limits to track your spending discipline here.
 					</p>
-					<Button
-						asChild
-						size="sm"
-						variant="outline"
-						className="gap-2 active:scale-[0.98]"
-					>
+					<Button asChild size="sm" variant="outline">
 						<Link to="/budgets">
-							<Plus className="h-4 w-4" />
+							<Plus className="h-3.5 w-3.5" />
 							Create Budget
 						</Link>
 					</Button>
@@ -147,30 +125,19 @@ export function BudgetLimitsCard({
 	);
 
 	return (
-		<Card className="h-full flex flex-col overflow-hidden border border-border bg-card shadow-sm">
-			<CardHeader className="pb-3 border-b border-border/10 bg-muted/5">
+		<Card className="h-full flex flex-col gap-0 py-0 overflow-hidden">
+			<CardHeader className="px-4 py-3 border-b border-border/70">
 				<div className="flex items-center justify-between gap-2">
-					<div className="flex items-center gap-2.5 min-w-0">
-						<div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary shrink-0">
-							<PiggyBank className="h-4.5 w-4.5" />
-						</div>
-						<div className="min-w-0">
-							<CardTitle className="text-sm font-bold tracking-tight truncate">
-								Budget Limits
-							</CardTitle>
-							<CardDescription className="text-[11px] text-muted-foreground truncate">
-								{onTrackCount} of {budgets.length}{" "}
-								{budgets.length === 1 ? "budget" : "budgets"} on track
-							</CardDescription>
-						</div>
-					</div>
-					<div className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-muted border border-border/40 text-muted-foreground uppercase tracking-wider shrink-0">
-						{budgets.length} {budgets.length === 1 ? "Budget" : "Budgets"}
-					</div>
+					<CardTitle className="text-[13.5px] font-semibold truncate">
+						Budget Limits
+					</CardTitle>
+					<span className="text-xs text-muted-foreground tabular-nums shrink-0">
+						{onTrackCount}/{budgets.length} on track
+					</span>
 				</div>
 			</CardHeader>
 
-			<CardContent className="flex-1 pt-4 pb-4 space-y-3.5">
+			<CardContent className="flex-1 p-4 space-y-3.5">
 				{visible.map(({ budget, spent, limit, pct, status }) => {
 					const barPct = Math.min(Math.max(pct, 0), 100);
 					const barColor = getBarColor(status);
@@ -245,28 +212,21 @@ export function BudgetLimitsCard({
 				)}
 			</CardContent>
 
-			<div className="border-t border-border/10 px-5 py-3 bg-muted/5">
+			<div className="border-t border-border/70 px-4 py-2.5">
 				<div className="flex items-center justify-between gap-2">
-					<div className="min-w-0">
-						<p className="text-xs font-bold text-foreground tabular-nums truncate">
-							{formatCurrency(totalMonthlySpent)} /{" "}
-							{formatCurrency(totalMonthlyBudget)}
-						</p>
-						<p className="text-[9px] text-muted-foreground uppercase font-extrabold tracking-wider">
-							Monthly Normalized Total
-						</p>
-					</div>
-					<Button
-						asChild
-						variant="ghost"
-						size="sm"
-						className="group gap-1 text-xs hover:text-primary font-semibold rounded-lg transition-colors duration-150 active:scale-[0.98] shrink-0"
+					<p className="text-xs text-muted-foreground tabular-nums truncate">
+						<span className="font-medium text-foreground">
+							{formatCurrency(totalMonthlySpent)}
+						</span>{" "}
+						/ {formatCurrency(totalMonthlyBudget)} monthly
+					</p>
+					<Link
+						to="/budgets"
+						className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
 					>
-						<Link to="/budgets" className="flex items-center gap-1">
-							Manage
-							<ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover:translate-x-0.5" />
-						</Link>
-					</Button>
+						Manage
+						<ArrowRight className="h-3 w-3" />
+					</Link>
 				</div>
 			</div>
 		</Card>

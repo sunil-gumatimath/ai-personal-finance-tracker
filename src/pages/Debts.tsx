@@ -137,17 +137,13 @@ export function Debts() {
 			)}
 
       {debts.length === 0 ? (
-        <div className="group relative overflow-hidden rounded-xl border-2 border-dashed border-border/50 bg-card/50 backdrop-blur-sm">
-          <div className="surface-sheen absolute inset-0 pointer-events-none" />
-          <div className="relative flex flex-col items-center justify-center py-20 text-center">
-            <div className="relative mb-6">
-              <div className="absolute inset-0 bg-primary/10 blur-2xl rounded-full scale-150" />
-              <div className="relative flex h-16 w-16 items-center justify-center rounded-xl bg-background/50 text-primary border border-border/50">
-                <TrendingDown className="h-8 w-8" aria-hidden="true" />
-              </div>
+        <div className="rounded-[10px] border border-dashed border-border bg-card">
+          <div className="flex flex-col items-center justify-center py-14 px-4 text-center">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground mb-3">
+              <TrendingDown className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-bold tracking-tight mb-2">No Debts Tracked</h3>
-            <p className="text-sm text-muted-foreground max-w-sm mb-8">
+            <h3 className="text-sm font-semibold mb-1">No Debts Tracked</h3>
+            <p className="text-xs text-muted-foreground max-w-sm mb-4">
               Add your credit cards, loans, or other debts to visualize your payoff timeline and save on interest.
             </p>
             <Button
@@ -155,56 +151,48 @@ export function Debts() {
                 resetForm();
                 setIsDialogOpen(true);
               }}
-              className="gap-2"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" />
               Add Your First Debt
             </Button>
           </div>
         </div>
       ) : (
         <>
-          {/* Payoff Progress Dashboard */}
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80 sm:col-span-2 flex flex-col justify-between gap-3">
-              <div className="space-y-2 flex-1 min-w-0">
-                <span className="text-sm font-medium text-muted-foreground">Total Debt Remaining</span>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
-                    {formatCurrency(totalDebt)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    of {formatCurrency(totalOriginal)} original
-                  </span>
-                </div>
-                <div className="space-y-1 pt-1">
-                  <div className="flex justify-between gap-2 text-xs font-bold text-muted-foreground">
-                    <span>{Math.round(payoffProgress)}% Paid Off</span>
-                    <span>{formatCurrency(totalPaid)} Saved</span>
-                  </div>
-                  <Progress value={payoffProgress} className="h-1.5 bg-secondary/50" />
-                </div>
-              </div>
-            </div>
-
-            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
-              <span className="text-sm font-medium text-muted-foreground">Monthly Minimums</span>
-              <div className="relative mb-2 mt-1 min-w-0">
-                <span className="block truncate text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                  {formatCurrency(totalMinPayment)}
+          {/* Payoff Progress Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-[10px] border border-border bg-card sm:[&>*:nth-child(2)]:border-l lg:[&>*+*]:border-l [&>*:nth-child(n+2)]:border-t sm:[&>*:nth-child(2)]:border-t-0 lg:[&>*:nth-child(n+2)]:border-t-0 [&>*]:border-border">
+            <div className="sm:col-span-2 flex flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12.5px] text-muted-foreground">Total Debt Remaining</span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {Math.round(payoffProgress)}% paid off
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">Required base payment pool</p>
-            </div>
-
-            <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
-              <span className="text-sm font-medium text-muted-foreground">Weighted Average APR</span>
-              <div className="relative mb-2 mt-1 min-w-0">
-                <span className="block truncate text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                  {formatPercent(avgInterestRate, 2, locale)}
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                  {formatCurrency(totalDebt)}
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  of {formatCurrency(totalOriginal)} original
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">Across {activeDebts.length} active debts</p>
+              <Progress value={payoffProgress} className="h-1.5 bg-muted" />
+            </div>
+
+            <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+              <span className="text-[12.5px] text-muted-foreground">Monthly Minimums</span>
+              <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                {formatCurrency(totalMinPayment)}
+              </span>
+              <span className="text-xs text-muted-foreground">Required base payment pool</span>
+            </div>
+
+            <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+              <span className="text-[12.5px] text-muted-foreground">Weighted Average APR</span>
+              <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                {formatPercent(avgInterestRate, 2, locale)}
+              </span>
+              <span className="text-xs text-muted-foreground">Across {activeDebts.length} active debts</span>
             </div>
           </div>
 

@@ -257,66 +257,35 @@ export function Budgets() {
         }
       />
 
-            {/* Overview Cards */}
-            <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition-[border-color,background-color] duration-200 hover:border-border hover:bg-card/80">
-                    <div className="surface-sheen absolute inset-0 pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Total Budget</span>
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-primary">
-                            <Target className="h-3 w-3" aria-hidden="true" />
-                        </div>
+            {/* Overview Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 overflow-hidden rounded-[10px] border border-border bg-card [&>*+*]:border-t sm:[&>*+*]:border-t-0 sm:[&>*+*]:border-l [&>*]:border-border">
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12.5px] text-muted-foreground">Total Budget</span>
+                        {budgets.length > 0 && (
+                            <span className="text-xs text-muted-foreground truncate">
+                                {(Object.keys(periodCounts) as Array<Budget['period']>)
+                                    .map((period) => `${periodCounts[period]} ${capitalizePeriod(period)}`)
+                                    .join(' · ')}
+                            </span>
+                        )}
                     </div>
-                    <div className="relative mb-3">
-                        <span className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                            {formatCurrency(totalBudget)}
-                        </span>
-                    </div>
-                    {/* Per-period chips make the normalization visible */}
-                    {budgets.length > 0 && (
-                        <div className="relative mb-2 flex flex-wrap gap-1.5">
-                            {(Object.keys(periodCounts) as Array<Budget['period']>).map((period) => (
-                                <span
-                                    key={period}
-                                    className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-                                >
-                                    {periodCounts[period]} {capitalizePeriod(period)}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-                    <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                        <span>Normalized monthly total</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground/70">Weekly ×52/12 · yearly ÷12</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-primary opacity-10 blur-2xl transition-opacity duration-300 group-hover:opacity-20" />
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                        {formatCurrency(totalBudget)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                        Normalized monthly total
+                    </span>
                 </div>
 
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition-[border-color,background-color] duration-200 hover:border-border hover:bg-card/80">
-                    <div className="surface-sheen absolute inset-0 pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Total Spent</span>
-                        <div
-                            className={cn(
-                                "flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
-                                totalPct >= 100
-                                    ? "bg-[var(--expense)]/10 text-[var(--expense)]"
-                                    : totalPct >= 80
-                                        ? "bg-[var(--warning)]/10 text-[var(--warning)]"
-                                        : "bg-[var(--income)]/10 text-[var(--income)]",
-                            )}
-                        >
-                            <span>{Math.round(totalPct)}%</span>
-                        </div>
-                    </div>
-                    <div className="relative mb-3">
-                        <span className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                            {formatCurrency(totalSpent)}
-                        </span>
-                    </div>
-                    <div
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <span className="text-[12.5px] text-muted-foreground">Total Spent</span>
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                        {formatCurrency(totalSpent)}
+                    </span>
+                    <span
                         className={cn(
-                            "flex items-center gap-1.5 text-sm font-medium",
+                            "text-xs tabular-nums",
                             totalPct >= 100
                                 ? "text-[var(--expense)]"
                                 : totalPct >= 80
@@ -324,70 +293,37 @@ export function Budgets() {
                                     : "text-[var(--income)]",
                         )}
                     >
-                        <span>
-                            {totalBudget > 0
-                                ? `${Math.round(totalPct)}% of normalized limit`
-                                : 'No budgets set'}
-                        </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground/70">Spent this period</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--expense)] opacity-10 blur-2xl transition-opacity duration-300 group-hover:opacity-20" />
+                        {totalBudget > 0
+                            ? `${Math.round(totalPct)}% of normalized limit`
+                            : 'No budgets set'}
+                    </span>
                 </div>
 
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition-[border-color,background-color] duration-200 hover:border-border hover:bg-card/80">
-                    <div className="surface-sheen absolute inset-0 pointer-events-none" />
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
                     {(() => {
                         const remaining = totalBudget - totalSpent
                         const isOver = remaining < 0
                         return (
                             <>
-                                <div className="relative flex items-center justify-between mb-3">
-                                    <span className="text-sm font-medium text-muted-foreground">Remaining</span>
-                                    <div
-                                        className={cn(
-                                            "flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
-                                            isOver
-                                                ? "bg-[var(--expense)]/10 text-[var(--expense)]"
-                                                : "bg-[var(--income)]/10 text-[var(--income)]",
-                                        )}
-                                    >
-                                        <span>
-                                            {totalBudget > 0
-                                                ? `${isOver ? '' : '+'}${Math.round((remaining / totalBudget) * 100)}%`
-                                                : '0%'}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="relative mb-3">
-                                    <span
-                                        className={cn(
-                                            "text-2xl font-bold tracking-tight tabular-nums",
-                                            isOver
-                                                ? "text-[var(--expense)]"
-                                                : "text-[var(--income)]",
-                                        )}
-                                    >
-                                        {isOver ? '-' : '+'}
-                                        {formatCurrency(Math.abs(remaining))}
-                                    </span>
-                                </div>
-                                <div
+                                <span className="text-[12.5px] text-muted-foreground">Remaining</span>
+                                <span
                                     className={cn(
-                                        "flex items-center gap-1.5 text-sm font-medium",
-                                        isOver
-                                            ? "text-[var(--expense)]"
-                                            : "text-[var(--income)]",
+                                        "block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] tabular-nums",
+                                        isOver ? "text-[var(--expense)]" : "text-[var(--income)]",
                                     )}
                                 >
-                                    <span>{isOver ? 'Over budget' : 'Under budget'}</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground/70">Available to spend</p>
-                                <div
+                                    {isOver ? '-' : '+'}
+                                    {formatCurrency(Math.abs(remaining))}
+                                </span>
+                                <span
                                     className={cn(
-                                        "absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-10 blur-2xl transition-opacity duration-300 group-hover:opacity-20",
-                                        isOver ? "bg-[var(--expense)]" : "bg-[var(--income)]",
+                                        "text-xs tabular-nums",
+                                        isOver ? "text-[var(--expense)]" : "text-[var(--income)]",
                                     )}
-                                />
+                                >
+                                    {isOver ? 'Over budget' : 'Under budget'}
+                                    {totalBudget > 0 && ` (${isOver ? '' : '+'}${Math.round((remaining / totalBudget) * 100)}%)`}
+                                </span>
                             </>
                         )
                     })()}
@@ -396,27 +332,22 @@ export function Budgets() {
 
             {/* Budget Cards */}
             {budgets.length === 0 ? (
-                <div className="group relative overflow-hidden rounded-xl border-2 border-dashed border-border/50 bg-card/50 backdrop-blur-sm">
-                    <div className="surface-sheen absolute inset-0 pointer-events-none" />
-                    <div className="relative flex flex-col items-center justify-center py-16 text-center">
-                        <div className="relative mb-6">
-                            <div className="absolute inset-0 bg-primary/10 blur-2xl rounded-full scale-150" />
-                            <div className="relative flex h-16 w-16 items-center justify-center rounded-xl bg-background/50 text-primary border border-border/50">
-                                <Target className="h-8 w-8" aria-hidden="true" />
-                            </div>
+                <div className="rounded-[10px] border border-dashed border-border bg-card">
+                    <div className="flex flex-col items-center justify-center py-14 px-4 text-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground mb-3">
+                            <Target className="h-5 w-5" aria-hidden="true" />
                         </div>
-                        <h3 className="text-xl font-bold tracking-tight mb-2">No budgets yet</h3>
-                        <p className="text-sm text-muted-foreground max-w-sm mb-8">
-                            Create budgets to set spending limits for different categories and track your progress
+                        <h3 className="text-sm font-semibold mb-1">No budgets yet</h3>
+                        <p className="text-xs text-muted-foreground max-w-sm mb-4">
+                            Create budgets to set spending limits for different categories and track your progress.
                         </p>
                         <Button
                             onClick={() => {
                                 resetForm()
                                 setIsDialogOpen(true)
                             }}
-                            className="gap-2"
                         >
-                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                             Create Your First Budget
                         </Button>
                     </div>
@@ -441,9 +372,8 @@ export function Budgets() {
                         const progressColor = getProgressColor(spent, limit)
 
                         return (
-                            <div key={budget.id} className="group surface surface-hover backdrop-blur-sm p-5 transition-[border-color,background-color] duration-200 hover:border-border hover:bg-card/80">
-                                <div className="surface-sheen absolute inset-0 pointer-events-none" />
-                                <div className="relative space-y-4">
+                            <div key={budget.id} className="group surface surface-hover p-4">
+                                <div className="space-y-3.5">
                                     <div className="flex items-center justify-between gap-2">
                                         <h3 className="flex min-w-0 items-center gap-2 text-base font-bold tracking-tight">
                                             {budget.category?.color && (

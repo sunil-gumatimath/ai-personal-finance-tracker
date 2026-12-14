@@ -337,123 +337,66 @@ export function Goals() {
                     }
                 />
 
-            {/* Stats Cards */}
-            <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Active Goals</span>
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-primary">
-                            <Target className="h-3 w-3" aria-hidden="true" />
-                        </div>
-                    </div>
-                    <div className="relative mb-3">
-                        <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                            {totalGoals - completedGoals}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                        <span>In progress</span>
-                        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    </div>
-                    <p className="text-xs text-muted-foreground/70">Goals to achieve</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-primary opacity-10 blur-2xl transition-opacity group-hover:opacity-20" />
+            {/* Stats Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-[10px] border border-border bg-card [&>*:nth-child(even)]:border-l lg:[&>*+*]:border-l [&>*:nth-child(n+3)]:border-t lg:[&>*:nth-child(n+3)]:border-t-0 [&>*]:border-border">
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <span className="text-[12.5px] text-muted-foreground">Active Goals</span>
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                        {totalGoals - completedGoals}
+                    </span>
+                    <span className="text-xs text-muted-foreground">In progress</span>
                 </div>
 
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Completed</span>
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-[var(--success)]">
-                            <Trophy className="h-3 w-3" aria-hidden="true" />
-                        </div>
-                    </div>
-                    <div className="relative mb-3">
-                        <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                            {completedGoals}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--success)]">
-                        <span>Goals achieved</span>
-                        <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-                    </div>
-                    <p className="text-xs text-muted-foreground/70">Congratulations!</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--success)] opacity-10 blur-2xl transition-opacity group-hover:opacity-20" />
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <span className="text-[12.5px] text-muted-foreground">Completed</span>
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                        {completedGoals}
+                    </span>
+                    <span className="text-xs text-[var(--success)]">Goals achieved</span>
                 </div>
 
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Total Saved</span>
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-[var(--info)]">
-                            <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                        </div>
-                    </div>
-                    <div className="relative mb-3">
-                        <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                            {formatCurrency(totalSaved)}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--info)]">
-                        <span>Saved towards goals</span>
-                        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    </div>
-                    <p className="text-xs text-muted-foreground/70">Across all goals</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--info)] opacity-10 blur-2xl transition-opacity group-hover:opacity-20" />
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <span className="text-[12.5px] text-muted-foreground">Total Saved</span>
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                        {formatCurrency(totalSaved)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">Across all goals</span>
                 </div>
 
-                <div className="group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Overall Progress</span>
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-[var(--info)]">
-                            <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        </div>
-                    </div>
-                    <div className="relative mb-3">
-                        <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                            {totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0}%
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--info)]">
-                        <span>Towards all goals</span>
-                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    </div>
-                    <p className="text-xs text-muted-foreground/70">Keep it up!</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--info)] opacity-10 blur-2xl transition-opacity group-hover:opacity-20" />
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <span className="text-[12.5px] text-muted-foreground">Overall Progress</span>
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                        {totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0}%
+                    </span>
+                    <span className="text-xs text-muted-foreground">Towards target</span>
                 </div>
             </div>
 
             {/* Goals Grid */}
             {goals.length === 0 ? (
-                <div className="group relative overflow-hidden rounded-xl border-2 border-dashed border-border/50 bg-card/50 backdrop-blur-sm">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-                    <div className="relative flex flex-col items-center justify-center py-16 text-center">
-                        <div className="relative mb-6">
-                            <div className="absolute inset-0 bg-primary/10 blur-2xl rounded-full scale-150" />
-                            <div className="relative flex h-16 w-16 items-center justify-center rounded-xl bg-background/50 text-primary border border-border/50">
-                                <Target className="h-8 w-8" />
-                            </div>
+                <div className="rounded-[10px] border border-dashed border-border bg-card">
+                    <div className="flex flex-col items-center justify-center py-14 px-4 text-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground mb-3">
+                            <Target className="h-5 w-5" />
                         </div>
-                        <h3 className="text-xl font-bold tracking-tight mb-2">No goals yet</h3>
-                        <p className="text-sm text-muted-foreground mb-8">
-                            Start by creating your first financial goal
+                        <h3 className="text-sm font-semibold mb-1">No goals yet</h3>
+                        <p className="text-xs text-muted-foreground mb-4">
+                            Start by creating your first financial goal.
                         </p>
                         <Button
                             onClick={() => {
                                 resetForm()
                                 setIsDialogOpen(true)
                             }}
-                            className="gap-2"
                         >
-                            <Plus className="h-4 w-4" />
+                            <Plus className="h-3.5 w-3.5" />
                             Create Goal
                         </Button>
                     </div>
                 </div>
             ) : (
                 <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                    {goals.map((goal, i) => {
+                    {goals.map((goal) => {
                         const GoalIcon = getGoalIcon(goal.icon)
                         const progress = getProgress(goal)
                         const isCompleted = progress >= 100
@@ -462,13 +405,11 @@ export function Goals() {
                         return (
                             <div
                                 key={goal.id}
-                                style={{ animationDelay: `${i * 40}ms` }}
                                 className={cn(
-                                    'group surface surface-hover backdrop-blur-sm p-5 transition duration-300 hover:border-border hover:bg-card/80 motion-safe:animate-fade-in-up',
-                                    isCompleted && 'ring-2 ring-[var(--success)]/50'
+                                    'group surface surface-hover p-4',
+                                    isCompleted && 'border-[var(--success)]/50'
                                 )}
                             >
-                                <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
                                 <div className="relative space-y-4">
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="flex min-w-0 items-center gap-3">

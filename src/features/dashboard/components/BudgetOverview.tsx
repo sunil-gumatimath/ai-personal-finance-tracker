@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pie, PieChart, Cell, Sector, type TooltipProps } from 'recharts'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { usePreferences } from '@/hooks/usePreferences'
 import type { SpendingByCategory } from '@/types'
 import {
@@ -240,23 +240,20 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
     // Loading skeleton mirrors the loaded donut + list layout
     if (isLoading) {
         return (
-            <Card className="h-full flex flex-col overflow-hidden border border-border bg-card" aria-busy="true">
-                <CardHeader className="pb-3 border-b border-border/10 bg-muted/5">
-                    <div className="flex items-center gap-2.5">
-                        <Skeleton className="h-9 w-9 rounded-xl" />
-                        <div className="space-y-1.5">
-                            <Skeleton className="h-3.5 w-24" />
-                            <Skeleton className="h-2.5 w-36" />
-                        </div>
+            <Card className="h-full flex flex-col gap-0 py-0 overflow-hidden" aria-busy="true">
+                <CardHeader className="px-4 py-3 border-b border-border/70">
+                    <div className="flex items-center justify-between">
+                        <Skeleton className="h-4 w-28" />
+                        <Skeleton className="h-3.5 w-20" />
                     </div>
                 </CardHeader>
-                <CardContent className="flex-1 pb-4 pt-4">
+                <CardContent className="flex-1 p-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full items-center">
-                        <Skeleton className="aspect-square max-h-[220px] w-full max-w-[220px] mx-auto rounded-full" />
-                        <div className="space-y-3">
+                        <Skeleton className="aspect-square max-h-[200px] w-full max-w-[200px] mx-auto rounded-full" />
+                        <div className="space-y-2.5">
                             {[0, 1, 2].map((i) => (
                                 <div key={i} className="flex items-center gap-3">
-                                    <Skeleton className="h-8 w-8 rounded-lg" />
+                                    <Skeleton className="h-7 w-7 rounded-md" />
                                     <div className="flex-1 space-y-1.5">
                                         <Skeleton className="h-3 w-3/4" />
                                         <Skeleton className="h-1.5 w-full" />
@@ -270,38 +267,26 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
         )
     }
 
-    // Empty state with enhanced visuals
+    // Empty state
     if (spendingByCategory.length === 0) {
         return (
-            <Card className="h-full flex flex-col overflow-hidden border border-border bg-card">
-                <CardHeader className="pb-3 border-b border-border/10 bg-muted/5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">
-                            <PieChartIcon className="h-4.5 w-4.5" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-sm font-bold tracking-tight">
-                                Spending Flow
-                            </CardTitle>
-                            <CardDescription className="text-xs">Category breakdown</CardDescription>
-                        </div>
-                    </div>
+            <Card className="h-full flex flex-col gap-0 py-0 overflow-hidden">
+                <CardHeader className="px-4 py-3 border-b border-border/70">
+                    <CardTitle className="text-[13.5px] font-semibold">
+                        Spending Flow
+                    </CardTitle>
                 </CardHeader>
-                <CardContent className="flex-1 flex flex-col items-center justify-center py-12 text-center">
-                    {/* Static halo — decorative, never pulses */}
-                    <div className="relative mb-6">
-                        <div className="absolute inset-0 bg-primary/10 rounded-full blur-xl" />
-                        <div className="relative bg-muted/50 rounded-full p-6">
-                            <PieChartIcon className="h-12 w-12 text-muted-foreground/60" />
-                        </div>
+                <CardContent className="flex-1 flex flex-col items-center justify-center py-10 px-4 text-center">
+                    <div className="p-3 rounded-lg bg-muted mb-3">
+                        <PieChartIcon className="h-5 w-5 text-muted-foreground" />
                     </div>
-                    <p className="text-sm font-medium mb-1">No spending data yet</p>
-                    <p className="text-xs text-muted-foreground mb-4 max-w-[200px]">
+                    <p className="text-sm font-semibold mb-1">No spending data yet</p>
+                    <p className="text-xs text-muted-foreground mb-4 max-w-[220px]">
                         Start tracking your expenses to see your spending patterns visualized here.
                     </p>
-                    <Button asChild size="sm" variant="outline" className="gap-2 active:scale-[0.98]">
+                    <Button asChild size="sm" variant="outline">
                         <Link to="/transactions?action=new">
-                            <Plus className="h-4 w-4" />
+                            <Plus className="h-3.5 w-3.5" />
                             Add First Expense
                         </Link>
                     </Button>
@@ -311,28 +296,18 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
     }
 
     return (
-        <Card aria-label="Spending by category breakdown" className="h-full flex flex-col overflow-hidden border border-border bg-card shadow-sm">
-            <CardHeader className="pb-3 border-b border-border/10 bg-muted/5">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                        <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">
-                            <PieChartIcon className="h-4.5 w-4.5" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-sm font-bold tracking-tight">
-                                Spending Flow
-                            </CardTitle>
-                            <CardDescription className="text-[11px] text-muted-foreground">
-                                Monthly expense breakdown & trends
-                            </CardDescription>
-                        </div>
-                    </div>
-                    <div className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-muted border border-border/40 text-muted-foreground uppercase tracking-wider">
-                        {spendingByCategory.length} Categories
-                    </div>
+        <Card aria-label="Spending by category breakdown" className="h-full flex flex-col gap-0 py-0 overflow-hidden">
+            <CardHeader className="px-4 py-3 border-b border-border/70">
+                <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-[13.5px] font-semibold">
+                        Spending Flow
+                    </CardTitle>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                        {spendingByCategory.length} {spendingByCategory.length === 1 ? 'category' : 'categories'}
+                    </span>
                 </div>
             </CardHeader>
-            <CardContent className="flex-1 pb-4 pt-4">
+            <CardContent className="flex-1 p-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full items-center">
                     {/* Pie Chart Section */}
                     <div className="relative flex items-center justify-center w-full aspect-square max-h-[220px] mx-auto">
@@ -492,35 +467,18 @@ export function BudgetOverview({ spendingByCategory, previousMonthData, isLoadin
             </CardContent>
 
             {/* Footer */}
-            <div className="border-t border-border/10 px-5 py-3 bg-muted/5 relative z-10">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2.5">
-                            <div className="p-1.5 rounded-lg bg-primary/5 border border-primary/10">
-                                <TrendingDown className="h-3.5 w-3.5 text-primary" />
-                            </div>
-                            <div>
-                                <p className="text-xs font-bold text-foreground">{formatCurrency(totalSpending)}</p>
-                                <p className="text-[9px] text-muted-foreground uppercase font-extrabold tracking-wider">Total Spent</p>
-                            </div>
-                        </div>
-                        <div className="h-8 w-px bg-border/20" />
-                        <div>
-                            <p className="text-xs font-bold text-foreground">{chartData.length}</p>
-                            <p className="text-[9px] text-muted-foreground uppercase font-extrabold tracking-wider">Categories</p>
-                        </div>
-                    </div>
-                    <Button
-                        asChild
-                        variant="ghost"
-                        size="sm"
-                        className="group gap-1 text-xs hover:text-primary font-semibold rounded-lg transition-colors duration-150 active:scale-[0.98]"
+            <div className="border-t border-border/70 px-4 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                        <span className="font-medium text-foreground">{formatCurrency(totalSpending)}</span> total across {chartData.length}
+                    </p>
+                    <Link
+                        to="/categories"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
                     >
-                        <Link to="/categories" className="flex items-center gap-1">
-                            View All
-                            <ArrowRight className="h-3 w-3 transition-transform duration-150 group-hover:translate-x-0.5" />
-                        </Link>
-                    </Button>
+                        View all
+                        <ArrowRight className="h-3 w-3" />
+                    </Link>
                 </div>
             </div>
         </Card>

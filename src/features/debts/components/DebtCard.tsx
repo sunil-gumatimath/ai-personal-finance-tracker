@@ -127,23 +127,12 @@ export function DebtCard({
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-xl border bg-card/40 backdrop-blur-md p-5 transition duration-300 hover:bg-card/70 h-fit",
+        "group relative overflow-hidden rounded-[10px] border bg-card p-4 transition-colors hover:border-input h-fit",
         isPaidOff
-          ? "border-[var(--success)]/30 shadow-[0_4px_20px_rgb(34,197,94,0.03)]"
-          : "border-border/50",
+          ? "border-[var(--success)]/40"
+          : "border-border",
       )}
-      style={
-        !isPaidOff
-          ? {
-              borderColor: isExpanded ? `${debt.color}30` : undefined,
-              boxShadow: isExpanded
-                ? `0 10px 30px -10px ${debt.color}15, 0 1px 3px 0 ${debt.color}05`
-                : "none",
-            }
-          : undefined
-      }
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-white/[0.01] to-transparent pointer-events-none" />
       <div className="relative space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3 flex-1">

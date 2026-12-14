@@ -258,35 +258,35 @@ function MobileCards({
 	onRequestDelete: (t: Transaction) => void;
 }) {
 	return (
-		<div className="block space-y-3 md:hidden">
+		<div className="block divide-y divide-border/60 md:hidden">
 			{transactions.map((transaction) => (
 				<div
 					key={transaction.id}
-					className="flex items-center justify-between rounded-lg border border-border/50 p-3 transition-colors duration-150 hover:bg-muted/50"
+					className="flex items-center justify-between px-4 py-2.5 transition-colors hover:bg-muted/40"
 				>
 					<div className="flex flex-1 items-center gap-3 min-w-0">
 						<div
 							className={cn(
-								"h-10 w-10 shrink-0",
+								"h-7 w-7 shrink-0 rounded-md",
 								TypeBadgeClasses({ type: transaction.type }),
 							)}
 						>
-							<TypeIcon type={transaction.type} className="h-5 w-5" />
+							<TypeIcon type={transaction.type} className="h-3.5 w-3.5" />
 						</div>
 						<div className="flex-1 min-w-0">
-							<p className="truncate font-medium">
+							<p className="truncate text-[13.5px] font-medium">
 								{transaction.description || "No description"}
 							</p>
-							<div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+							<div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
 								<span className="shrink-0 whitespace-nowrap">
 									{formatDate(parseTransactionDate(transaction.date))}
 								</span>
 								{transaction.category && (
 									<>
-										<span>•</span>
+										<span>·</span>
 										<span className="inline-flex min-w-0 items-center gap-1 truncate">
 											<span
-												className="inline-block h-2 w-2 shrink-0 rounded-full"
+												className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
 												style={{ backgroundColor: transaction.category.color }}
 												aria-hidden="true"
 											/>
@@ -299,11 +299,11 @@ function MobileCards({
 							</div>
 						</div>
 					</div>
-					<div className="flex shrink-0 items-center gap-2">
+					<div className="flex shrink-0 items-center gap-1.5">
 						<AmountCell
 							transaction={transaction}
 							formatCurrency={formatCurrency}
-							className="text-sm"
+							className="text-[13.5px]"
 						/>
 						<RowActions
 							transaction={transaction}
@@ -339,11 +339,9 @@ function DesktopTable({
 	return (
 		<div className="hidden md:block [&>[data-slot=table-container]]:max-h-[70vh] [&>[data-slot=table-container]]:overflow-y-auto">
 			<Table>
-				{/* Sticky header must match the translucent card it sits in —
-				    bg-background painted an opaque band over the glass surface. */}
-				<TableHeader className="sticky top-0 z-10 bg-card/95 backdrop-blur-sm supports-[backdrop-filter]:bg-card/80">
-					<TableRow>
-						<TableHead className="w-[60px]">Type</TableHead>
+				<TableHeader className="sticky top-0 z-10 bg-card">
+					<TableRow className="hover:bg-transparent">
+						<TableHead className="w-[52px] pl-4">Type</TableHead>
 						<SortableHead
 							label="Description"
 							field="description"
@@ -374,7 +372,7 @@ function DesktopTable({
 							onSort={onSort}
 							align="right"
 						/>
-						<TableHead className="w-[50px]">
+						<TableHead className="w-[48px] pr-4">
 							<span className="sr-only">Actions</span>
 						</TableHead>
 					</TableRow>
@@ -382,14 +380,14 @@ function DesktopTable({
 				<TableBody>
 					{rows.map((transaction) => (
 						<TableRow key={transaction.id}>
-							<TableCell>
+							<TableCell className="pl-4">
 								<div
 									className={cn(
-										"h-8 w-8",
+										"h-6 w-6 rounded-md",
 										TypeBadgeClasses({ type: transaction.type }),
 									)}
 								>
-									<TypeIcon type={transaction.type} className="h-4 w-4" />
+									<TypeIcon type={transaction.type} className="h-3.5 w-3.5" />
 								</div>
 							</TableCell>
 							<TableCell className="max-w-[280px] font-medium">
@@ -401,7 +399,7 @@ function DesktopTable({
 										{transaction.description || "No description"}
 									</span>
 									{transaction.is_recurring && (
-										<Badge variant="outline" className="shrink-0 gap-1 text-xs">
+										<Badge variant="outline" className="shrink-0 gap-1 text-[11px] h-5 px-1.5">
 											<Repeat className="h-3 w-3" />
 											{capitalize(transaction.recurring_frequency ?? "") ||
 												"Recurring"}
@@ -416,8 +414,8 @@ function DesktopTable({
 									<span className="text-muted-foreground">—</span>
 								)}
 							</TableCell>
-							<TableCell>{transaction.account?.name || "—"}</TableCell>
-							<TableCell className="tabular-nums">
+							<TableCell className="text-muted-foreground">{transaction.account?.name || "—"}</TableCell>
+							<TableCell className="tabular-nums text-muted-foreground">
 								{formatDate(parseTransactionDate(transaction.date))}
 							</TableCell>
 							<TableCell className="text-right">
@@ -426,7 +424,7 @@ function DesktopTable({
 									formatCurrency={formatCurrency}
 								/>
 							</TableCell>
-							<TableCell>
+							<TableCell className="pr-4">
 								<RowActions
 									transaction={transaction}
 									onEdit={onEdit}
@@ -617,7 +615,7 @@ export function TransactionTable({
 				sortField={sortField}
 				sortDir={sortDir}
 				onSort={handleSort}
-				className="mb-3"
+				className="border-b border-border/60 px-4 py-2"
 			/>
 			{/* Mobile Card Layout */}
 			<MobileCards
@@ -639,11 +637,10 @@ export function TransactionTable({
 				onRequestDelete={setPendingDelete}
 			/>
 
-			{/* Pagination — also the single source of truth for the result count,
-			    so the page doesn't render a second, contradictory "Showing X of Y". */}
-			<div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-border/50 pt-4 sm:flex-row">
+			{/* Pagination — single source of truth for the result count */}
+			<div className="flex flex-col items-center justify-between gap-3 border-t border-border px-4 py-2.5 sm:flex-row">
 				<p
-					className="text-sm text-muted-foreground tabular-nums"
+					className="text-xs text-muted-foreground tabular-nums"
 					aria-live="polite"
 				>
 					Showing {startIndex + 1}&ndash;{endIndex} of{" "}

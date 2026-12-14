@@ -24,22 +24,22 @@ export function PageHeading({ path, subtitle, actions, children }: PageHeadingPr
 	const description = subtitle ?? ROUTE_SUBTITLES[path];
 
 	return (
-		<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+		<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 			<div className="min-w-0 flex-1">
-				<div className="flex flex-wrap items-center gap-3">
-					<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance">
+				<div className="flex flex-wrap items-center gap-2.5">
+					<h1 className="text-[23px] font-semibold tracking-[-0.022em] leading-[1.2] text-balance">
 						{title}
 					</h1>
 					{children}
 				</div>
 				{description && (
-					<p className="text-sm sm:text-base text-muted-foreground text-pretty">
+					<p className="mt-1 text-[13.5px] text-muted-foreground text-pretty">
 						{description}
 					</p>
 				)}
 			</div>
 			{actions && (
-				<div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+				<div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
 					{actions}
 				</div>
 			)}

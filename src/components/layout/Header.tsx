@@ -31,12 +31,12 @@ export function Header() {
     }
 
     return (
-        <header className="sticky top-0 z-50 flex h-14 items-center gap-4 border-b border-border/50 bg-background/95 px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <header className="sticky top-0 z-50 flex h-[46px] items-center gap-3 border-b border-border bg-card px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
             <SidebarTrigger
                 aria-label="Toggle sidebar"
                 className="-ml-1 relative size-7 after:absolute after:-inset-2 after:content-[''] active:scale-95 transition-transform"
             />
-            <Separator orientation="vertical" className="h-6" />
+            <Separator orientation="vertical" className="h-4" />
 
             {/* Breadcrumbs - Hidden on mobile, simplified on tablet */}
             <div className="flex flex-1 items-center">
@@ -50,7 +50,7 @@ export function Header() {
                 {/* Tablet/Desktop: Show full breadcrumbs */}
                 <nav
                     aria-label="Breadcrumb"
-                    className="hidden sm:flex items-center gap-1 text-sm text-muted-foreground"
+                    className="hidden sm:flex items-center gap-1.5 text-[12.5px] text-muted-foreground"
                 >
                     {location.pathname !== '/' ? (
                         <>

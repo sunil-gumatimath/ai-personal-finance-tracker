@@ -70,16 +70,15 @@ export function AICoach({
 	// Loading skeleton
 	if (isLoading) {
 		return (
-			<Card className="surface backdrop-blur-sm">
-				<CardContent className="p-4">
-					<div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-						<Skeleton className="h-10 w-10 rounded-lg shrink-0" />
-						<div className="flex-1 space-y-2">
-							<Skeleton className="h-4 w-20" />
-							<Skeleton className="h-4 w-48" />
+			<Card className="py-0">
+				<CardContent className="p-3.5">
+					<div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+						<Skeleton className="h-8 w-8 rounded-md shrink-0" />
+						<div className="flex-1 space-y-1.5">
+							<Skeleton className="h-3.5 w-36" />
 							<Skeleton className="h-3 w-64" />
 						</div>
-						<Skeleton className="h-8 w-20 rounded-md" />
+						<Skeleton className="h-7 w-16 rounded-md" />
 					</div>
 				</CardContent>
 			</Card>
@@ -189,19 +188,17 @@ export function AICoach({
 	};
 
 	return (
-		<Card className="surface backdrop-blur-sm"
+		<Card className="py-0"
 			onMouseEnter={() => setHoverPaused(true)}
 			onMouseLeave={() => setHoverPaused(false)}
 			onFocus={() => setFocusPaused(true)}
 			onBlur={() => setFocusPaused(false)}
 		>
-			<CardContent className="p-4">
-				<div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+			<CardContent className="p-3.5">
+				<div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
 					{/* Icon */}
-					<div className="flex items-center gap-3 shrink-0">
-						<div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-							{getIcon(currentInsight.type)}
-						</div>
+					<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
+						{getIcon(currentInsight.type)}
 					</div>
 
 					{/* Content — keyed remount gives a short crossfade on swap.
@@ -277,7 +274,6 @@ export function AICoach({
 						)}
 						<Button
 							size="sm"
-							className="h-8 font-medium rounded-lg active:scale-[0.98]"
 							onClick={() =>
 								window.dispatchEvent(
 									new CustomEvent("open-ai-chat", {
@@ -289,7 +285,7 @@ export function AICoach({
 							}
 						>
 							Chat
-							<ChevronRight className="ml-1 h-3.5 w-3.5" />
+							<ChevronRight className="h-3.5 w-3.5" />
 						</Button>
 						<Button
 							variant="ghost"

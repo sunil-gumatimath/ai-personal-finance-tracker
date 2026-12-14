@@ -257,7 +257,7 @@ export function Calendar() {
                 </div>
             )}
 
-            <div className="group surface surface-hover backdrop-blur-sm transition-all duration-300 hover:border-border hover:bg-card/80">
+            <div className="surface overflow-hidden">
                 <div className="grid grid-cols-7 border-b bg-muted/50 text-center text-xs font-semibold leading-6 text-muted-foreground lg:text-sm">
                     {WEEKDAY_LABELS.map((label) => (
                         <div key={label} className="py-2">{label}</div>

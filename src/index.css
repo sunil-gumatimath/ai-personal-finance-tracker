@@ -6,8 +6,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
-  --font-mono: Geist Mono, ui-monospace, monospace;
+  --font-sans: "Geist", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --tracking-normal: 0rem;
 }
@@ -79,12 +79,12 @@
   --ease-out-custom: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-custom: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --animate-fade-in-up: fade-in-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  --animate-fade-in-up: fade-in-up 0.14s cubic-bezier(0.23, 1, 0.32, 1) forwards;
 
   @keyframes fade-in-up {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(3px);
     }
     to {
       opacity: 1;
@@ -110,20 +110,21 @@
     position: relative;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
-    background-color: color-mix(in srgb, var(--card) 50%, transparent);
+    border: 1px solid var(--border);
+    background-color: var(--card);
+    box-shadow: var(--shadow-2xs);
   }
 
   @media (hover: hover) {
     .surface-hover {
       transition:
-        border-color 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-        background-color 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+        border-color 0.14s cubic-bezier(0.23, 1, 0.32, 1),
+        background-color 0.14s cubic-bezier(0.23, 1, 0.32, 1);
     }
 
     .surface-hover:hover {
-      border-color: var(--border);
-      background-color: color-mix(in srgb, var(--card) 80%, transparent);
+      border-color: var(--input);
+      background-color: var(--card);
     }
   }
 }
@@ -217,52 +218,52 @@
 }
 
 /* ============================================
-   LIGHT THEME (Eye-friendly Soft Porcelain & Slate)
+   LIGHT THEME (Warm Stone & Crisp Paper — Gr8r-inspired)
    ============================================ */
 :root {
-  --radius: 0.75rem;
-  --shadow-2xs: 0px 1px 3px 0px hsl(220 20% 12% / 0.03);
-  --shadow-xs: 0px 1px 3px 0px hsl(220 20% 12% / 0.04);
-  --shadow-sm: 0px 1px 3px 0px hsl(220 20% 12% / 0.05), 0px 1px 2px -1px hsl(220 20% 12% / 0.05);
-  --shadow: 0px 1px 4px 0px hsl(220 20% 12% / 0.06), 0px 1px 2px -1px hsl(220 20% 12% / 0.05);
-  --shadow-md: 0px 2px 6px -1px hsl(220 20% 12% / 0.06), 0px 1px 3px -1px hsl(220 20% 12% / 0.04);
-  --shadow-lg: 0px 4px 12px -2px hsl(220 20% 12% / 0.07), 0px 2px 4px -2px hsl(220 20% 12% / 0.04);
-  --shadow-xl: 0px 8px 20px -4px hsl(220 20% 12% / 0.08), 0px 4px 8px -3px hsl(220 20% 12% / 0.04);
-  --shadow-2xl: 0px 16px 32px -8px hsl(220 20% 12% / 0.12);
+  --radius: 0.5rem;
+  --shadow-2xs: 0px 1px 2px 0px hsl(38 15% 10% / 0.04);
+  --shadow-xs: 0px 1px 2px 0px hsl(38 15% 10% / 0.05);
+  --shadow-sm: 0px 1px 2px 0px hsl(38 15% 10% / 0.05);
+  --shadow: 0px 1px 3px 0px hsl(38 15% 10% / 0.06), 0px 1px 2px -1px hsl(38 15% 10% / 0.04);
+  --shadow-md: 0px 4px 12px -2px hsl(38 15% 10% / 0.08), 0px 1px 3px -1px hsl(38 15% 10% / 0.04);
+  --shadow-lg: 0px 12px 32px -8px hsl(38 15% 10% / 0.14), 0px 2px 6px -2px hsl(38 15% 10% / 0.06);
+  --shadow-xl: 0px 16px 36px -10px hsl(38 15% 10% / 0.18);
+  --shadow-2xl: 0px 20px 44px -12px hsl(38 15% 10% / 0.22);
 
-  /* Calming warm-neutral soft canvas — zero harsh glare */
-  --background: hsl(220 16% 96.8%);
-  --foreground: hsl(224 25% 12%);
+  /* Calm warm-stone canvas & crisp white surfaces */
+  --background: hsl(40 33% 98%);
+  --foreground: hsl(40 5% 11%);
   --card: hsl(0 0% 100%);
-  --card-foreground: hsl(224 25% 12%);
+  --card-foreground: hsl(40 5% 11%);
   --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(224 25% 12%);
-  --primary: hsl(224 35% 12%);
-  --primary-foreground: hsl(0 0% 98%);
-  --secondary: hsl(220 14% 92.5%);
-  --secondary-foreground: hsl(224 25% 12%);
-  --muted: hsl(220 14% 93.5%);
-  --muted-foreground: hsl(220 10% 42%);
-  --accent: hsl(220 14% 92.5%);
-  --accent-foreground: hsl(224 25% 12%);
-  --destructive: hsl(0 74% 46%);
+  --popover-foreground: hsl(40 5% 11%);
+  --primary: hsl(233 60% 48%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(45 18% 96%);
+  --secondary-foreground: hsl(40 5% 11%);
+  --muted: hsl(45 14% 94%);
+  --muted-foreground: hsl(40 6% 34%);
+  --accent: hsl(48 11% 92%);
+  --accent-foreground: hsl(40 5% 11%);
+  --destructive: hsl(6 62% 43%);
   --destructive-foreground: hsl(0 0% 100%);
-  --border: hsl(220 13% 88.5%);
-  --input: hsl(220 13% 88.5%);
-  --ring: hsl(224 25% 12%);
-  --chart-1: hsl(12 76% 61%);
-  --chart-2: hsl(173 58% 39%);
-  --chart-3: hsl(197 37% 24%);
-  --chart-4: hsl(43 74% 66%);
-  --chart-5: hsl(27 87% 67%);
-  --sidebar: hsl(220 14% 95.5%);
-  --sidebar-foreground: hsl(224 20% 24%);
-  --sidebar-primary: hsl(224 35% 12%);
-  --sidebar-primary-foreground: hsl(0 0% 98%);
-  --sidebar-accent: hsl(220 14% 92%);
-  --sidebar-accent-foreground: hsl(224 25% 12%);
-  --sidebar-border: hsl(220 13% 88.5%);
-  --sidebar-ring: hsl(224 25% 12%);
+  --border: hsl(43 13% 90%);
+  --input: hsl(40 10% 84%);
+  --ring: hsl(233 60% 48%);
+  --chart-1: hsl(233 60% 52%);
+  --chart-2: hsl(152 52% 36%);
+  --chart-3: hsl(38 82% 44%);
+  --chart-4: hsl(262 52% 54%);
+  --chart-5: hsl(178 62% 34%);
+  --sidebar: hsl(45 14% 95%);
+  --sidebar-foreground: hsl(40 6% 24%);
+  --sidebar-primary: hsl(233 60% 48%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(48 11% 92%);
+  --sidebar-accent-foreground: hsl(40 5% 11%);
+  --sidebar-border: hsl(43 13% 90%);
+  --sidebar-ring: hsl(233 60% 48%);
 
   --income: oklch(0.49 0.15 155);
   --expense: oklch(0.53 0.22 25);
@@ -281,55 +282,55 @@
   --info-foreground: hsl(0 0% 100%);
 
   /* Shared overlay scrim for dialog / alert-dialog / sheet */
-  --overlay: hsl(220 30% 10% / 0.45);
+  --overlay: hsl(36 12% 11% / 0.28);
   color-scheme: light;
 }
 
 /* ============================================
-   DARK THEME
+   DARK THEME (Warm Charcoal — Gr8r-inspired)
    ============================================ */
 .dark {
-  --background: hsl(240 10% 3.9%);
-  --foreground: hsl(0 0% 98%);
-  --card: hsl(240 8% 6.8%);
-  --card-foreground: hsl(0 0% 98%);
-  --popover: hsl(240 8% 9%);
-  --popover-foreground: hsl(0 0% 98%);
-  --primary: hsl(0 0% 98%);
-  --primary-foreground: hsl(240 5.9% 10%);
-  --secondary: hsl(240 3.7% 15.9%);
-  --secondary-foreground: hsl(0 0% 98%);
-  --muted: hsl(240 3.7% 15.9%);
-  --muted-foreground: hsl(240 5% 64.9%);
-  --accent: hsl(240 3.7% 15.9%);
-  --accent-foreground: hsl(0 0% 98%);
-  --destructive: hsl(0 84% 65%);
-  --destructive-foreground: hsl(0 40% 10%);
-  --border: hsl(240 5% 22%);
-  --input: hsl(240 5% 22%);
-  --ring: hsl(240 4.9% 83.9%);
-  --chart-1: hsl(220 70% 50%);
-  --chart-2: hsl(160 60% 45%);
-  --chart-3: hsl(30 80% 55%);
-  --chart-4: hsl(280 65% 60%);
-  --chart-5: hsl(340 75% 55%);
-  --sidebar: hsl(240 7% 8.5%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(217 90% 68%);
-  --sidebar-primary-foreground: hsl(222 45% 10%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 5% 20%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
-  --radius: 0.75rem;
-  --shadow-2xs: 0px 1px 4px 0px hsl(0 0% 0% / 0.12);
-  --shadow-xs: 0px 1px 4px 0px hsl(0 0% 0% / 0.15);
-  --shadow-sm: 0px 1px 4px 0px hsl(0 0% 0% / 0.2), 0px 1px 2px -1px hsl(0 0% 0% / 0.2);
-  --shadow: 0px 1px 4px 0px hsl(0 0% 0% / 0.2), 0px 1px 2px -1px hsl(0 0% 0% / 0.2);
-  --shadow-md: 0px 1px 4px 0px hsl(0 0% 0% / 0.22), 0px 2px 4px -1px hsl(0 0% 0% / 0.2);
-  --shadow-lg: 0px 1px 4px 0px hsl(0 0% 0% / 0.22), 0px 4px 6px -1px hsl(0 0% 0% / 0.2);
-  --shadow-xl: 0px 1px 4px 0px hsl(0 0% 0% / 0.25), 0px 8px 10px -1px hsl(0 0% 0% / 0.2);
-  --shadow-2xl: 0px 1px 4px 0px hsl(0 0% 0% / 0.3);
+  --background: hsl(60 2% 10%);
+  --foreground: hsl(43 17% 91%);
+  --card: hsl(60 2% 11.5%);
+  --card-foreground: hsl(43 17% 91%);
+  --popover: hsl(60 2% 14%);
+  --popover-foreground: hsl(43 17% 91%);
+  --primary: hsl(233 78% 76%);
+  --primary-foreground: hsl(233 35% 10%);
+  --secondary: hsl(60 2% 14.5%);
+  --secondary-foreground: hsl(43 17% 91%);
+  --muted: hsl(60 2% 14.5%);
+  --muted-foreground: hsl(38 5% 60%);
+  --accent: hsl(60 2% 17%);
+  --accent-foreground: hsl(43 17% 91%);
+  --destructive: hsl(6 68% 67%);
+  --destructive-foreground: hsl(6 40% 10%);
+  --border: hsl(40 4% 17%);
+  --input: hsl(40 4% 22%);
+  --ring: hsl(233 78% 76%);
+  --chart-1: hsl(233 78% 72%);
+  --chart-2: hsl(148 44% 55%);
+  --chart-3: hsl(39 66% 55%);
+  --chart-4: hsl(258 68% 74%);
+  --chart-5: hsl(174 48% 55%);
+  --sidebar: hsl(60 2% 8%);
+  --sidebar-foreground: hsl(43 12% 85%);
+  --sidebar-primary: hsl(233 78% 76%);
+  --sidebar-primary-foreground: hsl(233 35% 10%);
+  --sidebar-accent: hsl(60 2% 14.5%);
+  --sidebar-accent-foreground: hsl(43 17% 91%);
+  --sidebar-border: hsl(40 4% 17%);
+  --sidebar-ring: hsl(233 78% 76%);
+  --radius: 0.5rem;
+  --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.2);
+  --shadow-xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.25);
+  --shadow-sm: 0px 1px 2px 0px hsl(0 0% 0% / 0.3);
+  --shadow: 0px 2px 4px 0px hsl(0 0% 0% / 0.32);
+  --shadow-md: 0px 6px 16px -4px hsl(0 0% 0% / 0.45);
+  --shadow-lg: 0px 16px 40px -10px hsl(0 0% 0% / 0.6);
+  --shadow-xl: 0px 18px 40px -10px hsl(0 0% 0% / 0.7);
+  --shadow-2xl: 0px 24px 48px -12px hsl(0 0% 0% / 0.75);
 
   --income: oklch(0.68 0.14 155);
   --expense: oklch(0.65 0.21 25);
@@ -345,7 +346,7 @@
   --info-foreground: hsl(205 70% 12%);
 
   /* Shared overlay scrim for dialog / alert-dialog / sheet (stronger on dark) */
-  --overlay: hsl(0 0% 0% / 0.65);
+  --overlay: hsl(0 0% 0% / 0.55);
   color-scheme: dark;
 }
 
@@ -699,7 +700,9 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-size: 13.5px;
+    line-height: 1.45;
+    font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: var(--tracking-normal);

@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import {
 	Download,
-	Filter,
 	Plus,
 	Repeat,
 	Search,
@@ -12,13 +11,6 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/system/ErrorState";
 import {
@@ -459,102 +451,106 @@ export function Transactions() {
 				}
 			/>
 
-			{/* AI Quick Add */}
-			<div className="group surface surface-hover backdrop-blur-sm p-6 transition-[border-color,background-color] duration-200 hover:border-border hover:bg-card/80">
-				<div className="surface-sheen absolute inset-0 pointer-events-none" />
-				<div className="relative flex flex-col gap-3">
-					<div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-						<Sparkles className="h-4 w-4 text-primary" />
-						<span>Add with AI</span>
+			{/* AI Quick Add — compact inline strip */}
+			<div className="surface px-3.5 py-2.5">
+				<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+					<div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground shrink-0">
+						<Sparkles className="h-3.5 w-3.5 text-primary" />
+						<span>AI Entry</span>
 					</div>
-					<div className="flex flex-col gap-2 sm:flex-row">
-						<Input
-							placeholder={`Try: paid ${symbol}45 for groceries yesterday, or salary of ${symbol}2,000 on the 1st`}
-							value={aiPrompt}
-							onChange={(e) => setAiPrompt(e.target.value)}
-							disabled={aiLoading}
-							aria-label="Describe the transaction to add"
-							spellCheck={false}
-							autoComplete="off"
-							onKeyDown={(e) => {
-								if (e.key === "Enter") {
-									e.preventDefault();
-									handleAiParse();
-								}
-							}}
-							className="flex-1"
+					<Input
+						placeholder={`Try: paid ${symbol}45 for groceries yesterday, or salary of ${symbol}2,000 on the 1st`}
+						value={aiPrompt}
+						onChange={(e) => setAiPrompt(e.target.value)}
+						disabled={aiLoading}
+						aria-label="Describe the transaction to add"
+						spellCheck={false}
+						autoComplete="off"
+						onKeyDown={(e) => {
+							if (e.key === "Enter") {
+								e.preventDefault();
+								handleAiParse();
+							}
+						}}
+						className="flex-1"
+					/>
+					<Button
+						onClick={handleAiParse}
+						disabled={aiLoading || !aiPrompt.trim()}
+						variant="secondary"
+						size="sm"
+						className="sm:h-8 shrink-0"
+					>
+						<Sparkles
+							className={cn(
+								"h-3.5 w-3.5",
+								aiLoading && "motion-safe:animate-pulse",
+							)}
 						/>
-						<Button
-							onClick={handleAiParse}
-							disabled={aiLoading || !aiPrompt.trim()}
-							variant="secondary"
-						>
-							<Sparkles
-								className={`mr-2 h-4 w-4 ${
-									aiLoading ? "motion-safe:animate-pulse" : ""
-								}`}
-							/>
-							{aiLoading ? "Parsing…" : "Parse"}
-						</Button>
-					</div>
+						{aiLoading ? "Parsing…" : "Parse"}
+					</Button>
 				</div>
 			</div>
 
-			{/* Filters */}
-			<div className="group surface surface-hover backdrop-blur-sm p-6 transition-[border-color,background-color] duration-200 hover:border-border hover:bg-card/80">
-				<div className="surface-sheen absolute inset-0 pointer-events-none" />
-				<div className="relative flex flex-col gap-4 sm:flex-row">
-					<div className="relative flex-1">
-						<Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+			{/* Unified Filter Toolbar + Transactions Table */}
+			<div className="surface overflow-hidden">
+				<div className="flex flex-col gap-2.5 border-b border-border px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+					<div className="relative flex-1 max-w-sm">
+						<Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
 						<Input
 							placeholder="Search transactions…"
 							value={searchQuery}
 							onChange={(e) => setSearchQueryParam(e.target.value)}
-							className="pl-10"
+							className="pl-8"
 							aria-label="Search transactions by description, category, account, or amount"
 						/>
 					</div>
-					<div className="flex gap-2">
-						<Select value={filterType} onValueChange={setFilterTypeParam}>
-							<SelectTrigger className="w-[140px]" aria-label="Filter by type">
-								<Filter className="mr-2 h-4 w-4" />
-								<SelectValue placeholder="Filter" />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="all">All Types</SelectItem>
-								<SelectItem value="income">Income</SelectItem>
-								<SelectItem value="expense">Expense</SelectItem>
-								<SelectItem value="transfer">Transfer</SelectItem>
-							</SelectContent>
-						</Select>
+					<div
+						role="group"
+						aria-label="Filter by transaction type"
+						className="inline-flex items-center rounded-md bg-muted p-0.5 gap-0.5 self-start sm:self-auto overflow-x-auto max-w-full"
+					>
+						{(
+							[
+								{ value: "all", label: "All" },
+								{ value: "income", label: "Income" },
+								{ value: "expense", label: "Expense" },
+								{ value: "transfer", label: "Transfer" },
+							] as const
+						).map((opt) => {
+							const active = filterType === opt.value;
+							return (
+								<button
+									key={opt.value}
+									type="button"
+									onClick={() => setFilterTypeParam(opt.value)}
+									aria-pressed={active}
+									className={cn(
+										"h-[24px] px-2.5 rounded-[5px] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer",
+										active
+											? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06),0_0_0_1px_var(--border)]"
+											: "text-muted-foreground hover:text-foreground",
+									)}
+								>
+									{opt.label}
+								</button>
+							);
+						})}
 					</div>
 				</div>
+				<TransactionTable
+					transactions={filteredTransactions}
+					formatCurrency={formatCurrency}
+					formatDate={formatDate}
+					hasActiveFilters={hasActiveFilters}
+					onClearFilters={clearFilters}
+					onEdit={handleEdit}
+					onDelete={handleDelete}
+					onAdd={openAddDialog}
+				/>
 			</div>
 
-			{/* Transactions Table */}
-			<div className="group surface surface-hover backdrop-blur-sm transition-[border-color,background-color] duration-200 hover:border-border hover:bg-card/80">
-				<div className="surface-sheen absolute inset-0 pointer-events-none" />
-				{/* Count lives in the table's own pagination bar (which knows about
-				    sorting + paging) — a second "Showing X of Y" here reported a
-				    different number for the same data. */}
-				<div className="relative px-6 pt-6">
-					<h3 className="text-base font-semibold">All Transactions</h3>
-				</div>
-				<div className="relative px-6 pb-6">
-					<TransactionTable
-						transactions={filteredTransactions}
-						formatCurrency={formatCurrency}
-						formatDate={formatDate}
-						hasActiveFilters={hasActiveFilters}
-						onClearFilters={clearFilters}
-						onEdit={handleEdit}
-						onDelete={handleDelete}
-						onAdd={openAddDialog}
-					/>
-				</div>
-			</div>
-
-			{/* Add/Edit Dialog */}
+			{/* Add/Edit Drawer */}
 			<TransactionDialog
 				open={isDialogOpen}
 				onOpenChange={setIsDialogOpen}
@@ -574,32 +570,34 @@ export function Transactions() {
 /** Loading skeleton shaped like the loaded page layout. */
 function TransactionsSkeleton() {
 	return (
-		<div className="space-y-6 animate-in fade-in duration-200">
+		<div className="space-y-4">
 			{/* Header */}
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<div className="space-y-2">
-					<Skeleton className="h-8 w-48" />
-					<Skeleton className="h-4 w-72" />
+					<Skeleton className="h-7 w-40" />
+					<Skeleton className="h-4 w-64" />
 				</div>
 				<div className="flex items-center gap-2">
-					<Skeleton className="h-9 flex-1 rounded-md sm:w-36 sm:flex-none" />
-					<Skeleton className="h-9 flex-1 rounded-md sm:w-28 sm:flex-none" />
-					<Skeleton className="h-9 flex-1 rounded-md sm:w-40 sm:flex-none" />
+					<Skeleton className="h-8 flex-1 rounded-md sm:w-32 sm:flex-none" />
+					<Skeleton className="h-8 flex-1 rounded-md sm:w-24 sm:flex-none" />
+					<Skeleton className="h-8 flex-1 rounded-md sm:w-36 sm:flex-none" />
 				</div>
 			</div>
 
 			{/* AI Quick Add */}
-			<Skeleton className="h-[118px] rounded-xl" />
+			<Skeleton className="h-12 rounded-[10px]" />
 
-			{/* Filters */}
-			<Skeleton className="h-[106px] rounded-xl" />
-
-			{/* Table card */}
-			<div className="space-y-4 rounded-xl border border-border/50 bg-card/50 p-6">
-				<Skeleton className="h-5 w-44" />
-				<div className="space-y-3">
+			{/* Unified toolbar + table card */}
+			<div className="rounded-[10px] border border-border bg-card overflow-hidden">
+				<div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+					<Skeleton className="h-8 w-64" />
+					<Skeleton className="h-7 w-56" />
+				</div>
+				<div className="divide-y divide-border/60">
 					{Array.from({ length: 8 }, (_, i) => (
-						<Skeleton key={i} className="h-10 w-full" />
+						<div key={i} className="px-4 py-2.5">
+							<Skeleton className="h-5 w-full" />
+						</div>
 					))}
 				</div>
 			</div>

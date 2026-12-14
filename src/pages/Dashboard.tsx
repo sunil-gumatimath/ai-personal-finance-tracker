@@ -59,23 +59,12 @@ const EMPTY_STATS: ExtendedDashboardStats = {
 	expensesChange: null,
 };
 
-/** Mirrors a loaded StatCard while its section fetch is in flight. */
+/** Mirrors a loaded StatCard cell while its section fetch is in flight. */
 function StatCardSkeleton() {
 	return (
-		<div
-			// `.surface` at rounded-xl, not `rounded-2xl border bg-card`: the
-			// loaded `StatCard` is a translucent surface, so the placeholder used
-			// to snap 16px -> 12px and opaque -> translucent the moment data
-			// landed. Padding matches (`p-5`, since StatCard zeroes the Card's
-			// own `py-6`/`gap-6` and pads its content instead).
-			className="surface backdrop-blur-sm p-5"
-			aria-hidden="true"
-		>
-			<div className="mb-3 flex items-center justify-between">
-				<Skeleton className="h-4 w-24" />
-				<Skeleton className="h-5 w-14 rounded-full" />
-			</div>
-			<Skeleton className="mb-3 h-8 w-28" />
+		<div className="flex flex-col gap-2 px-4 py-3.5" aria-hidden="true">
+			<Skeleton className="h-3.5 w-24" />
+			<Skeleton className="h-6 w-28" />
 			<Skeleton className="h-3 w-20" />
 		</div>
 	);
@@ -414,129 +403,112 @@ export function Dashboard() {
 	const expensesDelta = stats.expensesChange;
 
 	return (
-		<div className="space-y-6">
+		<div className="space-y-4">
 			{/* Header with Quick Actions */}
-			<div className="motion-safe:animate-fade-in-up">
-				<PageHeading
-					path="/"
-					actions={
-						<Button
-							asChild
-							className="w-full sm:w-auto font-semibold active:scale-[0.98]"
-						>
-							<Link to="/transactions?action=new">
-								<Plus className="mr-2 h-4 w-4" />
-								Add Transaction
-							</Link>
-						</Button>
-					}
-				/>
-			</div>
+			<PageHeading
+				path="/"
+				actions={
+					<Button asChild className="w-full sm:w-auto">
+						<Link to="/transactions?action=new">
+							<Plus className="h-3.5 w-3.5" />
+							Add Transaction
+						</Link>
+					</Button>
+				}
+			/>
 
-			{/* Stats Cards sit directly under the header */}
-			<div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-				<div className="motion-safe:animate-fade-in-up motion-safe:animate-delay-50">
-					{loadingBalance ? (
-						<StatCardSkeleton />
-					) : (
-						<StatCard
-							title="Total Balance"
-							value={formatCurrency(stats.totalBalance)}
-							trendDescription={
-								stats.totalBalance >= 0
-									? "Net worth positive"
-									: "Net worth negative"
-							}
-							subtitle="Across all accounts"
-							changeType={stats.totalBalance >= 0 ? "positive" : "neutral"}
-						/>
-					)}
-				</div>
-				<div className="motion-safe:animate-fade-in-up motion-safe:animate-delay-100">
-					{loadingStats ? (
-						<StatCardSkeleton />
-					) : (
-						<StatCard
-							title="Monthly Income"
-							value={formatCurrency(stats.monthlyIncome)}
-							percentageChange={
-								incomeDelta !== null
-									? `${incomeDelta >= 0 ? "+" : ""}${formatPercent(incomeDelta, 1, locale)}`
-									: undefined
-							}
-							trendDescription={
-								incomeDelta === null
-									? stats.monthlyIncome > 0
-										? "New this month"
-										: "No income yet"
-									: incomeDelta >= 0
-										? "Up from last month"
-										: "Down from last month"
-							}
-							subtitle="Income this period"
-							changeType={
-								incomeDelta === null
-									? "neutral"
-									: incomeDelta >= 0
-										? "positive"
-										: "negative"
-							}
-						/>
-					)}
-				</div>
-				<div className="motion-safe:animate-fade-in-up motion-safe:animate-delay-150">
-					{loadingStats ? (
-						<StatCardSkeleton />
-					) : (
-						<StatCard
-							title="Monthly Expenses"
-							value={formatCurrency(stats.monthlyExpenses)}
-							percentageChange={
-								expensesDelta !== null
-									? `${expensesDelta >= 0 ? "+" : ""}${formatPercent(expensesDelta, 1, locale)}`
-									: undefined
-							}
-							trendDescription={
-								expensesDelta === null
-									? stats.monthlyExpenses > 0
-										? "New this month"
-										: "No spending yet"
-									: expensesDelta <= 0
-										? "Down from last month"
-										: "Up from last month"
-							}
-							subtitle={
-								expensesDelta === null
-									? "This period"
-									: expensesDelta <= 0
-										? "Spending under control"
-										: "Review spending"
-							}
-							changeType={
-								expensesDelta === null
-									? "neutral"
-									: expensesDelta <= 0
-										? "positive"
-										: "negative"
-							}
-						/>
-					)}
-				</div>
-				{/* Monthly Net: the savings rate is NOT a MoM delta — no fake
-				    percentage badge, no trend arrow chrome. */}
-				<div className="motion-safe:animate-fade-in-up motion-safe:animate-delay-200">
-					{loadingStats ? (
-						<StatCardSkeleton />
-					) : (
-						<StatCard
-							title="Monthly Net"
-							value={formatCurrency(stats.monthlyNet)}
-							subtitle="of income saved"
-							changeType={stats.monthlyNet >= 0 ? "positive" : "negative"}
-							valueSemantic={stats.monthlyNet < 0 ? "negative" : undefined}
-						/>
-					)}
-				</div>
+			{/* Unified hairline-divided KPI strip */}
+			<div className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-[10px] border border-border bg-card [&>*:nth-child(even)]:border-l lg:[&>*+*]:border-l [&>*:nth-child(n+3)]:border-t lg:[&>*:nth-child(n+3)]:border-t-0 [&>*]:border-border">
+				{loadingBalance ? (
+					<StatCardSkeleton />
+				) : (
+					<StatCard
+						title="Total Balance"
+						value={formatCurrency(stats.totalBalance)}
+						trendDescription={
+							stats.totalBalance >= 0
+								? "Net worth positive"
+								: "Net worth negative"
+						}
+						subtitle="Across all accounts"
+						changeType={stats.totalBalance >= 0 ? "positive" : "neutral"}
+					/>
+				)}
+				{loadingStats ? (
+					<StatCardSkeleton />
+				) : (
+					<StatCard
+						title="Monthly Income"
+						value={formatCurrency(stats.monthlyIncome)}
+						percentageChange={
+							incomeDelta !== null
+								? `${incomeDelta >= 0 ? "+" : ""}${formatPercent(incomeDelta, 1, locale)}`
+								: undefined
+						}
+						trendDescription={
+							incomeDelta === null
+								? stats.monthlyIncome > 0
+									? "New this month"
+									: "No income yet"
+								: incomeDelta >= 0
+									? "from last month"
+									: "from last month"
+						}
+						subtitle="Income this period"
+						changeType={
+							incomeDelta === null
+								? "neutral"
+								: incomeDelta >= 0
+									? "positive"
+									: "negative"
+						}
+					/>
+				)}
+				{loadingStats ? (
+					<StatCardSkeleton />
+				) : (
+					<StatCard
+						title="Monthly Expenses"
+						value={formatCurrency(stats.monthlyExpenses)}
+						percentageChange={
+							expensesDelta !== null
+								? `${expensesDelta >= 0 ? "+" : ""}${formatPercent(expensesDelta, 1, locale)}`
+								: undefined
+						}
+						trendDescription={
+							expensesDelta === null
+								? stats.monthlyExpenses > 0
+									? "New this month"
+									: "No spending yet"
+								: "from last month"
+						}
+						subtitle={
+							expensesDelta === null
+								? "This period"
+								: expensesDelta <= 0
+									? "Spending under control"
+									: "Review spending"
+						}
+						changeType={
+							expensesDelta === null
+								? "neutral"
+								: expensesDelta <= 0
+									? "positive"
+									: "negative"
+						}
+					/>
+				)}
+				{loadingStats ? (
+					<StatCardSkeleton />
+				) : (
+					<StatCard
+						title="Monthly Net"
+						value={formatCurrency(stats.monthlyNet)}
+						subtitle="This month's net flow"
+						changeType={stats.monthlyNet >= 0 ? "positive" : "negative"}
+						valueSemantic={stats.monthlyNet < 0 ? "negative" : undefined}
+					/>
+				)}
 			</div>
 
 			{error ? (
@@ -549,7 +521,7 @@ export function Dashboard() {
 			) : (
 				<>
 					{/* Budget Limits & Spending Flow Row */}
-					<div className="grid gap-4 lg:gap-6 grid-cols-1 lg:grid-cols-2 motion-safe:animate-fade-in-up motion-safe:animate-delay-250">
+					<div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
 						<BudgetLimitsCard
 							budgets={budgets}
 							isLoading={loadingBudgets}
@@ -562,30 +534,26 @@ export function Dashboard() {
 					</div>
 
 					{/* Monthly Trends Chart */}
-					<div className="w-full motion-safe:animate-fade-in-up relative z-10">
+					<div className="w-full relative z-10">
 						<SpendingChart data={monthlyTrends} isLoading={loadingTrends} />
 					</div>
 
 					{/* Recent Transactions */}
-					<div className="motion-safe:animate-fade-in-up">
-						<RecentTransactions
-							transactions={recentTransactions}
-							anomalies={anomalies}
-							isLoading={loadingRecent}
-						/>
-					</div>
+					<RecentTransactions
+						transactions={recentTransactions}
+						anomalies={anomalies}
+						isLoading={loadingRecent}
+					/>
 
 					{/* AI Coaching Section */}
-					<div className="motion-safe:animate-fade-in-up">
-						<AICoach
-							insights={insights}
-							isLoading={insightsLoading}
-							dismissInsight={dismissInsight}
-							error={insightsError}
-							onRetry={retryInsights}
-							aiConfigured={preferences.kilocodeApiKeyConfigured}
-						/>
-					</div>
+					<AICoach
+						insights={insights}
+						isLoading={insightsLoading}
+						dismissInsight={dismissInsight}
+						error={insightsError}
+						onRetry={retryInsights}
+						aiConfigured={preferences.kilocodeApiKeyConfigured}
+					/>
 				</>
 			)}
 		</div>

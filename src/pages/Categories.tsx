@@ -5,7 +5,6 @@ import {
     Pencil,
     Trash2,
     TrendingUp,
-    TrendingDown,
     ShoppingCart,
     Home,
     Car,
@@ -103,23 +102,6 @@ const iconMap: Record<string, IconComponent> = {
 }
 
 type Tone = 'income' | 'expense'
-
-const TONE_STYLES: Record<
-    Tone,
-    { Icon: IconComponent; chipClass: string; blobClass: string }
-> = {
-    income: {
-        Icon: TrendingUp,
-        // Money semantics go through the theme tokens.
-        chipClass: 'bg-[var(--income)]/10 text-[var(--income)]',
-        blobClass: 'bg-[var(--income)]',
-    },
-    expense: {
-        Icon: TrendingDown,
-        chipClass: 'bg-[var(--expense)]/10 text-[var(--expense)]',
-        blobClass: 'bg-[var(--expense)]',
-    },
-}
 
 export function Categories() {
     const { user } = useAuth()
@@ -285,59 +267,29 @@ export function Categories() {
       />
 
             {/* Metrics Overview */}
-            <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
-                {/* Total Categories Card */}
-                <div className="group relative overflow-hidden rounded-xl border border-border/50 bg-card/50 backdrop-blur-md p-5 transition-[border-color,background-color,box-shadow] duration-200 hover:border-primary/20 hover:bg-card/75">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.01] to-transparent pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Total Categories</span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <Tag className="h-4 w-4" aria-hidden="true" />
-                        </div>
-                    </div>
-                    <div className="relative mb-2">
-                        <span className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                            {categories.length}
-                        </span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground/70">Defined system taxonomies</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-primary opacity-5 blur-2xl transition-opacity duration-300 group-hover:opacity-10 pointer-events-none" />
+            <div className="grid grid-cols-1 md:grid-cols-3 overflow-hidden rounded-[10px] border border-border bg-card [&>*+*]:border-t md:[&>*+*]:border-t-0 md:[&>*+*]:border-l [&>*]:border-border">
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <span className="text-[12.5px] text-muted-foreground">Total Categories</span>
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground tabular-nums">
+                        {categories.length}
+                    </span>
+                    <span className="text-xs text-muted-foreground">Defined taxonomies</span>
                 </div>
 
-                {/* Income Categories Card */}
-                <div className="group relative overflow-hidden rounded-xl border border-border/50 bg-card/50 backdrop-blur-md p-5 transition-[border-color,background-color,box-shadow] duration-200 hover:border-[var(--income)]/20 hover:bg-card/75">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.01] to-transparent pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Income Categories</span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--income)]/10 text-[var(--income)]">
-                            <TrendingUp className="h-4 w-4" aria-hidden="true" />
-                        </div>
-                    </div>
-                    <div className="relative mb-2">
-                        <span className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                            {incomeCategories.length}
-                        </span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground/70">Inflow classifications</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--income)] opacity-5 blur-2xl transition-opacity duration-300 group-hover:opacity-10 pointer-events-none" />
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <span className="text-[12.5px] text-muted-foreground">Income Categories</span>
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-[var(--income)] tabular-nums">
+                        {incomeCategories.length}
+                    </span>
+                    <span className="text-xs text-muted-foreground">Inflow classifications</span>
                 </div>
 
-                {/* Expense Categories Card */}
-                <div className="group relative overflow-hidden rounded-xl border border-border/50 bg-card/50 backdrop-blur-md p-5 transition-[border-color,background-color,box-shadow] duration-200 hover:border-[var(--expense)]/20 hover:bg-card/75">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.01] to-transparent pointer-events-none" />
-                    <div className="relative flex items-center justify-between mb-3">
-                        <span className="text-sm font-medium text-muted-foreground">Expense Categories</span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--expense)]/10 text-[var(--expense)]">
-                            <TrendingDown className="h-4 w-4" aria-hidden="true" />
-                        </div>
-                    </div>
-                    <div className="relative mb-2">
-                        <span className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                            {expenseCategories.length}
-                        </span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground/70">Outflow classifications</p>
-                    <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--expense)] opacity-5 blur-2xl transition-opacity duration-300 group-hover:opacity-10 pointer-events-none" />
+                <div className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/35 min-w-0">
+                    <span className="text-[12.5px] text-muted-foreground">Expense Categories</span>
+                    <span className="block truncate text-[22px] font-semibold tracking-[-0.02em] leading-[1.15] text-[var(--expense)] tabular-nums">
+                        {expenseCategories.length}
+                    </span>
+                    <span className="text-xs text-muted-foreground">Outflow classifications</span>
                 </div>
             </div>
 
@@ -570,25 +522,22 @@ function CategoryTile({
 }) {
     const IconComponent = iconMap[category.icon] || Tag
     return (
-        // Hover styling is pure CSS: --tile-color drives both the border and
-        // the soft glow so no JS mouseenter/mouseleave mutation is needed.
         <div
-            className="group/tile relative flex items-center justify-between overflow-hidden rounded-xl border bg-background/25 p-3.5 backdrop-blur-sm transition-[border-color,box-shadow,background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-background/40 hover:border-[var(--tile-color)] hover:shadow-[0_10px_30px_-12px_var(--tile-color)] focus-within:border-[var(--tile-color)]"
+            className="group/tile relative flex items-center justify-between overflow-hidden rounded-lg border border-border bg-background/40 p-2.5 transition-colors hover:bg-muted/40 hover:border-[var(--tile-color)] focus-within:border-[var(--tile-color)]"
             style={
                 {
-                    borderColor: `${category.color}30`,
                     '--tile-color': category.color,
                 } as React.CSSProperties
             }
         >
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
                 <div
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover/tile:scale-105"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
                     style={{ backgroundColor: `${category.color}15` }}
                 >
-                    <IconComponent className="h-4 w-4" style={{ color: category.color }} />
+                    <IconComponent className="h-3.5 w-3.5" style={{ color: category.color }} />
                 </div>
-                <span className="truncate text-sm font-bold tracking-tight text-foreground">{category.name}</span>
+                <span className="truncate text-[13.5px] font-medium text-foreground">{category.name}</span>
             </div>
             <div className="flex shrink-0 gap-0.5 opacity-60 transition-opacity duration-200 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100">
                 <Button
@@ -626,25 +575,25 @@ function CategoryTileColumn({
     onEdit: (category: Category) => void
     onRequestDelete: (category: Category) => void
 }) {
-    const { Icon, chipClass, blobClass } = TONE_STYLES[tone]
     return (
-        <section className="group surface surface-hover backdrop-blur-sm p-6 transition-[border-color,background-color] duration-200 hover:border-border/80 hover:bg-card/60">
-            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.01] to-transparent pointer-events-none" />
-            <div className="relative mb-6 flex items-center gap-2">
-                <div className={cn('rounded-xl p-2', chipClass)}>
-                    <Icon className="h-4 w-4" />
+        <section className="surface overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
+                <div className="flex items-center gap-2">
+                    <h3 className="text-[13.5px] font-semibold">
+                        {tone === 'income' ? 'Income Categories' : 'Expense Categories'}
+                    </h3>
                 </div>
-                <h3 className="text-base font-bold tracking-tight">
-                    {tone === 'income' ? 'Income Categories' : 'Expense Categories'}
-                </h3>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                    {categories.length}
+                </span>
             </div>
-            <div className="relative">
+            <div className="p-4">
                 {categories.length === 0 ? (
-                    <div className="rounded-xl border-2 border-dashed border-border/40 bg-background/25 py-12 text-center text-sm text-muted-foreground">
+                    <div className="rounded-lg border border-dashed border-border py-10 text-center text-xs text-muted-foreground">
                         No {tone} categories defined yet
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {categories.map((category) => (
                             <CategoryTile
                                 key={category.id}
@@ -656,12 +605,6 @@ function CategoryTileColumn({
                     </div>
                 )}
             </div>
-            <div
-                className={cn(
-                    'pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-5 blur-3xl transition-opacity duration-300 group-hover:opacity-10',
-                    blobClass,
-                )}
-            />
         </section>
     )
 }

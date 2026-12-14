@@ -103,7 +103,7 @@ function CategoryTooltip({
 	const data = payload[0]?.payload as CategorySpend | undefined;
 	if (!data) return null;
 	return (
-		<div className="bg-popover/95 backdrop-blur-sm border border-border rounded-lg shadow-xl p-3 min-w-[170px] z-50">
+		<div className="bg-popover border border-border rounded-lg shadow-[var(--shadow-md)] p-2.5 min-w-[170px] z-50">
 			<div className="flex items-center gap-2 mb-1.5 border-b border-border pb-1.5">
 				<span
 					className="h-2.5 w-2.5 rounded-full shrink-0"
@@ -490,9 +490,8 @@ export function Reports() {
 			)}
 
 			{/* Period selector */}
-			<div className="group surface surface-hover backdrop-blur-sm p-6 transition duration-300 hover:border-border hover:bg-card/80">
-				<div className="surface-sheen absolute inset-0 pointer-events-none" />
-				<div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+			<div className="surface p-3.5">
+				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<div className="flex items-center gap-2">
 						<Button
 							variant={viewMode === "month" ? "default" : "ghost"}

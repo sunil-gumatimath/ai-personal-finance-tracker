@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Bar, BarChart, XAxis, YAxis, CartesianGrid } from 'recharts'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { usePreferences } from '@/hooks/usePreferences'
-import { TrendingUp, TrendingDown, ChartLine, Plus } from 'lucide-react'
+import { ChartLine, Plus } from 'lucide-react'
 import {
     type ChartConfig,
     ChartContainer,
@@ -78,9 +78,8 @@ const CustomTooltip = ({
     const net = income - expenses
     const monthSavingsRate = income > 0 ? (net / income) * 100 : 0
 
-    // Solid popover surface to match BudgetOverview's tooltip.
     return (
-        <div className="bg-popover/95 backdrop-blur-sm border border-border rounded-lg shadow-xl p-3 min-w-[200px] flex flex-col gap-2 z-50">
+        <div className="bg-popover border border-border rounded-lg shadow-[var(--shadow-md)] p-2.5 min-w-[190px] flex flex-col gap-1.5 z-50">
             <div className="text-xs font-semibold text-muted-foreground border-b border-border pb-1.5 mb-0.5">
                 {label} Overview
             </div>
@@ -154,71 +153,60 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
     const chartAriaLabel = 'Bar chart comparing monthly income and expenses over the last six months'
 
     return (
-        <Card className="border border-border bg-card relative z-10">
-            <CardHeader className="pb-4">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <CardTitle className="text-base font-semibold">Income vs Expenses</CardTitle>
-                        <CardDescription className="text-xs">Last 6 months overview</CardDescription>
+        <Card className="gap-0 py-0 overflow-hidden relative z-10">
+            <CardHeader className="px-4 py-3 border-b border-border/70">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                        <CardTitle className="text-[13.5px] font-semibold">Income vs Expenses</CardTitle>
+                        <span className="text-xs text-muted-foreground">6 months</span>
                     </div>
                     {!isLoading && (
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
-                            {/* Static summary pills — informational, so no hover/scale affordances */}
-                            <div className={cn(
-                                "flex items-center gap-1.5 px-3 py-1 rounded-full border font-semibold",
-                                netFlow >= 0
-                                    ? "bg-[var(--income)]/10 text-[var(--income)] border-[var(--income)]/20"
-                                    : "bg-[var(--expense)]/10 text-[var(--expense)] border-[var(--expense)]/20"
+                        <div className="flex flex-wrap items-center gap-3 text-xs">
+                            <span className={cn(
+                                "font-medium tabular-nums",
+                                netFlow >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
                             )}>
-                                {netFlow >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
-                                <span className="tabular-nums">{netFlow >= 0 ? 'Net Inflow' : 'Net Outflow'}: {formatCurrency(Math.abs(netFlow))}</span>
-                            </div>
-                            <div className="flex items-center gap-1 px-3 py-1 rounded-full border border-border/20 bg-muted/40 font-semibold text-muted-foreground">
-                                <span className="tabular-nums">{formatPercent(savingsRate, 0, locale)} Savings Rate</span>
+                                {netFlow >= 0 ? 'Net +' : 'Net -'}{formatCurrency(Math.abs(netFlow))}
+                            </span>
+                            <span className="text-muted-foreground tabular-nums">
+                                {formatPercent(savingsRate, 0, locale)} saved
+                            </span>
+                            <div className="inline-flex items-center rounded-md bg-muted p-0.5 gap-0.5">
+                                <button
+                                    type="button"
+                                    onClick={() => toggleSeries('income')}
+                                    aria-pressed={visibleSeries.income}
+                                    className={cn(
+                                        "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-medium transition-colors cursor-pointer",
+                                        visibleSeries.income
+                                            ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06),0_0_0_1px_var(--border)]"
+                                            : "text-muted-foreground hover:text-foreground opacity-60"
+                                    )}
+                                >
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--income)]" />
+                                    Income
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => toggleSeries('expenses')}
+                                    aria-pressed={visibleSeries.expenses}
+                                    className={cn(
+                                        "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-medium transition-colors cursor-pointer",
+                                        visibleSeries.expenses
+                                            ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06),0_0_0_1px_var(--border)]"
+                                            : "text-muted-foreground hover:text-foreground opacity-60"
+                                    )}
+                                >
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--expense)]" />
+                                    Expenses
+                                </button>
                             </div>
                         </div>
                     )}
                 </div>
-
-                {/* Interactive Toggles & Legend */}
-                {!isLoading && (
-                    <div className="flex items-center gap-3 pt-3 mt-1 border-t border-border/5">
-                        {/* Series Toggles (Legend) */}
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => toggleSeries('income')}
-                                aria-pressed={visibleSeries.income}
-                                className={cn(
-                                    "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                    visibleSeries.income
-                                        ? "bg-[var(--income)]/10 border-[var(--income)]/20 text-[var(--income)] font-semibold shadow-xs"
-                                        : "bg-transparent border-transparent text-muted-foreground opacity-40 hover:opacity-75"
-                                )}
-                            >
-                                <span className="h-2 w-2 rounded-full bg-[var(--income)]" />
-                                Income
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => toggleSeries('expenses')}
-                                aria-pressed={visibleSeries.expenses}
-                                className={cn(
-                                    "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                                    visibleSeries.expenses
-                                        ? "bg-[var(--expense)]/10 border-[var(--expense)]/20 text-[var(--expense)] font-semibold shadow-xs"
-                                        : "bg-transparent border-transparent text-muted-foreground opacity-40 hover:opacity-75"
-                                )}
-                            >
-                                <span className="h-2 w-2 rounded-full bg-[var(--expense)]" />
-                                Expenses
-                            </button>
-                        </div>
-                    </div>
-                )}
             </CardHeader>
 
-            <CardContent>
+            <CardContent className="p-4">
                 {isLoading ? (
                     /* Loading skeleton mirrors the ~300px chart block */
                     <div className="h-[300px] w-full rounded-xl bg-muted/30 p-4 flex flex-col justify-end gap-2" aria-hidden="true">
