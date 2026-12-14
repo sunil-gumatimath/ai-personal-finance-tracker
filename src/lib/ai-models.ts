@@ -4,7 +4,7 @@
  * any model outside this list, so keeping the two in sync is what makes the
  * "free models only" guarantee hold.
  *
- * The five best $0-priced models from Kilo Gateway's catalog, picked by
+ * The best $0-priced models from Kilo Gateway's catalog, picked by
  * benchmarking finance arithmetic, JSON extraction, and streamed chat on this
  * app's prompts. The catalog changes occasionally; the server list can also be
  * overridden with the KILOCODE_FREE_MODELS env var.
@@ -35,11 +35,11 @@ export const FREE_AI_MODELS: FreeAiModel[] = [
 			"NVIDIA 550B flagship MoE — consistent, precise analysis; slower structured output.",
 	},
 	{
-		id: "baidu/ernie-5.5-flash-preview:free",
-		label: "ERNIE 5.5 Flash Preview (Free)",
+		id: "meta/muse-ember-1.1:free",
+		label: "Muse Ember 1.1 (Free)",
 		context: "1M",
 		description:
-			"Baidu 280B model — strong knowledge work and deep research; preview capacity limits.",
+			"Meta's lightweight execution model — fast, accurate JSON extraction in benchmarks.",
 	},
 	{
 		id: "nvidia/nemotron-3.5-super-vl:free",
@@ -54,6 +54,13 @@ export const FREE_AI_MODELS: FreeAiModel[] = [
 		context: "256K",
 		description:
 			"Fast NVIDIA compact multimodal model — low latency for instant chat.",
+	},
+	{
+		id: "upstage/solar-mini-4-5-free",
+		label: "Solar Mini 4.5 (Free)",
+		context: "524K",
+		description:
+			"Upstage compact MoE (3B active) — fastest option for simple queries.",
 	},
 ];
 

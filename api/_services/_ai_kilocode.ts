@@ -15,7 +15,7 @@ interface FreeModel {
 }
 
 /**
- * The five best $0-priced ("free") models from Kilo's live catalog
+ * The best $0-priced ("free") models from Kilo's live catalog
  * (https://api.kilo.ai/api/gateway/v1/models, entries with `isFree: true`).
  * Picked by benchmarking the free pool on this app's actual jobs: finance
  * arithmetic, JSON extraction for insights, and streamed chat latency.
@@ -37,9 +37,12 @@ interface FreeModel {
  *   unpredictable model per request in benchmarks.
  * - `recursive/flint-v1.1:free` — rejects requests with reasoning disabled and
  *   spent the whole token budget on reasoning in benchmarks.
+ * - `z-ai/glm-5.3:free` — reasoning is mandatory on this endpoint; every
+ *   request in this app sends `reasoning: { enabled: false }`, so it 400s.
+ * - `baidu/ernie-5.5-flash-preview(:free)` — left the free tier; now paid.
  *
  * Ordered by recommended usage: the default first, then the strongest
- * alternatives (NVIDIA and Baidu models), then faster multimodal options.
+ * alternatives, then faster multimodal/compact options.
  */
 const FREE_MODELS: FreeModel[] = [
 	{
@@ -57,11 +60,11 @@ const FREE_MODELS: FreeModel[] = [
 			"NVIDIA 550B flagship MoE — consistent, precise analysis; slower structured output.",
 	},
 	{
-		id: "baidu/ernie-5.5-flash-preview:free",
-		label: "ERNIE 5.5 Flash Preview (Free)",
+		id: "meta/muse-ember-1.1:free",
+		label: "Muse Ember 1.1 (Free)",
 		context: "1M",
 		description:
-			"Baidu 280B model — strong knowledge work and deep research; preview capacity limits.",
+			"Meta's lightweight execution model — fast, accurate JSON extraction in benchmarks.",
 	},
 	{
 		id: "nvidia/nemotron-3.5-super-vl:free",
@@ -76,6 +79,13 @@ const FREE_MODELS: FreeModel[] = [
 		context: "256K",
 		description:
 			"Fast NVIDIA compact multimodal model — low latency for instant chat.",
+	},
+	{
+		id: "upstage/solar-mini-4-5-free",
+		label: "Solar Mini 4.5 (Free)",
+		context: "524K",
+		description:
+			"Upstage compact MoE (3B active) — fastest option for simple queries.",
 	},
 ];
 
