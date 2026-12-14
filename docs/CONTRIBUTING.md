@@ -1,24 +1,26 @@
 # Contributing
 
-## Prerequisites
+## Set up the project
 
-- **Bun 1.3.x** or later
-- **Node.js 24** (matches `.nvmrc` and CI/Vercel build tooling)
-- **Neon PostgreSQL** database (or `USE_MOCK_DB=true` for stateless local API work)
-
-## Local setup
+Install Bun 1.3 or later. Node.js 24 matches the repository's `.nvmrc`, CI, and Vercel build tooling.
 
 ```bash
 bun install
 cp .env.example .env
+```
+
+In PowerShell, use `Copy-Item .env.example .env` for the second command. Configure the Neon database and Neon Auth values in `.env`, then apply the schema and start the app:
+
+```bash
+bun scripts/migrate.ts
 bun run dev
 ```
 
-Set `NEON_DATABASE_URL`, `NEON_AUTH_URL`, `AUTH_SECRET`, and `API_KEY_ENCRYPTION_SECRET` for persistent database storage, or `USE_MOCK_DB=true` to run without a database. Also set `ALLOW_INSECURE_COOKIES=true` when serving locally over plain `http://localhost`. See [`.env.example`](../.env.example) for all environment variables.
+See the [README](../README.md) for the full local setup and [`.env.example`](../.env.example) for the environment-variable reference. `USE_MOCK_DB=true` returns empty, non-persistent database results; use Neon for sign-in and end-to-end testing.
 
-## Validation
+## Verify changes
 
-Run the full CI verification suite locally before opening a pull request:
+Run the relevant checks before opening a pull request. The CI workflow runs:
 
 ```bash
 bun run lint
@@ -28,33 +30,33 @@ bun test --coverage
 bun run build
 ```
 
-Targeted development commands:
+For focused development, Bun can run an individual test file:
 
 ```bash
 bun test api/_routes/accounts.routes.test.ts
-bun run api
-bun run vite
-bun run preview
 ```
 
-## Database migrations
+Other useful commands are `bun run api`, `bun run vite`, and `bun run preview`.
 
-1. Add DDL changes as a new numbered, idempotent SQL file under [`database/migrations/`](../database/migrations/).
-2. Apply pending migrations in order:
+## Database changes
 
-```bash
-bun scripts/migrate.ts
-```
+1. Add a new numbered SQL file under [`database/migrations/`](../database/migrations/); do not edit an already-applied migration to change deployed schema.
+2. Keep migration statements safe to retry. The runner sends statements individually through Neon’s HTTP driver, so a failed file may already have committed earlier statements.
+3. Apply pending migrations with `bun scripts/migrate.ts`. To intentionally re-apply one file, pass its path and `--force`.
 
-Applied filenames are tracked in `schema_migrations`. Because the migration runner does not wrap files in a single transaction, fix and re-run a failed migration (or pass `<file.sql> --force` if needed). Never provision from `database/schema.sql`, which is a console dump without triggers, foreign keys, CHECK constraints, or staged RLS policies.
+`database/schema.sql` is a reference dump, not the canonical schema for new environments.
 
 ## Code conventions
 
-- **Frontend layout**: Pages live in `src/pages/` and register routes/titles in [`src/app/App.tsx`](../src/app/App.tsx) and [`src/pages/index.ts`](../src/pages/index.ts). Feature-specific modules belong in `src/features/<feature>/`; shared chrome and Radix primitives belong in `src/components/`.
-- **Backend layout**: Register endpoints in [`api/_routes/index.ts`](../api/_routes/index.ts) so [`api/handler.ts`](../api/handler.ts) and [`api/_server.ts`](../api/_server.ts) remain identical. Keep HTTP/auth parsing in `_routes/`, validation/math in `_domain/`, business logic in `_services/`, and SQL in `_repositories/`.
-- **Tenant isolation**: Scope every tenant-owned query by the authenticated `user_id` and return `404` (never `403`) for resources owned by another user.
-- **Formatting & errors**: Route all currency and date display through shared preference helpers (`usePreferences`, `src/lib/format-date.ts`) so privacy mode (`hideBalances`) holds everywhere, and keep raw internal errors out of API responses.
+- Put route-level screens in `src/pages/`, feature-specific UI in `src/features/<feature>/`, and shared layout or primitives in `src/components/`.
+- Register API endpoints in `api/_routes/index.ts` so the Bun and Vercel runtimes use the same route handlers.
+- Keep request/response handling in route modules, reusable validation and financial rules in `api/_domain/`, business logic in `api/_services/`, and SQL in `api/_repositories/`.
+- Scope tenant-owned database operations to the authenticated user. Preserve the existing not-found behavior for resources the user does not own.
+- Use the shared preference-aware date and currency formatters for displayed financial values.
+- Keep API keys and other secrets out of client responses and logs.
 
-## Pull requests
+## Documentation and pull requests
 
-Complete the checklist in [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md). Document user-facing changes, API contract updates ([`docs/API.md`](./API.md)), or schema migrations in the same pull request.
+Update the relevant guide when changing an API contract, environment variable, setup command, data migration, or user-facing behavior. Keep the [API reference](./API.md) aligned with the route handlers and the [architecture guide](./ARCHITECTURE.md) aligned with the runtime.
+
+Complete the checklist in the [pull request template](../.github/PULL_REQUEST_TEMPLATE.md).

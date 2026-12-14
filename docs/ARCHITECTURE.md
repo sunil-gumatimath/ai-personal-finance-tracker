@@ -1,82 +1,58 @@
 # Architecture
 
-## Runtime overview
+## Runtime flow
 
-Finance Tracker is a full-stack TypeScript application with shared routing and domain rules across local development and Vercel production:
-
-- **Frontend**: React 18, TypeScript 5.9, React Router DOM 7, Tailwind CSS 4, Radix UI primitives, and Recharts.
-- **Dev & Build Tooling**: Vite 6 with `vite-plugin-pwa` (injects/builds PWA assets and proxies `/api` and `/neon-auth` during development).
-- **Backend Runtime**: Bun `>=1.3` runs `api/_server.ts`, tests (`bun test`), and SQL migrations (`scripts/migrate.ts`). In production, Vercel routes `/api/*` and `/neon-auth/auth/*` to [`api/handler.ts`](../api/handler.ts).
-- **Database & Identity**: Neon PostgreSQL (`@neondatabase/serverless`) and Neon Auth (`@neondatabase/auth`) using an HttpOnly `pft_session` cookie.
-
-## Frontend structure
+The app is a React single-page application backed by a shared TypeScript API:
 
 ```text
-src/
-├── app/         Entrypoint (main.tsx) and route definitions (App.tsx)
-├── pages/       Lazy-loaded route pages & canonical route metadata (pages/index.ts)
-├── features/    Feature-scoped UI, hooks, and helpers (accounts, dashboard, debts, system-logs, transactions)
-├── components/  Shared shell (layout/), system chrome (system/), and UI primitives (ui/)
-├── contexts/    AuthContext (session bootstrap) & PreferencesContext (currency, date format, privacy, theme accent)
-├── hooks/       Cross-feature hooks (useAIInsights, useDebts, usePreferences, useSystemLogs, use-mobile, use-sidebar)
-├── lib/         Typed API client, auth client, AI model allowlist, debt simulation, CSV/PDF/date/number utilities
-└── types/       Shared API, database row, and preference TypeScript types
+Browser (React/Vite)
+  └── /api/* ──> route registry ──> route handler ──> service/domain code ──> Neon PostgreSQL
 ```
 
-### Routing & resilience
+In local development, `scripts/dev.ts` starts the Bun server in `api/_server.ts` and the Vite frontend. Vite proxies `/api` to the Bun server and proxies `/neon-auth` to the configured Neon Auth upstream. In production, `vercel.json` rewrites `/api/*` and `/neon-auth/auth/*` to `api/handler.ts`. Both API entry points resolve application endpoints through `api/_routes/index.ts`.
 
-- **Public routes**: `/login`, `/signup`, `/forgot-password` (eagerly loaded).
-- **Protected routes** (wrapped in `ProtectedRoute` + `ErrorBoundary` + `MainLayout`): `/`, `/digest`, `/transactions`, `/reports`, `/calendar`, `/budgets`, `/goals`, `/debts`, `/categories`, `/accounts`, `/settings`, and `/system-logs`.
-- **Stale-chunk recovery**: `lazyWithRetry` in [`src/pages/index.ts`](../src/pages/index.ts) intercepts dynamic import failures after a deploy, unregisters stale service workers, clears browser caches, and triggers a bounded one-time reload.
-- **Canonical route metadata**: `ROUTE_TITLES` and `ROUTE_SUBTITLES` in [`src/pages/index.ts`](../src/pages/index.ts) drive document titles, sidebar labels, header breadcrumbs, and `<PageHeading />` uniformly.
+The frontend is defined in `src/app/App.tsx`. Login, signup, and password recovery are public routes; the dashboard, transactions, reports, calendar, budgets, goals, debts, accounts, categories, settings, AI digest, and system logs are behind the authenticated layout. Pages are lazy-loaded. The layout uses a desktop sidebar and a compact mobile bottom bar with a link to the full navigation menu.
 
-### Visualization & formatting layer
+## API request path
 
-- Charts use Recharts wrapped in [`src/components/ui/chart.tsx`](../src/components/ui/chart.tsx) across three high-signal views:
-  - **Dashboard**: `BudgetLimitsCard` (sorted budget progress bars), `BudgetOverview` (top-category donut chart + tail grouping), and `SpendingChart` (6-month Income vs. Expenses grouped bars).
-  - **Reports**: Trailing-12-month `ComposedChart` (Income bars, Expense bars, Net Savings line) and period Spending by Category horizontal bar chart.
-  - **Debts**: Interactive Payoff Planner `LineChart` simulating Minimums, Snowball, and Avalanche balances (`StrategyDialog`).
-- Privacy masking (`hideBalances`) and regional formatting (`currency`, `dateFormat`) are enforced centrally inside currency/date formatters so every card, table, calendar cell, and chart axis respects user preferences automatically.
+1. The frontend calls same-origin `/api/*` endpoints through the typed client in `src/lib/api-client.ts`.
+2. The Bun or Vercel entry point applies CORS checks, security headers, request-size limits, and configured rate limits.
+3. Authenticated handlers resolve the session user from the `pft_session` cookie (or a bearer token where supported).
+4. Route handlers validate input and call domain, service, and repository modules. Repository queries use Neon’s serverless HTTP driver.
+5. AI routes use a per-user KiloCode key or the server `KILOCODE_API_KEY`. The natural-language transaction parser returns a draft; the user reviews and saves it through the regular transaction flow.
 
-## API structure
+`api/handler.ts` is the production serverless entry point. The `/api/ws-logs` WebSocket is only available from the local Bun server; production system logs use the HTTP API.
+
+## Data and migrations
+
+`database/migrations/` is the canonical schema history. `bun scripts/migrate.ts` sorts the SQL files by name, applies each statement through the Neon HTTP driver, and tracks completed file versions in `schema_migrations`. Since statements are individually committed, a failed migration file can be partially applied.
+
+The main data areas are users and profiles, accounts, categories, transactions, budgets, goals, debts and payments, AI insights and digests, system logs, and rate-limit records. Database triggers maintain account balances from transactions and debt balances from principal payments.
+
+Migration `007_row_level_security_staged.sql` defines RLS policies but does not enable them. Current isolation depends on authenticated user checks and user-scoped application queries. Enabling RLS requires transaction-scoped user context and an application database role that does not bypass RLS; the stateless Neon HTTP query path does not currently set that context.
+
+`USE_MOCK_DB=true` is a development-only path that returns empty, non-persistent query results. It does not provide a substitute for Neon Auth or a realistic end-to-end app environment.
+
+## AI and user preferences
+
+The optional AI integration powers assistant chat, transaction parsing, digests, and insights. Chat can stream newline-delimited JSON; transaction parsing does not write a transaction to the database. Insights can fall back to rule-based detection when no AI key is configured.
+
+User preferences and currency are stored with the profile. User-provided KiloCode API keys are encrypted at rest using `API_KEY_ENCRYPTION_SECRET` and removed from profile responses; clients receive only whether a key is configured. The application-wide preference layer formats currencies and dates and applies balance visibility across the UI.
+
+## Source map
 
 ```text
-api/
-├── _config/        Server limits, CORS allowlist resolution, security headers
-├── _domain/        Pure validation & finance/AI domain rules
-├── _errors/        AppError hierarchy (ValidationError, NotFoundError, etc.)
-├── _middleware/    Sliding-window + PostgreSQL-backed rate limiting
-├── _repositories/  Parameterized Neon SQL queries & query builder
-├── _routes/        HTTP route handlers & central route registry (index.ts)
-├── _services/      Auth, Neon Auth proxy, ownership, audit logging, AI gateway, digest & finance services
-├── _utils/         AES encryption, body size limits, money/date helpers, response helpers
-├── handler.ts      Vercel serverless entrypoint (single deployed function)
-├── _server.ts      Local Bun HTTP + WebSocket server (/api/ws-logs)
-└── tsconfig.json
+src/app/                 Browser entry point and protected route table
+src/pages/               Route-level screens
+src/features/            Feature-specific components and hooks
+src/components/          Shared layout, accessibility, and UI primitives
+src/contexts/             Authentication and user preference state
+src/lib/                  API client, formatting, exports, and UI helpers
+api/_routes/              HTTP handlers and shared route registry
+api/_domain/              Validation and finance/AI rules
+api/_services/            Authentication, business logic, and AI integration
+api/_repositories/        Database access
+api/_config/              CORS, security headers, and rate-limit configuration
+database/migrations/      Canonical database schema changes
+scripts/                  Local runner and migration runner
 ```
-
-Underscore-prefixed folders (`_routes/`, `_services/`, etc.) are ignored by Vercel function discovery, keeping the production backend inside one serverless function (`api/handler.ts`). Both `api/handler.ts` and `api/_server.ts` resolve handlers through [`api/_routes/index.ts`](../api/_routes/index.ts).
-
-## Request & AI data flow
-
-1. Client calls `/api/*` with credentials via [`src/lib/api-client.ts`](../src/lib/api-client.ts).
-2. Entrypoint checks CORS origin, applies security headers, and enforces route-level rate limits (keyed by canonical route registry key).
-3. Auth middleware resolves the authenticated `user_id` from the `pft_session` cookie (or `CRON_SECRET` for `/api/cron`).
-4. Route handlers validate payloads through `api/_domain/*`, enforce ownership/tenant isolation in `api/_services/*` and `api/_repositories/*`, and execute parameterized Neon SQL queries.
-5. **AI endpoints** (`/api/ai/chat`, `/api/ai/parse-transaction`, `/api/ai/digest`, `/api/ai/insights`) call KiloCode Gateway with server-decrypted user keys (or `KILOCODE_API_KEY` env fallback), enforcing the curated free-model allowlist (`api/_services/_ai_kilocode.ts`). Chat supports NDJSON streaming; `/api/ai/insights` falls back to rule-based detection when no key is configured.
-
-## Database, triggers, and isolation
-
-Canonical schema history lives in `database/migrations/001_initial_schema.sql` through `009_fix_debt_balance_trigger.sql`, applied in order by `bun scripts/migrate.ts` (tracked in `schema_migrations`):
-
-- **Primary tables**: `users`, `profiles`, `accounts`, `categories`, `transactions`, `budgets`, `goals`, `debts`, `debt_payments`, `ai_insights`, `ai_digests`, `system_logs`, `rate_limits`.
-- **Trigger-derived balances**:
-  - `accounts.balance` is maintained by `update_account_balance` on transaction changes; `PUT /api/accounts` rejects manual balance edits.
-  - `debts.current_balance` is maintained by `update_debt_balance_on_payment` (`GREATEST(0, original_amount - SUM(debt_payments.principal_amount))`, restored in `009_fix_debt_balance_trigger.sql`).
-- **Tenant isolation & staged RLS**: Every tenant table carries `user_id`, and runtime queries scope strictly by the authenticated user ID. Migration `007_row_level_security_staged.sql` defines RLS policies (`app.current_user_id`), but `ENABLE ROW LEVEL SECURITY` remains commented out because the app uses Neon's stateless HTTP driver (`neon()`). Activating RLS requires switching to a WebSocket pool transaction wrapper with `SET LOCAL app.current_user_id` and connecting as a `NOBYPASSRLS` database role.
-
-## Security boundaries
-
-- **Sessions**: Neon Auth requests proxy through `/neon-auth/auth/*` (`vercel.json` → `api/handler.ts` → `proxyNeonAuthRequest` in production; Vite proxy in dev) so HttpOnly cookies remain same-origin.
-- **Secrets**: Per-user KiloCode API keys are AES-encrypted using `API_KEY_ENCRYPTION_SECRET` (minimum 32 chars in production, no fallback to `AUTH_SECRET`) and sanitized out of client responses (`kilocodeApiKeyConfigured` boolean only).
-- **Hardening**: Strict CORS allowlist, `4 MB` request body cap, CSP & frame/transport headers in `vercel.json`, per-IP rate limits on auth (`5/min`) and AI/cron (`20/min`), and audit logging to `system_logs`.

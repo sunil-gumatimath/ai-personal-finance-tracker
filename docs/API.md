@@ -116,7 +116,7 @@ Unless noted otherwise, endpoints return JSON. Authentication uses an HttpOnly s
 | `GET` | `/api/ai/digest` | Latest stored digest and up to 20 archived entries (`{ digest, history }`) |
 | `POST` | `/api/ai/digest` | Generate or regenerate digest (`period`: `week\|month\|year\|custom`, optional `days`, `startDate`/`endDate` `YYYY-MM-DD`, max `3650`-day span) |
 
-Chat, parse-transaction, and digest require a KiloCode API key (user preferences or `KILOCODE_API_KEY`); missing keys return `400`. Only free models in the allowlist are accepted (disallowed saved models fall back to `reflection/beam-contributor`).
+Chat, parse-transaction, and digest require a KiloCode API key (user preferences or `KILOCODE_API_KEY`); missing keys return `400`. Users can add a key under **Settings → AI Integration**. Only free models in the allowlist are accepted (disallowed saved models fall back to `reflection/beam-contributor`).
 
 ## Cron, System & Notifications
 

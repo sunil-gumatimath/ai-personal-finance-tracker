@@ -1,6 +1,15 @@
 # Changelog
 
-This changelog summarizes notable milestones on `main` from repository history. For commit-level details, run `git log --oneline`.
+This changelog highlights selected committed changes on `main`. For commit-level details, run `git log --oneline`.
+
+## 2026-12-15
+
+- Added mobile bottom navigation and refreshed the Settings page.
+- Tightened page and component spacing across the app.
+
+## 2026-12-09
+
+- Fixed theme contrast and dark-mode overrides, dropdown scroll locking, and accent synchronization.
 
 ## 2026-12-05
 
