@@ -4,20 +4,34 @@ import {
 	assertUuid,
 	computeNextDueDate,
 	normalizeTransactionLimit,
+	normalizeTransactionOffset,
+	normalizeTransactionSearch,
+	normalizeTransactionSort,
+	normalizeTransactionTypeFilter,
 	sanitizeRecurringInput,
+	transactionImportFingerprint,
+	validateBulkTransactionIds,
 	validateCreateTransactionInput,
+	validateImportTransactionsInput,
 	validateListTransactionsOptions,
 	validateUpdateTransactionInput,
 	type RecurringFrequency,
 } from "../_domain/transactions.js";
-import { assertTransactionReferencesOwned } from "./ownership.service.js";
+import { assertAccountUsable, assertTransactionReferencesOwned } from "./ownership.service.js";
 import { logEvent } from "./audit-log.service.js";
-import { query } from "../_repositories/db.js";
+import { query, queryOne } from "../_repositories/db.js";
 import {
+	batchInsertTransactions,
+	bulkCategorizeTransactions,
+	bulkDeleteTransactions,
+	countTransactions,
 	createTransaction,
 	deleteTransaction,
+	findExistingTransactionsInWindow,
 	findTransactionById,
+	findTransactionsByIds,
 	listTransactions,
+	summarizeTransactions,
 	updateTransaction,
 	type TransactionRow,
 } from "../_repositories/transactions.repository.js";
@@ -28,28 +42,126 @@ function ensureTransactionId(id: string) {
 
 export async function listUserTransactions(
 	userId: string,
-	query: Record<string, string | undefined> = {},
+	queryParams: Record<string, string | undefined> = {},
 ) {
-	const since = query.since;
-	const until = query.until;
-	const limit = normalizeTransactionLimit(query.limit);
-	validateListTransactionsOptions({ since, until, limit });
+	const since = queryParams.since;
+	const until = queryParams.until;
+	const limit = normalizeTransactionLimit(queryParams.limit);
+	const offset = normalizeTransactionOffset(queryParams.offset);
+	const type = normalizeTransactionTypeFilter(queryParams.type);
+	const q = normalizeTransactionSearch(queryParams.q);
+	const categoryId = queryParams.categoryId?.trim() || undefined;
+	const accountId = queryParams.accountId?.trim() || undefined;
+	const { sortField, sortDir } = normalizeTransactionSort(
+		queryParams.sortField,
+		queryParams.sortDir,
+	);
+	validateListTransactionsOptions({
+		since,
+		until,
+		limit,
+		offset,
+		type,
+		q,
+		categoryId,
+		accountId,
+		sortField,
+		sortDir,
+	});
 
-	const rows = await listTransactions({ userId, since, until, limit });
+	const rows = await listTransactions({
+		userId,
+		since,
+		until,
+		limit,
+		offset,
+		type,
+		q,
+		categoryId,
+		accountId,
+		sortField,
+		sortDir,
+	});
 
 	// `total_count` comes from `COUNT(*) OVER ()` in the repository, so the
 	// client can distinguish a complete result set from a truncated one
 	// instead of inferring it from the row count. `total` is the count BEFORE
 	// the limit; `truncated` says whether anything was actually dropped.
 	const totalFromWindow = rows.length > 0 ? Number(rows[0]?.total_count ?? 0) : 0;
-	const total = Number.isFinite(totalFromWindow) && totalFromWindow > 0
+	let total = Number.isFinite(totalFromWindow) && totalFromWindow > 0
 		? totalFromWindow
 		: rows.length;
+	if (rows.length === 0 && offset > 0) {
+		total = await countTransactions({
+			userId,
+			since,
+			until,
+			type,
+			q,
+			categoryId,
+			accountId,
+		});
+	}
 
 	// Strip the helper column so it never reaches the wire on a row object.
 	const transactions = rows.map(({ total_count: _totalCount, ...row }) => row);
 
-	return { transactions, total, truncated: transactions.length < total };
+	return {
+		transactions,
+		total,
+		truncated: offset + transactions.length < total,
+	};
+}
+
+export async function getTransactionSummary(
+	userId: string,
+	queryParams: Record<string, string | undefined> = {},
+) {
+	const since = queryParams.since;
+	const until = queryParams.until;
+	validateListTransactionsOptions({ since, until });
+
+	const { monthly, categories } = await summarizeTransactions({
+		userId,
+		since,
+		until,
+	});
+
+	const normalizedMonthly = monthly.map((m) => {
+		const income = Number(m.income) || 0;
+		const expenses = Number(m.expenses) || 0;
+		return {
+			month: m.month,
+			income,
+			expenses,
+			net: income - expenses,
+			count: Number(m.count) || 0,
+		};
+	});
+
+	const normalizedCategories = categories.map((c) => ({
+		category_id: c.category_id,
+		name: c.name,
+		color: c.color,
+		amount: Number(c.amount) || 0,
+		count: Number(c.count) || 0,
+	}));
+
+	const totals = normalizedMonthly.reduce(
+		(acc, m) => ({
+			income: acc.income + m.income,
+			expenses: acc.expenses + m.expenses,
+			net: acc.net + m.net,
+			count: acc.count + m.count,
+		}),
+		{ income: 0, expenses: 0, net: 0, count: 0 },
+	);
+
+	return {
+		monthly: normalizedMonthly,
+		categories: normalizedCategories,
+		totals,
+	};
 }
 
 export async function createUserTransaction(
@@ -156,6 +268,167 @@ export async function deleteUserTransaction(
 			description: oldTransaction.description,
 		},
 	});
+}
+
+export async function bulkDeleteUserTransactions(
+	req: ApiRequest,
+	userId: string,
+	rawIds: unknown,
+) {
+	const ids = validateBulkTransactionIds(rawIds);
+	const deletedCount = await bulkDeleteTransactions(userId, ids);
+
+	await logEvent(req, {
+		action: "TRANSACTIONS_BULK_DELETED",
+		resource: "transactions/bulk",
+		severity: "warning",
+		status: "success",
+		metadata: {
+			requestedCount: ids.length,
+			deletedCount,
+		},
+	});
+
+	return { deletedCount };
+}
+
+export async function bulkCategorizeUserTransactions(
+	req: ApiRequest,
+	userId: string,
+	data: Record<string, unknown>,
+) {
+	const ids = validateBulkTransactionIds(data.ids);
+	let categoryId: string | null = null;
+
+	if (data.category_id !== undefined && data.category_id !== null && data.category_id !== "") {
+		if (typeof data.category_id !== "string") {
+			throw new ValidationError("Invalid category ID");
+		}
+		assertUuid(data.category_id, "category ID");
+		categoryId = data.category_id;
+
+		const category = await queryOne<{ id: string; type: string }>(
+			"SELECT id, type FROM categories WHERE id = $1 AND user_id = $2",
+			[categoryId, userId],
+		);
+		if (!category) {
+			throw new NotFoundError("Category not found");
+		}
+
+		const existingRows = await findTransactionsByIds(userId, ids);
+		const invalidRow = existingRows.find((r) => r.type !== category.type);
+		if (invalidRow) {
+			throw new ValidationError(
+				`Cannot assign a ${category.type} category to ${invalidRow.type} transactions`,
+			);
+		}
+	}
+
+	const updatedCount = await bulkCategorizeTransactions(userId, ids, categoryId);
+
+	await logEvent(req, {
+		action: "TRANSACTIONS_BULK_CATEGORIZED",
+		resource: "transactions/bulk",
+		severity: "info",
+		status: "success",
+		metadata: {
+			requestedCount: ids.length,
+			updatedCount,
+			categoryId,
+		},
+	});
+
+	return { updatedCount };
+}
+
+export async function importUserTransactions(
+	req: ApiRequest,
+	userId: string,
+	data: Record<string, unknown>,
+) {
+	const { account_id, skipDuplicates, rows } = validateImportTransactionsInput(data);
+
+	const account = await queryOne<{ id: string; is_active: boolean }>(
+		"SELECT id, is_active FROM accounts WHERE id = $1 AND user_id = $2",
+		[account_id, userId],
+	);
+	assertAccountUsable(account, "Account");
+
+	const referencedCategoryIds = new Set(
+		rows.map((r) => r.category_id).filter((id): id is string => Boolean(id)),
+	);
+	if (referencedCategoryIds.size > 0) {
+		const { rows: userCategories } = await query<{ id: string; type: string }>(
+			"SELECT id, type FROM categories WHERE user_id = $1 AND id = ANY($2::uuid[])",
+			[userId, [...referencedCategoryIds]],
+		);
+		const catTypeById = new Map(userCategories.map((c) => [c.id, c.type]));
+		for (const row of rows) {
+			if (!row.category_id) continue;
+			const catType = catTypeById.get(row.category_id);
+			if (!catType) {
+				throw new NotFoundError("Category not found");
+			}
+			if (catType !== row.type) {
+				throw new ValidationError(
+					`A ${row.type} transaction cannot use a ${catType} category`,
+				);
+			}
+		}
+	}
+
+	const dates = rows.map((r) => r.date).sort();
+	const minDate = dates[0];
+	const maxDate = dates[dates.length - 1];
+
+	const seen = new Set<string>();
+	if (skipDuplicates) {
+		const existing = await findExistingTransactionsInWindow(
+			userId,
+			account_id,
+			minDate,
+			maxDate,
+		);
+		for (const row of existing) {
+			seen.add(transactionImportFingerprint(row));
+		}
+	}
+
+	const toInsert: typeof rows = [];
+	let skippedDuplicates = 0;
+
+	for (const row of rows) {
+		if (skipDuplicates) {
+			const fp = transactionImportFingerprint(row);
+			if (seen.has(fp)) {
+				skippedDuplicates += 1;
+				continue;
+			}
+			seen.add(fp);
+		}
+		toInsert.push(row);
+	}
+
+	const inserted = await batchInsertTransactions(userId, account_id, toInsert);
+
+	await logEvent(req, {
+		action: "TRANSACTIONS_IMPORTED",
+		resource: `accounts/${account_id}`,
+		severity: "info",
+		status: "success",
+		metadata: {
+			accountId: account_id,
+			submitted: rows.length,
+			imported: inserted.length,
+			skippedDuplicates,
+		},
+	});
+
+	return {
+		imported: inserted.length,
+		skippedDuplicates,
+		transactions: inserted,
+	};
 }
 
 // ---------------------------------------------------------------------------

@@ -31,6 +31,11 @@ const service = mockService("../_services/accounts.service.js", {
 		balance: "150.00",
 	}),
 	deleteUserAccount: async () => undefined,
+	reconcileUserAccount: async () => ({
+		account: { id: "acc-1", name: "Checking", balance: "250.00" },
+		adjustmentTransaction: { id: "tx-adj", type: "income", amount: "150.00" },
+		difference: 150,
+	}),
 });
 const { default: handler } = await import("./accounts.routes.js");
 
@@ -206,5 +211,40 @@ describe("GET /api/accounts?action=linked-count", () => {
 		);
 		expect(captured.statusCode).toBe(200);
 		expect(captured.body).toEqual({ count: 3 });
+	});
+});
+
+describe("POST /api/accounts?action=reconcile", () => {
+	test("400 when id is missing", async () => {
+		authMock.mockImplementation(() => Promise.resolve("user-123"));
+		const { res, captured } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "reconcile" },
+				body: { targetBalance: 250 },
+			}),
+			res,
+		);
+		expect(captured.statusCode).toBe(400);
+		expect(captured.body).toEqual({ error: "Missing account id" });
+	});
+
+	test("reconciles account balance and returns adjustment transaction", async () => {
+		authMock.mockImplementation(() => Promise.resolve("user-123"));
+		const { res, captured } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "reconcile", id: "acc-1" },
+				body: { targetBalance: 250 },
+			}),
+			res,
+		);
+		expect(captured.statusCode).toBe(200);
+		expect(captured.body).toMatchObject({
+			difference: 150,
+			account: { id: "acc-1", balance: "250.00" },
+		});
 	});
 });

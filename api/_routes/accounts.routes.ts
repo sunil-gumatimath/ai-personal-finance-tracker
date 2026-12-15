@@ -5,6 +5,7 @@ import {
   deleteUserAccount,
   getLinkedTransactionCount,
   listUserAccounts,
+  reconcileUserAccount,
   updateUserAccount,
 } from "../_services/accounts.service.js";
 import { sendApiError } from "../_utils/respond.js";
@@ -32,6 +33,27 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       res.status(200).json({ count });
     } catch (error) {
       console.error("Accounts linked-count error:", error);
+      sendApiError(res, error);
+    }
+    return;
+  }
+
+  if (req.query?.action === "reconcile") {
+    if (req.method !== "POST") {
+      res.status(405).json({ error: "Method not allowed" });
+      return;
+    }
+
+    try {
+      const accountId = req.query.id;
+      if (!accountId || typeof accountId !== "string") {
+        res.status(400).json({ error: "Missing account id" });
+        return;
+      }
+      const result = await reconcileUserAccount(req, userId, accountId, req.body || {});
+      res.status(200).json(result);
+    } catch (error) {
+      console.error("Accounts reconcile error:", error);
       sendApiError(res, error);
     }
     return;

@@ -15,9 +15,21 @@ import {
 // that file's import bindings.
 const service = mockService("../_services/transactions.service.js", {
 	listUserTransactions: async () => [],
+	getTransactionSummary: async () => ({
+		monthly: [],
+		categories: [],
+		totals: { income: 0, expenses: 0, net: 0, count: 0 },
+	}),
 	createUserTransaction: async () => ({ id: "tx-new" }),
 	updateUserTransaction: async () => ({ id: "tx-upd" }),
 	deleteUserTransaction: async () => undefined,
+	bulkDeleteUserTransactions: async () => ({ deletedCount: 0 }),
+	bulkCategorizeUserTransactions: async () => ({ updatedCount: 0 }),
+	importUserTransactions: async () => ({
+		imported: 0,
+		skippedDuplicates: 0,
+		transactions: [],
+	}),
 	listUsersWithDueRecurring: async () => ["user-1", "user-2"],
 	processDueRecurringTransactions: async () => ({
 		created: [{ id: "occ-1" }],

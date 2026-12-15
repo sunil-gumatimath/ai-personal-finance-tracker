@@ -102,6 +102,18 @@ export interface LinkedCountResponse {
 	count: number;
 }
 
+export interface AccountReconcilePayload {
+	targetBalance: number;
+	date?: string;
+	description?: string;
+}
+
+export interface AccountReconcileResponse {
+	account: Account;
+	adjustmentTransaction: Transaction | null;
+	difference: number;
+}
+
 // ─── Categories ──────────────────────────────────────────────────────────────
 
 export interface CategoriesListResponse {
@@ -128,6 +140,61 @@ export interface TransactionsListResponse {
 	total?: number;
 	/** True when `limit` dropped rows, i.e. this is a partial view. */
 	truncated?: boolean;
+}
+
+export interface TransactionSummaryMonthlyPoint {
+	month: string;
+	income: number;
+	expenses: number;
+	net: number;
+	count: number;
+}
+
+export interface TransactionSummaryCategoryPoint {
+	category_id: string | null;
+	name: string;
+	color: string | null;
+	amount: number;
+	count: number;
+}
+
+export interface TransactionsSummaryResponse {
+	monthly: TransactionSummaryMonthlyPoint[];
+	categories: TransactionSummaryCategoryPoint[];
+	totals: {
+		income: number;
+		expenses: number;
+		net: number;
+		count: number;
+	};
+}
+
+export interface BulkDeleteTransactionsResponse {
+	deletedCount: number;
+}
+
+export interface BulkCategorizeTransactionsResponse {
+	updatedCount: number;
+}
+
+export interface ImportTransactionRowPayload {
+	date: string;
+	description: string;
+	amount: number;
+	type: Transaction["type"];
+	category_id?: string | null;
+}
+
+export interface ImportTransactionsPayload {
+	account_id: string;
+	rows: ImportTransactionRowPayload[];
+	skipDuplicates?: boolean;
+}
+
+export interface ImportTransactionsResponse {
+	imported: number;
+	skippedDuplicates: number;
+	transactions: Transaction[];
 }
 
 export interface TransactionResponse {

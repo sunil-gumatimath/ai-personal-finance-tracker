@@ -1,8 +1,12 @@
 import { getAuthedUserId } from "../_services/auth.service.js";
 import type { ApiRequest, ApiResponse } from "../_utils/types.js";
 import {
+	bulkCategorizeUserTransactions,
+	bulkDeleteUserTransactions,
 	createUserTransaction,
 	deleteUserTransaction,
+	getTransactionSummary,
+	importUserTransactions,
 	listUserTransactions,
 	processDueRecurringTransactions,
 	updateUserTransaction,
@@ -51,6 +55,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 	}
 
 	if (req.method === "GET") {
+		if (req.query?.action === "summary") {
+			try {
+				const summary = await getTransactionSummary(userId, req.query);
+				res.status(200).json(summary);
+			} catch (error) {
+				console.error("Transactions summary error:", error);
+				sendApiError(res, error);
+			}
+			return;
+		}
+
 		try {
 			// `total` / `truncated` let the client tell a complete set from a
 			// capped one. Reports and the Transactions page both display a
@@ -68,6 +83,52 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 	}
 
 	if (req.method === "POST") {
+		// Bulk delete, bulk categorize, and CSV batch import actions
+		if (req.query?.action === "bulk-delete") {
+			try {
+				const result = await bulkDeleteUserTransactions(
+					req,
+					userId,
+					req.body?.ids,
+				);
+				res.status(200).json(result);
+			} catch (error) {
+				console.error("Transactions bulk-delete error:", error);
+				sendApiError(res, error);
+			}
+			return;
+		}
+
+		if (req.query?.action === "bulk-categorize") {
+			try {
+				const result = await bulkCategorizeUserTransactions(
+					req,
+					userId,
+					req.body || {},
+				);
+				res.status(200).json(result);
+			} catch (error) {
+				console.error("Transactions bulk-categorize error:", error);
+				sendApiError(res, error);
+			}
+			return;
+		}
+
+		if (req.query?.action === "import") {
+			try {
+				const result = await importUserTransactions(
+					req,
+					userId,
+					req.body || {},
+				);
+				res.status(201).json(result);
+			} catch (error) {
+				console.error("Transactions import error:", error);
+				sendApiError(res, error);
+			}
+			return;
+		}
+
 		// Manually materialize due recurring occurrences (same logic the cron
 		// job runs, scoped to this user so it can also be used in-app).
 		if (req.query?.action === "process-recurring") {

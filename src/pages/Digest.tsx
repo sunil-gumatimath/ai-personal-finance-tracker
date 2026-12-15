@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-	CalendarDays,
-	Copy,
+	Calendar,
 	Check,
+	Copy,
 	History,
 	Lightbulb,
+	Loader2,
 	MessageSquare,
+	Newspaper,
 	RefreshCw,
-	Sparkles,
-	TrendingUp,
-	Calendar as CalendarIcon,
 } from "lucide-react";
 import Markdown, { type Components } from "react-markdown";
 import { toast } from "sonner";
@@ -245,7 +244,7 @@ export function Digest() {
 			/>
 			<div className="sr-only">
 				<Badge variant="outline" className="border-primary/30 text-primary text-xs">
-					<Sparkles className="mr-1 h-3 w-3" />
+					<Newspaper className="mr-1 h-3 w-3" />
 					AI Report
 				</Badge>
 			</div>
@@ -366,7 +365,7 @@ export function Digest() {
 				<Card className="border-border/50 bg-card/50 text-center py-12">
 					<CardContent className="max-w-md mx-auto space-y-4">
 						<div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-							<Sparkles className="h-6 w-6" />
+							<Newspaper className="h-6 w-6" />
 						</div>
 						<div className="space-y-1">
 							<h3 className="text-lg font-semibold">No digests generated yet</h3>
@@ -375,7 +374,7 @@ export function Digest() {
 							</p>
 						</div>
 						<Button onClick={generate} className="mt-2 active:scale-[0.98]">
-							<Sparkles className="mr-2 h-4 w-4" />
+							<Newspaper className="mr-2 h-4 w-4" />
 							Generate Digest
 						</Button>
 					</CardContent>
@@ -388,12 +387,12 @@ export function Digest() {
 							<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 								<div>
 									<CardTitle className="text-xl flex items-center gap-2">
-										<TrendingUp className="h-5 w-5 text-primary" />
+										<Newspaper className="h-5 w-5 text-primary" />
 										Financial Intelligence Briefing
 									</CardTitle>
 									{activeDigest && (
 										<CardDescription className="flex flex-wrap items-center gap-1.5 mt-1 text-xs">
-											<CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+											<Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
 											Since {new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(parseTransactionDate(activeDigest.week_start))}
 											<span className="text-muted-foreground/40">•</span>
 											Generated {formatUserDateLong(new Date(activeDigest.created_at), preferences)}{" "}
@@ -410,7 +409,7 @@ export function Digest() {
 							{generating ? (
 								<div className="space-y-4 py-4" aria-busy="true">
 									<div className="flex items-center gap-2 text-sm text-primary font-medium">
-										<Sparkles className="h-4 w-4 motion-safe:animate-spin" />
+										<Loader2 className="h-4 w-4 motion-safe:animate-spin" />
 										Synthesizing accounts, budgets, and category spending…
 									</div>
 									<Skeleton className="h-4 w-full" />
@@ -472,7 +471,7 @@ export function Digest() {
 													)}
 												</div>
 												<span className="text-[11px] text-muted-foreground flex items-center gap-1">
-													<CalendarIcon className="h-3 w-3" />
+													<Calendar className="h-3 w-3" />
 													{formatUserDateLong(new Date(item.created_at), preferences)}
 												</span>
 											</button>
@@ -513,8 +512,7 @@ const digestMarkdownComponents: Components = {
 		</ul>
 	),
 	blockquote: ({ children }) => (
-		<blockquote className="my-4 flex gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3.5 text-sm text-foreground/90 shadow-sm">
-			<Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+		<blockquote className="my-4 rounded-r-xl border-l-2 border-primary/60 bg-primary/5 px-4 py-3 text-sm text-foreground/90">
 			<div className="space-y-1">{children}</div>
 		</blockquote>
 	),

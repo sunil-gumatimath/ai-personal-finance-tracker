@@ -24,6 +24,7 @@ export {
 } from "./components/AccountGrid";
 export { AccountFormDialog } from "./components/AccountFormDialog";
 export { DeleteAccountDialog } from "./components/DeleteAccountDialog";
+export { ReconcileAccountDialog } from "./components/ReconcileAccountDialog";
 export { useAccountList } from "./useAccountList";
 export { useAccountFilters } from "./useAccountFilters";
 export {

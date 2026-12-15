@@ -50,7 +50,11 @@ import { formatCompactCurrency, toNumber } from "@/lib/number";
 import { formatUserDate } from "@/lib/format-date";
 import { formatExportCurrency } from "@/lib/export-format";
 import { currencyLocales } from "@/types/preferences";
-import type { Account, Transaction } from "@/types";
+import type {
+	Account,
+	Transaction,
+	TransactionsSummaryResponse,
+} from "@/types";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/layout";
 
@@ -140,6 +144,54 @@ export function Reports() {
 	const [viewMode, setViewMode] = useState<"month" | "year">("month");
 	const [periodDate, setPeriodDate] = useState(() => new Date());
 	const [exporting, setExporting] = useState(false);
+	const [periodSummary, setPeriodSummary] =
+		useState<TransactionsSummaryResponse | null>(null);
+	const [trendSummary, setTrendSummary] =
+		useState<TransactionsSummaryResponse | null>(null);
+
+	// Shared trailing-12-month window. Keys are LOCAL year-month pairs (`YYYY-MM`)
+	// so both the period filter and the SQL monthly summary align regardless of timezone.
+	const last12Months = useMemo(() => {
+		const now = new Date();
+		const months: Array<{ key: string; label: string }> = [];
+		for (let i = 11; i >= 0; i--) {
+			const monthDate = subMonths(now, i);
+			months.push({
+				key: format(monthDate, "yyyy-MM"),
+				label: `${MONTH_LABELS[monthDate.getMonth()]} ${String(monthDate.getFullYear()).slice(2)}`,
+			});
+		}
+		return months;
+	}, []);
+
+	const dateWindow = useMemo(() => {
+		const now = new Date();
+		const trailingStart = format(
+			new Date(now.getFullYear(), now.getMonth() - 11, 1),
+			"yyyy-MM-dd",
+		);
+		const trailingEnd = format(
+			new Date(now.getFullYear(), now.getMonth() + 1, 0),
+			"yyyy-MM-dd",
+		);
+		if (viewMode === "month") {
+			const since = format(
+				new Date(periodDate.getFullYear(), periodDate.getMonth(), 1),
+				"yyyy-MM-dd",
+			);
+			const until = format(
+				new Date(periodDate.getFullYear(), periodDate.getMonth() + 1, 0),
+				"yyyy-MM-dd",
+			);
+			return { since, until, trailingStart, trailingEnd };
+		}
+		return {
+			since: trailingStart,
+			until: trailingEnd,
+			trailingStart,
+			trailingEnd,
+		};
+	}, [viewMode, periodDate]);
 
 	const fetchData = useCallback(async () => {
 		if (!user) {
@@ -148,19 +200,36 @@ export function Reports() {
 		}
 		setError(false);
 		try {
-			const [transactionsRes, accountsRes] = await Promise.all([
-				api.transactions.list({ limit: REPORTS_TX_LIMIT }),
+			const isSameWindow =
+				dateWindow.since === dateWindow.trailingStart &&
+				dateWindow.until === dateWindow.trailingEnd;
+			const [
+				transactionsRes,
+				accountsRes,
+				summaryRes,
+				trailingRes,
+			] = await Promise.all([
+				api.transactions.list({
+					since: dateWindow.since,
+					until: dateWindow.until,
+					limit: REPORTS_TX_LIMIT,
+				}),
 				api.accounts.list(),
+				api.transactions.summary({
+					since: dateWindow.since,
+					until: dateWindow.until,
+				}),
+				isSameWindow
+					? Promise.resolve(null)
+					: api.transactions.summary({
+							since: dateWindow.trailingStart,
+							until: dateWindow.trailingEnd,
+						}),
 			]);
 			const fetched = Array.isArray(transactionsRes.transactions)
 				? transactionsRes.transactions
 				: [];
 			setTransactions(fetched as Transaction[]);
-			// Trust the server's own `truncated` flag, which is computed from
-			// `COUNT(*) OVER ()` before the limit. It used to be inferred from
-			// `fetched.length >= REPORTS_TX_LIMIT`, which showed a truncation
-			// warning to a user with exactly 1000 transactions when nothing had
-			// actually been dropped.
 			setTruncated(
 				typeof transactionsRes.truncated === "boolean"
 					? transactionsRes.truncated
@@ -171,6 +240,8 @@ export function Reports() {
 					? accountsRes.accounts
 					: []) as Account[],
 			);
+			setPeriodSummary(summaryRes);
+			setTrendSummary(trailingRes ?? summaryRes);
 		} catch (err) {
 			console.error("Error fetching report data:", err);
 			// Failed fetches must not render zeroed summary cards.
@@ -178,113 +249,64 @@ export function Reports() {
 		} finally {
 			setLoading(false);
 		}
-	}, [user]);
+	}, [user, dateWindow]);
 
 	useEffect(() => {
 		fetchData();
 	}, [fetchData]);
 
-	// Shared trailing-12-month window. Keys are LOCAL year-month pairs so both
-	// the period filter and the monthly chart agree on what "last 12 months"
-	// means regardless of timezone.
-	const last12Months = useMemo(() => {
-		const now = new Date();
-		const months: Array<{ key: string; label: string }> = [];
-		for (let i = 11; i >= 0; i--) {
-			const monthDate = subMonths(now, i);
-			months.push({
-				key: `${monthDate.getFullYear()}-${monthDate.getMonth()}`,
-				label: `${MONTH_LABELS[monthDate.getMonth()]} ${String(monthDate.getFullYear()).slice(2)}`,
-			});
-		}
-		return months;
-	}, []);
-
-	const inPeriod = useCallback(
-		(t: Transaction): boolean => {
-			const d = parseTransactionDate(t.date);
-			if (viewMode === "month") {
-				return (
-					d.getFullYear() === periodDate.getFullYear() &&
-					d.getMonth() === periodDate.getMonth()
-				);
-			}
-			const key = `${d.getFullYear()}-${d.getMonth()}`;
-			return last12Months.some((m) => m.key === key);
-		},
-		[viewMode, periodDate, last12Months],
-	);
-
-	const periodTransactions = useMemo(
-		() => transactions.filter(inPeriod),
-		[transactions, inPeriod],
-	);
-
 	const totals = useMemo(() => {
-		let income = 0;
-		let expenses = 0;
-		for (const t of periodTransactions) {
-			if (t.type === "income") income += toNumber(t.amount);
-			else if (t.type === "expense") expenses += toNumber(t.amount);
+		if (periodSummary) {
+			return {
+				income: periodSummary.totals.income,
+				expenses: periodSummary.totals.expenses,
+				net: periodSummary.totals.net,
+			};
 		}
-		return { income, expenses, net: income - expenses };
-	}, [periodTransactions]);
+		return { income: 0, expenses: 0, net: 0 };
+	}, [periodSummary]);
 
 	// One shared definition (signed percentage) — see `savingsRatePercent`.
 	const savingsRate = Math.round(savingsRatePercent(totals.income, totals.expenses) * 10) / 10;
 
 	const categorySpending = useMemo<CategorySpend[]>(() => {
-		const byCategory = new Map<string, { amount: number; color: string }>();
-		for (const t of periodTransactions) {
-			if (t.type !== "expense") continue;
-			const name = t.category?.name || "Uncategorized";
-			const existing = byCategory.get(name) || {
-				amount: 0,
-				color: t.category?.color || "",
-			};
-			existing.amount += toNumber(t.amount);
-			byCategory.set(name, existing);
-		}
-		const total = [...byCategory.values()].reduce((s, c) => s + c.amount, 0);
-		return [...byCategory.entries()]
-			.sort((a, b) => b[1].amount - a[1].amount)
-			.map(([category, { amount, color }], index) => ({
-				category,
-				amount,
-				color: color || CATEGORY_COLORS[index % CATEGORY_COLORS.length],
-				percentage: total > 0 ? (amount / total) * 100 : 0,
+		const categories = periodSummary?.categories ?? [];
+		const total = categories.reduce((s, c) => s + c.amount, 0);
+		return [...categories]
+			.sort((a, b) => b.amount - a.amount)
+			.map((c, index) => ({
+				category: c.name,
+				amount: c.amount,
+				color: c.color || CATEGORY_COLORS[index % CATEGORY_COLORS.length],
+				percentage: total > 0 ? (c.amount / total) * 100 : 0,
 			}));
-	}, [periodTransactions]);
+	}, [periodSummary]);
 
 	const monthlyTrend = useMemo<MonthlyPoint[]>(() => {
-		const points: MonthlyPoint[] = [];
-		for (const { key, label } of last12Months) {
-			let income = 0;
-			let expenses = 0;
-			for (const t of transactions) {
-				const d = parseTransactionDate(t.date);
-				if (`${d.getFullYear()}-${d.getMonth()}` !== key) continue;
-				if (t.type === "income") income += toNumber(t.amount);
-				else if (t.type === "expense") expenses += toNumber(t.amount);
-			}
-			points.push({
+		const byMonth = new Map(
+			(trendSummary?.monthly ?? []).map((m) => [m.month, m]),
+		);
+		return last12Months.map(({ key, label }) => {
+			const bucket = byMonth.get(key);
+			const income = bucket?.income ?? 0;
+			const expenses = bucket?.expenses ?? 0;
+			return {
 				month: label,
 				income: Math.round(income * 100) / 100,
 				expenses: Math.round(expenses * 100) / 100,
 				net: Math.round((income - expenses) * 100) / 100,
-			});
-		}
-		return points;
-	}, [transactions, last12Months]);
+			};
+		});
+	}, [trendSummary, last12Months]);
 
 	const periodTransactionsSorted = useMemo(
 		() =>
-			[...periodTransactions].sort(
+			[...transactions].sort(
 				(a, b) =>
 					parseTransactionDate(b.date).getTime() -
 					parseTransactionDate(a.date).getTime(),
 			),
-		[periodTransactions],
+		[transactions],
 	);
 
 	const periodLabel =
@@ -447,7 +469,11 @@ export function Reports() {
 				<ErrorState
 					title="Couldn't load your report"
 					message="We couldn't reach your transactions and accounts. Check your connection and try again."
-					onRetry={fetchData}
+					onRetry={() => {
+						api.cache.invalidate("/api/transactions");
+						api.cache.invalidate("/api/accounts");
+						void fetchData();
+					}}
 				/>
 			</div>
 		);
@@ -481,11 +507,11 @@ export function Reports() {
 				}
 			/>
 
-			{/* Truncation notice — the API caps the fetch size */}
+			{/* Truncation notice — only affects CSV/PDF row export beyond 1,000 rows; totals and charts use full SQL aggregates */}
 			{truncated && (
 				<div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
 					<Info className="h-3.5 w-3.5 shrink-0" />
-					Showing most recent {REPORTS_TX_LIMIT} transactions.
+					Totals and charts reflect all transactions in this period; CSV export includes the most recent {REPORTS_TX_LIMIT} rows.
 				</div>
 			)}
 

@@ -2,6 +2,7 @@ import { ValidationError } from "../_errors/AppError.js";
 import {
   assertCurrencyCode,
   assertEnum,
+  assertIsoDateString,
   assertOptionalBoundedString,
   assertRequiredString,
   MAX_MONEY_AMOUNT,
@@ -103,4 +104,14 @@ export function validateUpdateAccountInput(data: Record<string, unknown>) {
   if ("is_active" in data && typeof data.is_active !== "boolean") {
     throw new ValidationError("is_active must be a boolean");
   }
+}
+
+export function validateReconcileAccountInput(data: Record<string, unknown>) {
+  assertBalance(data.targetBalance);
+  assertIsoDateString(data.date, "Invalid date format. Use YYYY-MM-DD");
+  assertOptionalBoundedString(
+    data.description,
+    500,
+    "Description must be at most 500 characters",
+  );
 }

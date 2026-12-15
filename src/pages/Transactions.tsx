@@ -3,21 +3,48 @@ import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import {
 	Download,
+	Loader2,
 	Plus,
 	Repeat,
 	Search,
 	Sparkles,
+	Tags,
+	Trash2,
+	Upload,
+	X,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/system/ErrorState";
+import { CsvImportDialog } from "@/features/transactions/components/CsvImportDialog";
 import {
 	TransactionDialog,
 	type TransactionFormData,
 } from "@/features/transactions/components/TransactionDialog";
-import { TransactionTable } from "@/features/transactions/components/TransactionTable";
+import {
+	TransactionTable,
+	type TransactionSortDir,
+	type TransactionSortField,
+} from "@/features/transactions/components/TransactionTable";
 import { transactionSubmitError } from "@/features/transactions/form-validation";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/hooks/usePreferences";
@@ -26,7 +53,6 @@ import { cn } from "@/lib/utils";
 import { api } from "@/lib/api-client";
 import { ApiError } from "@/lib/errors";
 import { downloadTransactionsCsv } from "@/lib/transaction-csv";
-import { toNumber } from "@/lib/number";
 import { formatUserDate } from "@/lib/format-date";
 import { parseTransactionDate } from "@/lib/date-utils";
 import type {
@@ -58,11 +84,17 @@ export function Transactions() {
 		[preferences],
 	);
 	const [loading, setLoading] = useState(true);
+	const [isFetchingPage, setIsFetchingPage] = useState(false);
 	const [fetchError, setFetchError] = useState(false);
 	const [transactions, setTransactions] = useState<Transaction[]>([]);
+	const [totalTransactions, setTotalTransactions] = useState(0);
 	const [categories, setCategories] = useState<Category[]>([]);
 	const [accounts, setAccounts] = useState<Account[]>([]);
 	const [allAccounts, setAllAccounts] = useState<Account[]>([]);
+	const [page, setPage] = useState(1);
+	const [pageSize, setPageSize] = useState(25);
+	const [sortField, setSortField] = useState<TransactionSortField>("date");
+	const [sortDir, setSortDir] = useState<TransactionSortDir>("desc");
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [editingTransaction, setEditingTransaction] =
 		useState<Transaction | null>(null);
@@ -72,14 +104,30 @@ export function Transactions() {
 	const [aiPrompt, setAiPrompt] = useState("");
 	const [aiLoading, setAiLoading] = useState(false);
 	const [processingRecurring, setProcessingRecurring] = useState(false);
+	const [isExportingCsv, setIsExportingCsv] = useState(false);
+	const [isImportOpen, setIsImportOpen] = useState(false);
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+	const [bulkCategoryId, setBulkCategoryId] = useState<string>("");
+	const [isBulkCategorizing, setIsBulkCategorizing] = useState(false);
+	const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+	const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
 	// Search and type filter live in the URL so views are shareable/refreshable.
 	const [searchParams, setSearchParams] = useSearchParams();
 	const searchQuery = searchParams.get("q") ?? "";
 	const filterType = searchParams.get("type") ?? "all";
+	const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
+
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			setDebouncedQuery(searchQuery.trim());
+		}, 250);
+		return () => clearTimeout(timer);
+	}, [searchQuery]);
 
 	const setSearchQueryParam = useCallback(
 		(value: string) => {
+			setPage(1);
 			setSearchParams(
 				(prev) => {
 					const next = new URLSearchParams(prev);
@@ -95,6 +143,7 @@ export function Transactions() {
 
 	const setFilterTypeParam = useCallback(
 		(value: string) => {
+			setPage(1);
 			setSearchParams(
 				(prev) => {
 					const next = new URLSearchParams(prev);
@@ -109,6 +158,7 @@ export function Transactions() {
 	);
 
 	const clearFilters = useCallback(() => {
+		setPage(1);
 		setSearchParams(
 			(prev) => {
 				const next = new URLSearchParams(prev);
@@ -120,71 +170,203 @@ export function Transactions() {
 		);
 	}, [setSearchParams]);
 
-	// TODO(product): the transactions page loads the full history without a
-	// limit; decide on pagination/virtualization for large datasets.
+	const fetchMetadata = useCallback(async () => {
+		if (!user) return;
+		const [categoriesRes, accountsRes] = await Promise.all([
+			api.categories.list(),
+			api.accounts.list(),
+		]);
+		setCategories(
+			(Array.isArray(categoriesRes.categories)
+				? categoriesRes.categories
+				: []) as Category[],
+		);
+		const rawAccounts = (Array.isArray(accountsRes.accounts)
+			? accountsRes.accounts
+			: []) as Account[];
+		setAllAccounts(rawAccounts);
+		setAccounts(rawAccounts.filter((a: Account) => a.is_active));
+	}, [user]);
+
 	const fetchData = useCallback(async () => {
 		if (!user) {
 			setLoading(false);
 			return;
 		}
 
+		setIsFetchingPage(true);
 		try {
-			const [transactionsRes, categoriesRes, accountsRes] = await Promise.all([
-				api.transactions.list(),
-				api.categories.list(),
-				api.accounts.list(),
+			const offset = (page - 1) * pageSize;
+			const [transactionsRes] = await Promise.all([
+				api.transactions.list({
+					limit: pageSize,
+					offset,
+					q: debouncedQuery || undefined,
+					type: filterType !== "all" ? filterType : undefined,
+					sortField,
+					sortDir,
+				}),
+				fetchMetadata(),
 			]);
 
-			setTransactions(
-				(Array.isArray(transactionsRes.transactions)
-					? transactionsRes.transactions
-					: []) as Transaction[],
+			const rows = (Array.isArray(transactionsRes.transactions)
+				? transactionsRes.transactions
+				: []) as Transaction[];
+			setTransactions(rows);
+			setTotalTransactions(
+				typeof transactionsRes.total === "number"
+					? transactionsRes.total
+					: rows.length,
 			);
-			setCategories(
-				(Array.isArray(categoriesRes.categories)
-					? categoriesRes.categories
-					: []) as Category[],
-			);
-			const rawAccounts = (Array.isArray(accountsRes.accounts)
-				? accountsRes.accounts
-				: []) as Account[];
-			setAllAccounts(rawAccounts);
-			setAccounts(rawAccounts.filter((a: Account) => a.is_active));
 			setFetchError(false);
 		} catch (error) {
 			console.error("Error fetching data:", error);
 			setFetchError(true);
 		} finally {
 			setLoading(false);
+			setIsFetchingPage(false);
 		}
-	}, [user]);
+	}, [
+		user,
+		page,
+		pageSize,
+		debouncedQuery,
+		filterType,
+		sortField,
+		sortDir,
+		fetchMetadata,
+	]);
 
 	useEffect(() => {
 		fetchData();
 	}, [fetchData]);
 
+	// Clear row selection whenever the visible slice changes so stale IDs from
+	// another page or filter never linger in bulk actions.
+	useEffect(() => {
+		setSelectedIds(new Set());
+	}, [page, pageSize, debouncedQuery, filterType, sortField, sortDir]);
+
+	const toggleSelect = useCallback((id: string) => {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	}, []);
+
+	const toggleSelectAll = useCallback((ids: string[], checked: boolean) => {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			for (const id of ids) {
+				if (checked) next.add(id);
+				else next.delete(id);
+			}
+			return next;
+		});
+	}, []);
+
+	const selectedTransactions = useMemo(
+		() => transactions.filter((t) => selectedIds.has(t.id)),
+		[transactions, selectedIds],
+	);
+
+	const selectedTypes = useMemo(() => {
+		const types = new Set(selectedTransactions.map((t) => t.type));
+		return types;
+	}, [selectedTransactions]);
+
+	const uniformBulkType =
+		selectedTypes.size === 1
+			? ([...selectedTypes][0] as Transaction["type"])
+			: null;
+
+	const bulkCategories = useMemo(() => {
+		if (uniformBulkType !== "income" && uniformBulkType !== "expense") {
+			return [];
+		}
+		return categories.filter((c) => c.type === uniformBulkType);
+	}, [categories, uniformBulkType]);
+
+	const handleBulkCategorize = async () => {
+		if (selectedIds.size === 0 || !bulkCategoryId || isBulkCategorizing) return;
+		setIsBulkCategorizing(true);
+		try {
+			const categoryId = bulkCategoryId === "__clear__" ? null : bulkCategoryId;
+			const res = await api.transactions.bulkCategorize(
+				[...selectedIds],
+				categoryId,
+			);
+			toast.success(
+				`Updated ${res.updatedCount} transaction${res.updatedCount === 1 ? "" : "s"}`,
+			);
+			setSelectedIds(new Set());
+			setBulkCategoryId("");
+			void fetchData();
+		} catch (error) {
+			toast.error(
+				error instanceof ApiError && error.message
+					? error.message
+					: "Failed to categorize transactions",
+			);
+		} finally {
+			setIsBulkCategorizing(false);
+		}
+	};
+
+	const handleBulkDelete = async () => {
+		if (selectedIds.size === 0 || isBulkDeleting) return;
+		setIsBulkDeleting(true);
+		try {
+			const res = await api.transactions.bulkDelete([...selectedIds]);
+			toast.success(
+				`Deleted ${res.deletedCount} transaction${res.deletedCount === 1 ? "" : "s"}`,
+			);
+			setSelectedIds(new Set());
+			setIsBulkDeleteOpen(false);
+			void fetchData();
+		} catch (error) {
+			toast.error(
+				error instanceof ApiError && error.message
+					? error.message
+					: "Failed to delete transactions",
+			);
+		} finally {
+			setIsBulkDeleting(false);
+		}
+	};
+
 	const handleRetry = useCallback(() => {
+		api.cache.invalidate("/api/transactions");
+		api.cache.invalidate("/api/categories");
+		api.cache.invalidate("/api/accounts");
 		setFetchError(false);
 		setLoading(true);
 		void fetchData();
 	}, [fetchData]);
 
-	const filteredTransactions = useMemo(() => {
-		const query = searchQuery.trim().toLowerCase();
-		return transactions.filter((t) => {
-			// Match descriptions, category AND account names, plus raw amounts
-			// ("12.5" or "12.50" both find $12.50).
-			const matchesSearch =
-				query === "" ||
-				(t.description?.toLowerCase().includes(query) ?? false) ||
-				(t.category?.name?.toLowerCase().includes(query) ?? false) ||
-				(t.account?.name?.toLowerCase().includes(query) ?? false) ||
-				String(toNumber(t.amount)).includes(query) ||
-				toNumber(t.amount).toFixed(2).includes(query);
-			const matchesType = filterType === "all" || t.type === filterType;
-			return matchesSearch && matchesType;
-		});
-	}, [transactions, searchQuery, filterType]);
+	const handleExportCsv = async () => {
+		setIsExportingCsv(true);
+		try {
+			const res = await api.transactions.list({
+				limit: 1000,
+				q: debouncedQuery || undefined,
+				type: filterType !== "all" ? filterType : undefined,
+				sortField,
+				sortDir,
+			});
+			const rows = (Array.isArray(res.transactions)
+				? res.transactions
+				: []) as Transaction[];
+			downloadTransactionsCsv(rows);
+		} catch (error) {
+			console.error("Error exporting CSV:", error);
+			toast.error("Failed to export CSV");
+		} finally {
+			setIsExportingCsv(false);
+		}
+	};
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -435,11 +617,23 @@ export function Transactions() {
 						</Button>
 						<Button
 							variant="outline"
-							onClick={() => downloadTransactionsCsv(filteredTransactions)}
+							onClick={() => setIsImportOpen(true)}
+							className="flex-1 sm:flex-none"
+						>
+							<Upload className="mr-2 h-4 w-4" />
+							<span className="hidden sm:inline">Import CSV</span>
+							<span className="sm:hidden">Import</span>
+						</Button>
+						<Button
+							variant="outline"
+							onClick={handleExportCsv}
+							disabled={isExportingCsv}
 							className="flex-1 sm:flex-none"
 						>
 							<Download className="mr-2 h-4 w-4" />
-							<span className="hidden sm:inline">Export CSV</span>
+							<span className="hidden sm:inline">
+								{isExportingCsv ? "Exporting…" : "Export CSV"}
+							</span>
 							<span className="sm:hidden">Export</span>
 						</Button>
 						<Button onClick={openAddDialog} className="flex-1 sm:flex-none">
@@ -538,8 +732,93 @@ export function Transactions() {
 						})}
 					</div>
 				</div>
+				{selectedIds.size > 0 && (
+					<div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/5 px-4 py-2 text-xs">
+						<div className="flex items-center gap-2">
+							<span className="font-semibold">
+								{selectedIds.size} selected
+							</span>
+							<Button
+								variant="ghost"
+								size="sm"
+								className="h-7 px-2 text-xs"
+								onClick={() => setSelectedIds(new Set())}
+							>
+								<X className="mr-1 h-3.5 w-3.5" />
+								Clear
+							</Button>
+						</div>
+						<div className="flex flex-wrap items-center gap-2">
+							<Select
+								value={bulkCategoryId}
+								onValueChange={setBulkCategoryId}
+							>
+								<SelectTrigger
+									className="h-7 w-[180px] text-xs"
+									aria-label="Bulk category"
+								>
+									<SelectValue
+										placeholder={
+											bulkCategories.length > 0
+												? "Assign category…"
+												: "Clear category…"
+										}
+									/>
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="__clear__">
+										Uncategorized (clear)
+									</SelectItem>
+									{bulkCategories.map((cat) => (
+										<SelectItem key={cat.id} value={cat.id}>
+											{cat.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							<Button
+								variant="secondary"
+								size="sm"
+								className="h-7 text-xs"
+								disabled={!bulkCategoryId || isBulkCategorizing}
+								onClick={() => void handleBulkCategorize()}
+							>
+								<Tags className="mr-1.5 h-3.5 w-3.5" />
+								{isBulkCategorizing ? "Applying…" : "Apply"}
+							</Button>
+							<Button
+								variant="destructive"
+								size="sm"
+								className="h-7 text-xs"
+								onClick={() => setIsBulkDeleteOpen(true)}
+							>
+								<Trash2 className="mr-1.5 h-3.5 w-3.5" />
+								Delete
+							</Button>
+						</div>
+					</div>
+				)}
 				<TransactionTable
-					transactions={filteredTransactions}
+					transactions={transactions}
+					totalCount={totalTransactions}
+					page={page}
+					pageSize={pageSize}
+					sortField={sortField}
+					sortDir={sortDir}
+					onPageChange={setPage}
+					onPageSizeChange={(nextSize) => {
+						setPageSize(nextSize);
+						setPage(1);
+					}}
+					onSortChange={(field, dir) => {
+						setSortField(field);
+						setSortDir(dir);
+						setPage(1);
+					}}
+					isFetching={isFetchingPage}
+					selectedIds={selectedIds}
+					onToggleSelect={toggleSelect}
+					onToggleSelectAll={toggleSelectAll}
 					formatCurrency={formatCurrency}
 					formatDate={formatDate}
 					hasActiveFilters={hasActiveFilters}
@@ -563,6 +842,58 @@ export function Transactions() {
 				error={formError}
 				isSaving={isSaving}
 			/>
+
+			<CsvImportDialog
+				open={isImportOpen}
+				onOpenChange={setIsImportOpen}
+				accounts={accounts}
+				categories={categories}
+				formatCurrency={formatCurrency}
+				onImported={() => void fetchData()}
+			/>
+
+			<AlertDialog
+				open={isBulkDeleteOpen}
+				onOpenChange={(open) => {
+					if (!isBulkDeleting) setIsBulkDeleteOpen(open);
+				}}
+			>
+				<AlertDialogContent className="sm:max-w-[425px]">
+					<AlertDialogHeader>
+						<AlertDialogTitle className="text-destructive">
+							Delete {selectedIds.size} Transaction
+							{selectedIds.size === 1 ? "" : "s"}
+						</AlertDialogTitle>
+						<AlertDialogDescription>
+							Permanently delete the {selectedIds.size} selected transaction
+							{selectedIds.size === 1 ? "" : "s"}? Account balances will be
+							recalculated automatically.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter className="gap-2 sm:gap-2">
+						<AlertDialogCancel disabled={isBulkDeleting}>
+							Cancel
+						</AlertDialogCancel>
+						<AlertDialogAction
+							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+							disabled={isBulkDeleting}
+							onClick={(e) => {
+								e.preventDefault();
+								void handleBulkDelete();
+							}}
+						>
+							{isBulkDeleting ? (
+								<>
+									<Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
+									Deleting…
+								</>
+							) : (
+								"Delete Selected"
+							)}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</div>
 	);
 }

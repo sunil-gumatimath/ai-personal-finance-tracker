@@ -2,16 +2,16 @@ import { useLocation, Link } from "react-router-dom";
 import {
 	LayoutDashboard,
 	Calendar,
-	ArrowLeftRight,
+	ReceiptText,
 	PiggyBank,
 	Tags,
 	Wallet,
 	Target,
 	Settings,
-	CreditCard,
+	HandCoins,
 	ScrollText,
 	BarChart3,
-	Sparkles,
+	Newspaper,
 } from "lucide-react";
 import {
 	Sidebar,
@@ -33,7 +33,7 @@ const NAV_GROUPS = [
 		label: "Overview",
 		items: [
 			{ title: "Dashboard", icon: LayoutDashboard, path: "/" },
-			{ title: "AI Digest", icon: Sparkles, path: "/digest" },
+			{ title: "AI Digest", icon: Newspaper, path: "/digest" },
 			{ title: "Reports", icon: BarChart3, path: "/reports" },
 			{ title: "Calendar", icon: Calendar, path: "/calendar" },
 		],
@@ -41,10 +41,10 @@ const NAV_GROUPS = [
 	{
 		label: "Money",
 		items: [
-			{ title: "Transactions", icon: ArrowLeftRight, path: "/transactions" },
+			{ title: "Transactions", icon: ReceiptText, path: "/transactions" },
 			{ title: "Budgets", icon: PiggyBank, path: "/budgets" },
 			{ title: "Goals", icon: Target, path: "/goals" },
-			{ title: "Debts", icon: CreditCard, path: "/debts" },
+			{ title: "Debts", icon: HandCoins, path: "/debts" },
 			{ title: "Accounts", icon: Wallet, path: "/accounts" },
 		],
 	},

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/system/ErrorState";
@@ -16,6 +16,7 @@ import {
 	AddAccountPrompt,
 	AccountFormDialog,
 	DeleteAccountDialog,
+	ReconcileAccountDialog,
 	NoAccountsFound,
 	filterAndSortAccounts,
 	partitionByActive,
@@ -70,6 +71,7 @@ export function Accounts() {
 	});
 
 	const del = useAccountDelete({ onDeleted: refetch });
+	const [reconcilingAccount, setReconcilingAccount] = useState<Account | null>(null);
 
 	if (loading) {
 		return <AccountsSkeleton />;
@@ -137,6 +139,7 @@ export function Accounts() {
 					formatCurrency={formatCurrency}
 					onEdit={form.openEdit}
 					onDelete={(account: Account) => void del.initiateDelete(account)}
+					onReconcile={setReconcilingAccount}
 				/>
 			)}
 
@@ -163,6 +166,15 @@ export function Accounts() {
 				linkedTransactionsCount={del.linkedTransactionsCount}
 				isDeleting={del.isDeleting}
 				onConfirm={() => void del.handleDelete()}
+			/>
+
+			<ReconcileAccountDialog
+				account={reconcilingAccount}
+				onOpenChange={(open) => {
+					if (!open) setReconcilingAccount(null);
+				}}
+				formatCurrency={formatCurrency}
+				onReconciled={refetch}
 			/>
 		</div>
 	);

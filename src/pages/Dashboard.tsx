@@ -13,7 +13,6 @@ import { api } from "@/lib/api-client";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePreferences } from "@/hooks/usePreferences";
 import { currencyLocales } from "@/types/preferences";
-import { parseTransactionDate } from "@/lib/date-utils";
 import { toNumber, formatPercent } from "@/lib/number";
 import { toDateKey, savingsRatePercent } from "@/lib/date-range";
 import type {
@@ -21,7 +20,6 @@ import type {
 	DashboardStats,
 	SpendingByCategory,
 	MonthlyTrend,
-	Category,
 	Budget,
 } from "@/types";
 import { Link } from "react-router-dom";
@@ -114,228 +112,118 @@ export function Dashboard() {
 				now.getMonth() - 1,
 				1,
 			);
+			const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 			const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
 			// Use local date strings to avoid timezone issues
 			const startOfMonthStr = getLocalDateString(startOfMonth);
 			const startOfLastMonthStr = getLocalDateString(startOfLastMonth);
+			const endOfLastMonthStr = getLocalDateString(endOfLastMonth);
 			const sixMonthsAgoStr = getLocalDateString(sixMonthsAgo);
 
-			const transactionsRes = await api.transactions.list({
+			// Fetch SQL-aggregated summaries + recent 10 transactions + accounts + budgets in parallel
+			const recentPromise = api.transactions.list({ limit: 10 });
+			const currentMonthSummaryPromise = api.transactions.summary({
+				since: startOfMonthStr,
+			});
+			const lastMonthSummaryPromise = api.transactions.summary({
+				since: startOfLastMonthStr,
+				until: endOfLastMonthStr,
+			});
+			const trendSummaryPromise = api.transactions.summary({
 				since: sixMonthsAgoStr,
 			});
-			const allTransactions = (transactionsRes.transactions ||
-				[]) as Transaction[];
-			setRecentTransactions(allTransactions.slice(0, 10));
-			setLoadingRecent(false);
-
-			// Fetch accounts & budgets in parallel
 			const accountsPromise = api.accounts.list();
 			const budgetsPromise = api.budgets.list();
 
-			type TwoMonthRow = {
-				type: Transaction["type"];
-				amount: Transaction["amount"];
-				date: string | Date;
-				category: Category | null;
+			const recentRes = await recentPromise;
+			setRecentTransactions(
+				(Array.isArray(recentRes.transactions)
+					? recentRes.transactions
+					: []) as Transaction[],
+			);
+			setLoadingRecent(false);
+
+			const [currentSummary, lastSummary] = await Promise.all([
+				currentMonthSummaryPromise,
+				lastMonthSummaryPromise,
+			]);
+
+			const income = currentSummary.totals.income;
+			const expenses = currentSummary.totals.expenses;
+			const lastMonthIncome = lastSummary.totals.income;
+			const lastMonthExpenses = lastSummary.totals.expenses;
+
+			// Percentage changes — only when an honest baseline exists.
+			// No last-month data ⇒ null ⇒ the UI hides the badge rather than
+			// inventing "+100%" out of thin air.
+			const incomeChange =
+				lastMonthIncome > 0
+					? ((income - lastMonthIncome) / lastMonthIncome) * 100
+					: null;
+			const expensesChange =
+				lastMonthExpenses > 0
+					? ((expenses - lastMonthExpenses) / lastMonthExpenses) * 100
+					: null;
+
+			setStats((prev) => ({
+				...prev,
+				monthlyIncome: income,
+				monthlyExpenses: expenses,
+				monthlyNet: income - expenses,
+				savingsRate: savingsRatePercent(income, expenses),
+				lastMonthIncome,
+				lastMonthExpenses,
+				incomeChange,
+				expensesChange,
+			}));
+			setLoadingStats(false);
+
+			// Calculate Spending by Category. Shares are computed against the
+			// CATEGORIZED subtotal so slices genuinely sum to ~100% (uncategorized
+			// spend is excluded from the pie rather than diluting every share).
+			const toSpendingByCategory = (
+				rows: typeof currentSummary.categories,
+			): SpendingByCategory[] => {
+				const categorized = rows.filter((c) => c.category_id !== null);
+				const categorizedTotal = categorized.reduce(
+					(sum, c) => sum + c.amount,
+					0,
+				);
+				return categorized
+					.map((c) => ({
+						category: c.name,
+						amount: c.amount,
+						color: c.color || "#94a3b8",
+						percentage:
+							categorizedTotal > 0 ? (c.amount / categorizedTotal) * 100 : 0,
+					}))
+					.sort((a, b) => b.amount - a.amount);
 			};
 
-			const twoMonthData = allTransactions.filter((t) => {
-				return toDateKey(t.date) >= startOfLastMonthStr;
-			}) as TwoMonthRow[];
+			setSpendingByCategory(toSpendingByCategory(currentSummary.categories));
+			setLoadingCategories(false);
+			setPreviousMonthSpending(toSpendingByCategory(lastSummary.categories));
 
-			{
-				// Split into current and last month. `toDateKey` is the shared
-				// local-date extraction; the hand-rolled `normalizeDate` this
-				// replaces used `String(date).split("T")[0]`, which silently
-				// misbehaves for a `Date` (String(Date) has no "T", so the split
-				// returned the whole string).
-				const currentMonthData = twoMonthData.filter(
-					(t) => toDateKey(t.date) >= startOfMonthStr,
-				);
-				const lastMonthData = twoMonthData.filter(
-					(t) =>
-						toDateKey(t.date) >= startOfLastMonthStr &&
-						toDateKey(t.date) < startOfMonthStr,
-				);
+			const trendSummary = await trendSummaryPromise;
+			const trendByMonth = new Map(
+				trendSummary.monthly.map((m) => [m.month, m]),
+			);
 
-				// Calculate current month stats
-				const income = currentMonthData
-					.filter((t) => t.type === "income")
-					.reduce((sum, t) => sum + toNumber(t.amount), 0);
-				const expenses = currentMonthData
-					.filter((t) => t.type === "expense")
-					.reduce((sum, t) => sum + toNumber(t.amount), 0);
-
-				const lastMonthIncome = lastMonthData
-					.filter((t) => t.type === "income")
-					.reduce((sum, t) => sum + toNumber(t.amount), 0);
-				const lastMonthExpenses = lastMonthData
-					.filter((t) => t.type === "expense")
-					.reduce((sum, t) => sum + toNumber(t.amount), 0);
-
-				// Percentage changes — only when an honest baseline exists.
-				// No last-month data ⇒ null ⇒ the UI hides the badge rather than
-				// inventing "+100%" out of thin air.
-				const incomeChange =
-					lastMonthIncome > 0
-						? ((income - lastMonthIncome) / lastMonthIncome) * 100
-						: null;
-				const expensesChange =
-					lastMonthExpenses > 0
-						? ((expenses - lastMonthExpenses) / lastMonthExpenses) * 100
-						: null;
-
-				setStats({
-					totalBalance: 0, // Will be updated by accounts fetch
-					monthlyIncome: income,
-					monthlyExpenses: expenses,
-					monthlyNet: income - expenses,
-					savingsRate: savingsRatePercent(income, expenses),
-					lastMonthIncome,
-					lastMonthExpenses,
-					incomeChange,
-					expensesChange,
+			const monthlyTrendData: MonthlyTrend[] = [];
+			for (let i = 5; i >= 0; i--) {
+				const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+				const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+				const bucket = trendByMonth.get(key);
+				monthlyTrendData.push({
+					month: d.toLocaleString("default", { month: "short" }),
+					income: bucket?.income ?? 0,
+					expenses: bucket?.expenses ?? 0,
 				});
-				setLoadingStats(false);
-
-				// Calculate Spending by Category. Shares are computed against the
-				// CATEGORIZED subtotal so slices genuinely sum to ~100% (uncategorized
-				// spend is excluded from the pie rather than diluting every share).
-				const categoryMap = new Map<
-					string,
-					{ amount: number; color: string }
-				>();
-				let categorizedTotal = 0;
-
-				currentMonthData
-					.filter((t) => t.type === "expense" && t.category)
-					.forEach((t) => {
-						const amount = toNumber(t.amount);
-						categorizedTotal += amount;
-						const category = t.category;
-						const catName = category?.name || "Uncategorized";
-						const catColor = category?.color || "#94a3b8";
-						const current = categoryMap.get(catName) || {
-							amount: 0,
-							color: catColor,
-						};
-						categoryMap.set(catName, {
-							amount: current.amount + amount,
-							color: catColor,
-						});
-					});
-
-				const spendingData: SpendingByCategory[] = Array.from(
-					categoryMap.entries(),
-				)
-					.map(([category, { amount, color }]) => ({
-						category,
-						amount,
-						color,
-						percentage:
-							categorizedTotal > 0 ? (amount / categorizedTotal) * 100 : 0,
-					}))
-					.sort((a, b) => b.amount - a.amount);
-
-				setSpendingByCategory(spendingData);
-				setLoadingCategories(false);
-
-				// Calculate Spending by Category for last month
-				const lastCategoryMap = new Map<
-					string,
-					{ amount: number; color: string }
-				>();
-				let lastCategorizedTotal = 0;
-
-				lastMonthData
-					.filter((t) => t.type === "expense" && t.category)
-					.forEach((t) => {
-						const amount = toNumber(t.amount);
-						lastCategorizedTotal += amount;
-						const category = t.category;
-						const catName = category?.name || "Uncategorized";
-						const catColor = category?.color || "#94a3b8";
-						const current = lastCategoryMap.get(catName) || {
-							amount: 0,
-							color: catColor,
-						};
-						lastCategoryMap.set(catName, {
-							amount: current.amount + amount,
-							color: catColor,
-						});
-					});
-
-				const lastSpendingData: SpendingByCategory[] = Array.from(
-					lastCategoryMap.entries(),
-				)
-					.map(([category, { amount, color }]) => ({
-						category,
-						amount,
-						color,
-						percentage:
-							lastCategorizedTotal > 0 ? (amount / lastCategorizedTotal) * 100 : 0,
-					}))
-					.sort((a, b) => b.amount - a.amount);
-
-				setPreviousMonthSpending(lastSpendingData);
 			}
 
-			// Fetch 6-month trend data
-			const trendData = allTransactions
-				.filter((t) => toDateKey(t.date) >= sixMonthsAgoStr)
-				.map((t) => ({
-					type: t.type,
-					amount: t.amount as number,
-					date: String(t.date),
-				}));
-
-			{
-				// Bucket by the transaction's LOCAL date parts (year-month key).
-				// Formatting UTC-parsed dates with toLocaleString shifted months
-				// for timezones behind UTC.
-				const monthKey = (date: string): string => {
-					const d = parseTransactionDate(date);
-					return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-				};
-
-				const monthsMap = new Map<
-					string,
-					{ income: number; expenses: number }
-				>();
-
-				// Initialize last 6 months with their year-month keys
-				const orderedMonths: Array<{ key: string; label: string }> = [];
-				for (let i = 5; i >= 0; i--) {
-					const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-					const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-					orderedMonths.push({
-						key,
-						label: d.toLocaleString("default", { month: "short" }),
-					});
-					monthsMap.set(key, { income: 0, expenses: 0 });
-				}
-
-				trendData.forEach((t) => {
-					const key = monthKey(t.date);
-					if (monthsMap.has(key)) {
-						const current = monthsMap.get(key)!;
-						if (t.type === "income") current.income += toNumber(t.amount);
-						if (t.type === "expense") current.expenses += toNumber(t.amount);
-					}
-				});
-
-				const monthlyTrendData: MonthlyTrend[] = orderedMonths.map(
-					({ key, label }) => ({
-						month: label,
-						income: monthsMap.get(key)?.income || 0,
-						expenses: monthsMap.get(key)?.expenses || 0,
-					}),
-				);
-
-				setMonthlyTrends(monthlyTrendData);
-				setLoadingTrends(false);
-			}
+			setMonthlyTrends(monthlyTrendData);
+			setLoadingTrends(false);
 
 			// Fetch accounts & budgets (already started in parallel)
 			const [accountsRes, budgetsRes] = await Promise.all([
@@ -379,6 +267,9 @@ export function Dashboard() {
 	// Retry path: resets run synchronously inside an event handler (allowed),
 	// then the fetch itself never touches state before its first await.
 	const retryDashboard = useCallback(() => {
+		api.cache.invalidate("/api/transactions");
+		api.cache.invalidate("/api/accounts");
+		api.cache.invalidate("/api/budgets");
 		setError(null);
 		setLoadingStats(true);
 		setLoadingBalance(true);

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Scale, Trash2 } from "lucide-react";
 import type { Account } from "@/types";
 
 /**
@@ -20,12 +20,14 @@ export function AccountCardActions({
 	account,
 	onEdit,
 	onDelete,
+	onReconcile,
 	/** Archived cards use a muted treatment for both actions. */
 	muted = false,
 }: {
 	account: Account;
 	onEdit: (account: Account) => void;
 	onDelete: (account: Account) => void;
+	onReconcile?: (account: Account) => void;
 	muted?: boolean;
 }) {
 	const base = muted
@@ -34,6 +36,18 @@ export function AccountCardActions({
 
 	return (
 		<div className="flex items-center gap-1">
+			{onReconcile && account.is_active && (
+				<Button
+					variant="ghost"
+					size="icon"
+					className={base}
+					onClick={() => onReconcile(account)}
+					title="Reconcile balance"
+					aria-label={`Reconcile ${account.name}`}
+				>
+					<Scale className="h-4 w-4" />
+				</Button>
+			)}
 			<Button
 				variant="ghost"
 				size="icon"

@@ -4,8 +4,15 @@ import {
 	assertUuid,
 	computeNextDueDate,
 	normalizeTransactionLimit,
+	normalizeTransactionOffset,
+	normalizeTransactionSearch,
+	normalizeTransactionSort,
+	normalizeTransactionTypeFilter,
 	sanitizeRecurringInput,
+	transactionImportFingerprint,
+	validateBulkTransactionIds,
 	validateCreateTransactionInput,
+	validateImportTransactionsInput,
 	validateListTransactionsOptions,
 } from "./transactions";
 import { ValidationError } from "../_errors/AppError";
@@ -242,5 +249,63 @@ describe("sanitizeRecurringInput", () => {
 				recurring_end_date: "2026-06-30",
 			}),
 		).not.toThrow();
+	});
+
+	test("normalizes offset, search, sort, and type filters", () => {
+		expect(normalizeTransactionOffset(undefined)).toBe(0);
+		expect(normalizeTransactionOffset("50")).toBe(50);
+		expect(() => normalizeTransactionOffset("-1")).toThrow(ValidationError);
+
+		expect(normalizeTransactionSearch("  coffee  ")).toBe("coffee");
+		expect(normalizeTransactionSearch("   ")).toBeUndefined();
+
+		expect(normalizeTransactionTypeFilter("all")).toBeUndefined();
+		expect(normalizeTransactionTypeFilter("expense")).toBe("expense");
+		expect(() => normalizeTransactionTypeFilter("refund")).toThrow(
+			ValidationError,
+		);
+
+		expect(normalizeTransactionSort(undefined, undefined)).toEqual({
+			sortField: "date",
+			sortDir: "desc",
+		});
+		expect(normalizeTransactionSort("amount", "asc")).toEqual({
+			sortField: "amount",
+			sortDir: "asc",
+		});
+		expect(() => normalizeTransactionSort("hack", "asc")).toThrow(
+			ValidationError,
+		);
+	});
+
+	test("validates bulk IDs, CSV import payloads, and duplicate fingerprints", () => {
+		const id1 = "550e8400-e29b-41d4-a716-446655440000";
+		const id2 = "550e8400-e29b-41d4-a716-446655440001";
+		expect(validateBulkTransactionIds([id1, id1, id2])).toEqual([id1, id2]);
+		expect(() => validateBulkTransactionIds([])).toThrow(ValidationError);
+		expect(() => validateBulkTransactionIds(["bad"])).toThrow(ValidationError);
+
+		const parsed = validateImportTransactionsInput({
+			account_id: id1,
+			rows: [
+				{
+					date: "2026-12-01",
+					description: "  Coffee  Shop ",
+					amount: 4.5,
+					type: "expense",
+				},
+			],
+		});
+		expect(parsed.skipDuplicates).toBe(true);
+		expect(parsed.rows[0]?.description).toBe("Coffee  Shop");
+
+		expect(
+			transactionImportFingerprint({
+				date: "2026-12-01T00:00:00Z",
+				type: "expense",
+				amount: "4.5",
+				description: "  coffee   shop ",
+			}),
+		).toBe("2026-12-01|expense|4.50|coffee shop");
 	});
 });

@@ -1,9 +1,10 @@
 import { ValidationError } from "../_errors/AppError.js";
 import {
 	assertMoneyAmount,
+	assertUuid,
 	isCalendarDateString,
 } from "./common.js";
-export { assertUuid } from "./common.js";
+export { assertUuid };
 
 export type TransactionType = "income" | "expense" | "transfer";
 
@@ -11,11 +12,31 @@ export type RecurringFrequency = "daily" | "weekly" | "monthly" | "yearly";
 
 export type TransactionInput = Record<string, unknown>;
 
+export type TransactionSortField = "date" | "amount" | "description" | "category";
+
+export type TransactionSortDir = "asc" | "desc";
+
 export type TransactionListOptions = {
 	since?: string;
 	until?: string;
 	limit?: number | null;
+	offset?: number;
+	type?: TransactionType;
+	q?: string;
+	categoryId?: string;
+	accountId?: string;
+	sortField?: TransactionSortField;
+	sortDir?: TransactionSortDir;
 };
+
+const VALID_SORT_FIELDS = new Set<TransactionSortField>([
+	"date",
+	"amount",
+	"description",
+	"category",
+]);
+
+const VALID_SORT_DIRS = new Set<TransactionSortDir>(["asc", "desc"]);
 
 const VALID_TRANSACTION_TYPES = new Set<TransactionType>([
 	"income",
@@ -203,6 +224,218 @@ export function validateListTransactionsOptions(
 	if (options.since && options.until && options.since > options.until) {
 		throw new ValidationError("until must be on or after since");
 	}
+	if (
+		options.type !== undefined &&
+		!VALID_TRANSACTION_TYPES.has(options.type)
+	) {
+		throw new ValidationError(
+			"Valid transaction type is required (income, expense, transfer)",
+		);
+	}
+	if (options.categoryId !== undefined) {
+		assertUuid(options.categoryId, "category ID");
+	}
+	if (options.accountId !== undefined) {
+		assertUuid(options.accountId, "account ID");
+	}
+}
+
+export function normalizeTransactionTypeFilter(
+	type: unknown,
+): TransactionType | undefined {
+	if (type === undefined || type === null || type === "" || type === "all") {
+		return undefined;
+	}
+	if (
+		typeof type !== "string" ||
+		!VALID_TRANSACTION_TYPES.has(type as TransactionType)
+	) {
+		throw new ValidationError(
+			"Valid transaction type is required (income, expense, transfer)",
+		);
+	}
+	return type as TransactionType;
+}
+
+export function normalizeTransactionOffset(offset: unknown): number {
+	if (offset === undefined || offset === null) return 0;
+	if (typeof offset !== "string") {
+		throw new ValidationError("Invalid offset parameter");
+	}
+	const trimmed = offset.trim();
+	if (trimmed === "") return 0;
+	if (!/^\d+$/.test(trimmed)) {
+		throw new ValidationError("Offset must be a non-negative integer");
+	}
+	const parsed = Number.parseInt(trimmed, 10);
+	if (parsed < 0 || parsed > 100_000) {
+		throw new ValidationError("Offset must be between 0 and 100000");
+	}
+	return parsed;
+}
+
+export function normalizeTransactionSearch(q: unknown): string | undefined {
+	if (q === undefined || q === null) return undefined;
+	if (typeof q !== "string") {
+		throw new ValidationError("Invalid search query");
+	}
+	const trimmed = q.trim();
+	if (!trimmed) return undefined;
+	if (trimmed.length > 200) {
+		throw new ValidationError("Search query must be at most 200 characters");
+	}
+	return trimmed;
+}
+
+export function normalizeTransactionSort(
+	sortField: unknown,
+	sortDir: unknown,
+): { sortField: TransactionSortField; sortDir: TransactionSortDir } {
+	let field: TransactionSortField = "date";
+	if (sortField !== undefined && sortField !== null && sortField !== "") {
+		if (
+			typeof sortField !== "string" ||
+			!VALID_SORT_FIELDS.has(sortField as TransactionSortField)
+		) {
+			throw new ValidationError("Invalid sortField parameter");
+		}
+		field = sortField as TransactionSortField;
+	}
+
+	let dir: TransactionSortDir = "desc";
+	if (sortDir !== undefined && sortDir !== null && sortDir !== "") {
+		if (
+			typeof sortDir !== "string" ||
+			!VALID_SORT_DIRS.has(sortDir as TransactionSortDir)
+		) {
+			throw new ValidationError("Invalid sortDir parameter");
+		}
+		dir = sortDir as TransactionSortDir;
+	}
+
+	return { sortField: field, sortDir: dir };
+}
+
+export const MAX_BULK_IDS = 200;
+export const MAX_IMPORT_ROWS = 500;
+
+export function validateBulkTransactionIds(ids: unknown): string[] {
+	if (!Array.isArray(ids) || ids.length === 0) {
+		throw new ValidationError("Select at least one transaction");
+	}
+	if (ids.length > MAX_BULK_IDS) {
+		throw new ValidationError(
+			`At most ${MAX_BULK_IDS} transactions can be updated at once`,
+		);
+	}
+	const unique: string[] = [];
+	const seen = new Set<string>();
+	for (const id of ids) {
+		if (typeof id !== "string") {
+			throw new ValidationError("Invalid transaction ID format");
+		}
+		assertUuid(id, "transaction ID");
+		if (!seen.has(id)) {
+			seen.add(id);
+			unique.push(id);
+		}
+	}
+	return unique;
+}
+
+export type ValidatedImportRow = {
+	date: string;
+	description: string;
+	amount: number;
+	type: "income" | "expense";
+	category_id: string | null;
+};
+
+export function validateImportTransactionsInput(data: Record<string, unknown>): {
+	account_id: string;
+	skipDuplicates: boolean;
+	rows: ValidatedImportRow[];
+} {
+	if (typeof data.account_id !== "string" || !data.account_id.trim()) {
+		throw new ValidationError("Account is required");
+	}
+	const account_id = data.account_id.trim();
+	assertUuid(account_id, "account ID");
+
+	const skipDuplicates =
+		typeof data.skipDuplicates === "boolean" ? data.skipDuplicates : true;
+
+	if (!Array.isArray(data.rows) || data.rows.length === 0) {
+		throw new ValidationError("At least one row is required to import");
+	}
+	if (data.rows.length > MAX_IMPORT_ROWS) {
+		throw new ValidationError(
+			`At most ${MAX_IMPORT_ROWS} rows can be imported at once`,
+		);
+	}
+
+	const rows: ValidatedImportRow[] = data.rows.map((raw, idx) => {
+		if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+			throw new ValidationError(`Row ${idx + 1} is invalid`);
+		}
+		const r = raw as Record<string, unknown>;
+		if (r.type !== "income" && r.type !== "expense") {
+			throw new ValidationError(
+				`Row ${idx + 1}: type must be income or expense`,
+			);
+		}
+		assertMoneyAmount(r.amount, `Row ${idx + 1}: valid amount is required`);
+		if (!isCalendarDateString(r.date)) {
+			throw new ValidationError(
+				`Row ${idx + 1}: invalid date format (expected YYYY-MM-DD)`,
+			);
+		}
+		let description = "";
+		if (r.description !== undefined && r.description !== null) {
+			assertBoundedText(
+				r.description,
+				MAX_TEXT_LENGTHS.description,
+				`Row ${idx + 1}: description must be at most ${MAX_TEXT_LENGTHS.description} characters`,
+			);
+			description = String(r.description).trim();
+		}
+		let category_id: string | null = null;
+		if (
+			r.category_id !== undefined &&
+			r.category_id !== null &&
+			r.category_id !== ""
+		) {
+			if (typeof r.category_id !== "string") {
+				throw new ValidationError(`Row ${idx + 1}: invalid category ID`);
+			}
+			assertUuid(r.category_id, "category ID");
+			category_id = r.category_id;
+		}
+		return {
+			date: r.date,
+			description,
+			amount: r.amount as number,
+			type: r.type,
+			category_id,
+		};
+	});
+
+	return { account_id, skipDuplicates, rows };
+}
+
+export function transactionImportFingerprint(row: {
+	date: string;
+	type: string;
+	amount: number | string;
+	description?: string | null;
+}): string {
+	const dateKey = String(row.date).slice(0, 10);
+	const amt = Number(row.amount).toFixed(2);
+	const desc = (row.description ?? "")
+		.trim()
+		.toLowerCase()
+		.replace(/\s+/g, " ");
+	return `${dateKey}|${row.type}|${amt}|${desc}`;
 }
 
 /**

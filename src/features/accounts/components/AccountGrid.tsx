@@ -7,6 +7,7 @@ import { AccountCard, ArchivedAccountCard } from "./AccountCard";
 type CardActions = {
 	onEdit: (account: Account) => void;
 	onDelete: (account: Account) => void;
+	onReconcile?: (account: Account) => void;
 };
 
 function Section({
@@ -42,6 +43,7 @@ export function AccountGrid({
 	formatCurrency,
 	onEdit,
 	onDelete,
+	onReconcile,
 }: CardActions & {
 	activeAccounts: Account[];
 	inactiveAccounts: Account[];
@@ -58,6 +60,7 @@ export function AccountGrid({
 							formatCurrency={formatCurrency}
 							onEdit={onEdit}
 							onDelete={onDelete}
+							onReconcile={onReconcile}
 						/>
 					))}
 				</Section>

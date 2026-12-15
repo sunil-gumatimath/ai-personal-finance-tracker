@@ -65,7 +65,24 @@ interface TransactionTableProps {
 	onAdd: () => void;
 	/** Locale-aware date output so the table honours the Date Format preference. */
 	formatDate: (date: Date) => string;
+	/** Optional server-side pagination & sorting overrides. */
+	totalCount?: number;
+	page?: number;
+	pageSize?: number;
+	sortField?: SortField;
+	sortDir?: SortDir;
+	onPageChange?: (page: number) => void;
+	onPageSizeChange?: (pageSize: number) => void;
+	onSortChange?: (field: SortField, dir: SortDir) => void;
+	isFetching?: boolean;
+	/** Optional row selection for bulk actions. */
+	selectedIds?: Set<string>;
+	onToggleSelect?: (id: string) => void;
+	onToggleSelectAll?: (ids: string[], checked: boolean) => void;
 }
+
+export type TransactionSortField = SortField;
+export type TransactionSortDir = SortDir;
 
 type SortField = "date" | "amount" | "description" | "category";
 type SortDir = "asc" | "desc";
@@ -250,12 +267,16 @@ function MobileCards({
 	formatDate,
 	onEdit,
 	onRequestDelete,
+	selectedIds,
+	onToggleSelect,
 }: {
 	transactions: Transaction[];
 	formatCurrency: (amount: number) => string;
 	formatDate: (date: Date) => string;
 	onEdit: (t: Transaction) => void;
 	onRequestDelete: (t: Transaction) => void;
+	selectedIds?: Set<string>;
+	onToggleSelect?: (id: string) => void;
 }) {
 	return (
 		<div className="block divide-y divide-border/60 md:hidden">
@@ -265,6 +286,15 @@ function MobileCards({
 					className="flex items-center justify-between px-4 py-2.5 transition-colors hover:bg-muted/40"
 				>
 					<div className="flex flex-1 items-center gap-3 min-w-0">
+						{onToggleSelect && (
+							<input
+								type="checkbox"
+								checked={selectedIds?.has(transaction.id) ?? false}
+								onChange={() => onToggleSelect(transaction.id)}
+								aria-label={`Select ${transaction.description || "transaction"}`}
+								className="h-4 w-4 shrink-0 rounded border-border accent-primary cursor-pointer"
+							/>
+						)}
 						<div
 							className={cn(
 								"h-7 w-7 shrink-0 rounded-md",
@@ -326,6 +356,9 @@ function DesktopTable({
 	onRequestDelete,
 	formatCurrency,
 	formatDate,
+	selectedIds,
+	onToggleSelect,
+	onToggleSelectAll,
 }: {
 	rows: Transaction[];
 	sortField: SortField;
@@ -335,13 +368,38 @@ function DesktopTable({
 	onRequestDelete: (t: Transaction) => void;
 	formatCurrency: (amount: number) => string;
 	formatDate: (date: Date) => string;
+	selectedIds?: Set<string>;
+	onToggleSelect?: (id: string) => void;
+	onToggleSelectAll?: (ids: string[], checked: boolean) => void;
 }) {
+	const visibleIds = rows.map((r) => r.id);
+	const allVisibleSelected =
+		rows.length > 0 && visibleIds.every((id) => selectedIds?.has(id));
+	const someVisibleSelected =
+		!allVisibleSelected && visibleIds.some((id) => selectedIds?.has(id));
+
 	return (
 		<div className="hidden md:block [&>[data-slot=table-container]]:max-h-[70vh] [&>[data-slot=table-container]]:overflow-y-auto">
 			<Table>
 				<TableHeader className="sticky top-0 z-10 bg-card">
 					<TableRow className="hover:bg-transparent">
-						<TableHead className="w-[52px] pl-4">Type</TableHead>
+						{onToggleSelect && (
+							<TableHead className="w-[40px] pl-4">
+								<input
+									type="checkbox"
+									checked={allVisibleSelected}
+									ref={(el) => {
+										if (el) el.indeterminate = someVisibleSelected;
+									}}
+									onChange={(e) =>
+										onToggleSelectAll?.(visibleIds, e.target.checked)
+									}
+									aria-label="Select all transactions on this page"
+									className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
+								/>
+							</TableHead>
+						)}
+						<TableHead className={cn("w-[52px]", !onToggleSelect && "pl-4")}>Type</TableHead>
 						<SortableHead
 							label="Description"
 							field="description"
@@ -379,8 +437,22 @@ function DesktopTable({
 				</TableHeader>
 				<TableBody>
 					{rows.map((transaction) => (
-						<TableRow key={transaction.id}>
-							<TableCell className="pl-4">
+						<TableRow
+							key={transaction.id}
+							data-state={selectedIds?.has(transaction.id) ? "selected" : undefined}
+						>
+							{onToggleSelect && (
+								<TableCell className="pl-4">
+									<input
+										type="checkbox"
+										checked={selectedIds?.has(transaction.id) ?? false}
+										onChange={() => onToggleSelect(transaction.id)}
+										aria-label={`Select ${transaction.description || "transaction"}`}
+										className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
+									/>
+								</TableCell>
+							)}
+							<TableCell className={cn(!onToggleSelect && "pl-4")}>
 								<div
 									className={cn(
 										"h-6 w-6 rounded-md",
@@ -511,15 +583,34 @@ export function TransactionTable({
 	onDelete,
 	onAdd,
 	formatDate,
+	totalCount,
+	page: controlledPage,
+	pageSize: controlledPageSize,
+	sortField: controlledSortField,
+	sortDir: controlledSortDir,
+	onPageChange,
+	onPageSizeChange,
+	onSortChange,
+	isFetching = false,
+	selectedIds,
+	onToggleSelect,
+	onToggleSelectAll,
 }: TransactionTableProps) {
 	const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
 	const [isDeleting, setIsDeleting] = useState(false);
-	const [sortField, setSortField] = useState<SortField>("date");
-	const [sortDir, setSortDir] = useState<SortDir>("desc");
-	const [pageSize, setPageSize] = useState<number>(25);
-	const [page, setPage] = useState(1);
+	const [localSortField, setLocalSortField] = useState<SortField>("date");
+	const [localSortDir, setLocalSortDir] = useState<SortDir>("desc");
+	const [localPageSize, setLocalPageSize] = useState<number>(25);
+	const [localPage, setLocalPage] = useState(1);
+
+	const isServerManaged = totalCount !== undefined;
+	const sortField = controlledSortField ?? localSortField;
+	const sortDir = controlledSortDir ?? localSortDir;
+	const pageSize = controlledPageSize ?? localPageSize;
+	const page = controlledPage ?? localPage;
 
 	const sortedTransactions = useMemo(() => {
+		if (isServerManaged) return transactions;
 		const factor = sortDir === "asc" ? 1 : -1;
 		const sortValue = (t: Transaction): string | number => {
 			switch (sortField) {
@@ -540,33 +631,59 @@ export function TransactionTable({
 			if (va > vb) return factor;
 			return 0;
 		});
-	}, [transactions, sortField, sortDir]);
+	}, [isServerManaged, transactions, sortField, sortDir]);
 
-	// A changed result count means filters/search reshaped the list — restart at
-	// page 1 so a stale page index can never point past the new result set.
+	// A changed result count in client mode means filters/search reshaped the
+	// list — restart at page 1 so a stale page index never points past the end.
 	useEffect(() => {
-		setPage(1);
-	}, [transactions.length]);
+		if (!isServerManaged) {
+			setLocalPage(1);
+		}
+	}, [isServerManaged, transactions.length]);
 
-	const pageCount = Math.max(
-		1,
-		Math.ceil(sortedTransactions.length / pageSize),
-	);
+	const effectiveTotal = isServerManaged ? totalCount : sortedTransactions.length;
+	const pageCount = Math.max(1, Math.ceil(effectiveTotal / pageSize));
 	const safePage = Math.min(page, pageCount);
 	const startIndex = (safePage - 1) * pageSize;
-	const endIndex = Math.min(startIndex + pageSize, sortedTransactions.length);
+	const endIndex = isServerManaged
+		? Math.min(startIndex + transactions.length, effectiveTotal)
+		: Math.min(startIndex + pageSize, sortedTransactions.length);
 	const visibleTransactions = useMemo(
-		() => sortedTransactions.slice(startIndex, endIndex),
-		[sortedTransactions, startIndex, endIndex],
+		() =>
+			isServerManaged
+				? transactions
+				: sortedTransactions.slice(startIndex, endIndex),
+		[isServerManaged, transactions, sortedTransactions, startIndex, endIndex],
 	);
 
 	const handleSort = (field: SortField) => {
-		if (field === sortField) {
-			setSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
+		const nextDir: SortDir =
+			field === sortField
+				? sortDir === "asc"
+					? "desc"
+					: "asc"
+				: field === "date" || field === "amount"
+					? "desc"
+					: "asc";
+
+		if (onSortChange) {
+			onSortChange(field, nextDir);
 		} else {
-			setSortField(field);
-			// Money and time read most naturally newest/largest first.
-			setSortDir(field === "date" || field === "amount" ? "desc" : "asc");
+			setLocalSortField(field);
+			setLocalSortDir(nextDir);
+		}
+	};
+
+	const setPage = (nextPage: number) => {
+		if (onPageChange) onPageChange(nextPage);
+		else setLocalPage(nextPage);
+	};
+
+	const setPageSize = (nextSize: number) => {
+		if (onPageSizeChange) onPageSizeChange(nextSize);
+		else {
+			setLocalPageSize(nextSize);
+			setLocalPage(1);
 		}
 	};
 
@@ -609,7 +726,7 @@ export function TransactionTable({
 	}
 
 	return (
-		<>
+		<div className={cn("transition-opacity duration-150", isFetching && "opacity-60")}>
 			{/* Mobile sort control — desktop gets it from the table headers. */}
 			<MobileSortBar
 				sortField={sortField}
@@ -624,6 +741,8 @@ export function TransactionTable({
 				formatDate={formatDate}
 				onEdit={onEdit}
 				onRequestDelete={setPendingDelete}
+				selectedIds={selectedIds}
+				onToggleSelect={onToggleSelect}
 			/>
 			{/* Desktop Table Layout */}
 			<DesktopTable
@@ -635,6 +754,9 @@ export function TransactionTable({
 				onSort={handleSort}
 				onEdit={onEdit}
 				onRequestDelete={setPendingDelete}
+				selectedIds={selectedIds}
+				onToggleSelect={onToggleSelect}
+				onToggleSelectAll={onToggleSelectAll}
 			/>
 
 			{/* Pagination — single source of truth for the result count */}
@@ -644,14 +766,13 @@ export function TransactionTable({
 					aria-live="polite"
 				>
 					Showing {startIndex + 1}&ndash;{endIndex} of{" "}
-					{sortedTransactions.length}
+					{effectiveTotal}
 				</p>
 				<div className="flex items-center gap-3">
 					<Select
 						value={String(pageSize)}
 						onValueChange={(value) => {
 							setPageSize(Number(value));
-							setPage(1);
 						}}
 					>
 						<SelectTrigger
@@ -673,7 +794,7 @@ export function TransactionTable({
 							variant="outline"
 							size="icon"
 							className="h-8 w-8"
-							onClick={() => setPage((p) => Math.max(1, p - 1))}
+							onClick={() => setPage(Math.max(1, safePage - 1))}
 							disabled={safePage <= 1}
 							aria-label="Previous page"
 						>
@@ -686,7 +807,7 @@ export function TransactionTable({
 							variant="outline"
 							size="icon"
 							className="h-8 w-8"
-							onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+							onClick={() => setPage(Math.min(pageCount, safePage + 1))}
 							disabled={safePage >= pageCount}
 							aria-label="Next page"
 						>
@@ -746,6 +867,6 @@ export function TransactionTable({
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-		</>
+		</div>
 	);
 }

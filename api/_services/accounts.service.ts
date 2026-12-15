@@ -1,7 +1,11 @@
 import type { ApiRequest } from "../_utils/types.js";
 import { NotFoundError, ValidationError } from "../_errors/AppError.js";
 import { assertUuid } from "../_domain/common.js";
-import { validateCreateAccountInput, validateUpdateAccountInput } from "../_domain/accounts.js";
+import {
+  validateCreateAccountInput,
+  validateReconcileAccountInput,
+  validateUpdateAccountInput,
+} from "../_domain/accounts.js";
 import { logEvent } from "./audit-log.service.js";
 import {
   countLinkedTransactions,
@@ -11,6 +15,7 @@ import {
   listAccounts,
   updateAccount,
 } from "../_repositories/accounts.repository.js";
+import { createTransaction } from "../_repositories/transactions.repository.js";
 
 export async function listUserAccounts(userId: string) {
   return await listAccounts(userId);
@@ -127,4 +132,97 @@ export async function deleteUserAccount(
       cascade,
     },
   });
+}
+
+function formatTodayLocal(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export async function reconcileUserAccount(
+  req: ApiRequest,
+  userId: string,
+  id: string,
+  data: Record<string, unknown>,
+) {
+  assertUuid(id, "account ID");
+  validateReconcileAccountInput(data);
+
+  const account = await findAccountById(userId, id);
+  if (!account) throw new NotFoundError("Account not found");
+  if (account.is_active === false) {
+    throw new ValidationError(
+      "Archived accounts cannot be reconciled. Reactivate the account first.",
+    );
+  }
+
+  const currentBalance = Number(account.balance) || 0;
+  const targetBalance = Number(data.targetBalance);
+  const difference = Math.round((targetBalance - currentBalance) * 100) / 100;
+
+  if (Math.abs(difference) < 0.005) {
+    return {
+      account,
+      adjustmentTransaction: null,
+      difference: 0,
+    };
+  }
+
+  const type = difference > 0 ? "income" : "expense";
+  const amount = Math.abs(difference);
+  const date =
+    typeof data.date === "string" && data.date.trim()
+      ? data.date.trim()
+      : formatTodayLocal();
+  const description =
+    typeof data.description === "string" && data.description.trim()
+      ? data.description.trim()
+      : "Balance reconciliation";
+
+  const adjustmentTransaction = await createTransaction(userId, {
+    account_id: id,
+    category_id: null,
+    to_account_id: null,
+    type,
+    amount,
+    description,
+    date,
+    is_recurring: false,
+  });
+
+  if (!adjustmentTransaction) {
+    throw new Error("Failed to create reconciliation transaction");
+  }
+
+  const updatedAccount = (await findAccountById(userId, id)) ?? {
+    ...account,
+    balance: targetBalance,
+  };
+
+  await logEvent(req, {
+    action: "ACCOUNT_RECONCILED",
+    resource: `accounts/${id}`,
+    oldValue: JSON.stringify({ balance: currentBalance }),
+    newValue: JSON.stringify({
+      balance: updatedAccount.balance,
+      adjustmentTransactionId: adjustmentTransaction.id,
+    }),
+    severity: "info",
+    status: "success",
+    metadata: {
+      name: account.name,
+      previousBalance: currentBalance,
+      targetBalance,
+      difference,
+    },
+  });
+
+  return {
+    account: updatedAccount,
+    adjustmentTransaction,
+    difference,
+  };
 }

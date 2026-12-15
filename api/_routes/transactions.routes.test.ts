@@ -17,6 +17,11 @@ const service = mockService("../_services/transactions.service.js", {
 		total: 1,
 		truncated: false,
 	}),
+	getTransactionSummary: async () => ({
+		monthly: [{ month: "2026-12", income: 2000, expenses: 500, net: 1500, count: 4 }],
+		categories: [{ category_id: "cat-1", name: "Food", color: "#10b981", amount: 500, count: 3 }],
+		totals: { income: 2000, expenses: 500, net: 1500, count: 4 },
+	}),
 	createUserTransaction: async () => ({
 		id: "tx-new",
 		amount: "-5.00",
@@ -25,6 +30,13 @@ const service = mockService("../_services/transactions.service.js", {
 	}),
 	updateUserTransaction: async () => ({ id: "tx-1", amount: "-15.00" }),
 	deleteUserTransaction: async () => undefined,
+	bulkDeleteUserTransactions: async () => ({ deletedCount: 2 }),
+	bulkCategorizeUserTransactions: async () => ({ updatedCount: 2 }),
+	importUserTransactions: async () => ({
+		imported: 2,
+		skippedDuplicates: 1,
+		transactions: [{ id: "tx-a" }, { id: "tx-b" }],
+	}),
 	listUsersWithDueRecurring: async () => [],
 	processDueRecurringTransactions: async () => ({
 		created: [{ id: "tx-occ" }],
@@ -216,5 +228,65 @@ describe("transactions route", () => {
 		await handler(makeRequest({ method: "POST", query: { id: "tx-1" } }), res);
 		expect(captured.statusCode).toBe(405);
 		expect(captured.body).toEqual({ error: "Method not allowed" });
+	});
+
+	test("GET ?action=summary returns SQL summary", async () => {
+		authMock.mockImplementation(() => Promise.resolve("user-123"));
+		const { res, captured } = makeResponse();
+		await handler(
+			makeRequest({
+				query: { action: "summary", since: "2026-01-01", until: "2026-12-31" },
+			}),
+			res,
+		);
+		expect(captured.statusCode).toBe(200);
+		expect(captured.body).toMatchObject({
+			totals: { income: 2000, expenses: 500, net: 1500, count: 4 },
+		});
+	});
+
+	test("POST ?action=bulk-delete deletes selected IDs", async () => {
+		authMock.mockImplementation(() => Promise.resolve("user-123"));
+		const { res, captured } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "bulk-delete" },
+				body: { ids: ["tx-1", "tx-2"] },
+			}),
+			res,
+		);
+		expect(captured.statusCode).toBe(200);
+		expect(captured.body).toEqual({ deletedCount: 2 });
+	});
+
+	test("POST ?action=bulk-categorize updates category", async () => {
+		authMock.mockImplementation(() => Promise.resolve("user-123"));
+		const { res, captured } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "bulk-categorize" },
+				body: { ids: ["tx-1", "tx-2"], category_id: "cat-1" },
+			}),
+			res,
+		);
+		expect(captured.statusCode).toBe(200);
+		expect(captured.body).toEqual({ updatedCount: 2 });
+	});
+
+	test("POST ?action=import returns 201 with import counts", async () => {
+		authMock.mockImplementation(() => Promise.resolve("user-123"));
+		const { res, captured } = makeResponse();
+		await handler(
+			makeRequest({
+				method: "POST",
+				query: { action: "import" },
+				body: { account_id: "acc-1", rows: [] },
+			}),
+			res,
+		);
+		expect(captured.statusCode).toBe(201);
+		expect(captured.body).toMatchObject({ imported: 2, skippedDuplicates: 1 });
 	});
 });

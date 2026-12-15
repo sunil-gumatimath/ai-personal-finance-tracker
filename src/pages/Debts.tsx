@@ -27,9 +27,6 @@ import type { DebtPayment } from "@/types";
 
 const NO_PAYMENTS: DebtPayment[] = [];
 
-const DEBT_TAB_TRIGGER_CLASS =
-  "border-0 border-b-2 border-transparent bg-transparent text-muted-foreground rounded-none px-1 py-2 font-semibold text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-foreground";
-
 export function Debts() {
   const { preferences } = usePreferences();
   const locale = currencyLocales[preferences.currency] || "en-US";
@@ -224,22 +221,20 @@ export function Debts() {
             onValueChange={setActiveTab}
             className="space-y-4"
           >
-            <div className="flex items-center justify-between border-b pb-1">
-              <TabsList className="bg-transparent h-auto p-0 gap-4">
-                <TabsTrigger
-                  value="active"
-                  className={DEBT_TAB_TRIGGER_CLASS}
-                >
-                  Active ({activeDebts.length})
-                </TabsTrigger>
-                <TabsTrigger
-                  value="paid"
-                  className={DEBT_TAB_TRIGGER_CLASS}
-                >
-                  Paid Off ({paidOffDebts.length})
-                </TabsTrigger>
-              </TabsList>
-            </div>
+            <TabsList className="gap-4">
+              <TabsTrigger
+                value="active"
+                className="px-1 text-sm font-semibold data-[state=active]:after:inset-x-0 data-[state=active]:after:bg-primary"
+              >
+                Active ({activeDebts.length})
+              </TabsTrigger>
+              <TabsTrigger
+                value="paid"
+                className="px-1 text-sm font-semibold data-[state=active]:after:inset-x-0 data-[state=active]:after:bg-primary"
+              >
+                Paid Off ({paidOffDebts.length})
+              </TabsTrigger>
+            </TabsList>
 
             <TabsContent value="active" className="space-y-4 outline-none">
               {activeDebts.length === 0 ? (

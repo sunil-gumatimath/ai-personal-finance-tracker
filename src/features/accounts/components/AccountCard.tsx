@@ -25,11 +25,13 @@ export function AccountCard({
 	formatCurrency,
 	onEdit,
 	onDelete,
+	onReconcile,
 }: {
 	account: Account;
 	formatCurrency: (amount: number) => string;
 	onEdit: (account: Account) => void;
 	onDelete: (account: Account) => void;
+	onReconcile?: (account: Account) => void;
 }) {
 	const color = account.color;
 
@@ -48,6 +50,7 @@ export function AccountCard({
 						account={account}
 						onEdit={onEdit}
 						onDelete={onDelete}
+						onReconcile={onReconcile}
 					/>
 				</div>
 			</CardHeader>

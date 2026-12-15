@@ -1,9 +1,9 @@
 import { Link, useLocation } from "react-router-dom";
 import {
-	ArrowLeftRight,
 	LayoutDashboard,
 	Menu,
 	PiggyBank,
+	ReceiptText,
 	Wallet,
 } from "lucide-react";
 import { useSidebar } from "@/hooks/use-sidebar";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 const PRIMARY_ITEMS = [
 	{ label: "Home", path: "/", icon: LayoutDashboard },
-	{ label: "Activity", path: "/transactions", icon: ArrowLeftRight },
+	{ label: "Activity", path: "/transactions", icon: ReceiptText },
 	{ label: "Budgets", path: "/budgets", icon: PiggyBank },
 	{ label: "Accounts", path: "/accounts", icon: Wallet },
 ] as const;
