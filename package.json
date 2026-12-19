@@ -17,6 +17,7 @@
     "build": "bunx tsc -b && bunx vite build",
     "lint": "bunx eslint .",
     "test": "bun test",
+    "models:check": "bun run scripts/check-models.ts",
     "preview": "bunx --bun vite preview",
     "typecheck": "bunx tsc --noEmit",
     "typecheck:api": "cd api && bunx tsc --noEmit"
