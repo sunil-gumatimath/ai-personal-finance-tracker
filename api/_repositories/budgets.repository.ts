@@ -9,7 +9,11 @@ export type BudgetRow = Record<string, unknown> & {
 
 export async function findBudgetById(userId: string, id: string) {
   const { rows } = await query<BudgetRow>(
-    "SELECT * FROM budgets WHERE id = $1 AND user_id = $2",
+    `SELECT b.*,
+       to_char(b.start_date, 'YYYY-MM-DD') AS start_date,
+       to_char(b.end_date, 'YYYY-MM-DD') AS end_date
+     FROM budgets b
+     WHERE b.id = $1 AND b.user_id = $2`,
     [id, userId],
   );
   return rows[0] || null;
@@ -21,7 +25,10 @@ export async function listBudgets(userId: string) {
     // planner returned and could change between requests. The trailing id
     // tiebreaker makes it stable.
     `
-    SELECT b.*, row_to_json(c.*) as category
+    SELECT b.*,
+      to_char(b.start_date, 'YYYY-MM-DD') AS start_date,
+      to_char(b.end_date, 'YYYY-MM-DD') AS end_date,
+      row_to_json(c.*) as category
     FROM budgets b
     LEFT JOIN categories c ON b.category_id = c.id AND c.user_id = b.user_id
     WHERE b.user_id = $1
@@ -35,7 +42,7 @@ export async function listBudgets(userId: string) {
 export async function listExpenseTransactionsSince(userId: string, since: string) {
   const { rows } = await query<{ amount: number; category_id: string; date: string }>(
     `
-    SELECT amount, category_id, date
+    SELECT amount, category_id, to_char(date, 'YYYY-MM-DD') AS date
     FROM transactions
     WHERE user_id = $1 AND type = 'expense' AND date >= $2
     `,

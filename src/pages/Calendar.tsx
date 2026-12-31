@@ -134,11 +134,17 @@ export function Calendar() {
 
         const daysInMonth = eachDayOfInterval({ start: startDate, end: endDate })
 
-        // Group transactions by date
+        // Index transactions by YYYY-MM-DD once so building the grid is O(N + days).
+        const byDate = new Map<string, Transaction[]>()
+        for (const t of transactions) {
+            const key = format(parseTransactionDate(t.date), 'yyyy-MM-dd')
+            const bucket = byDate.get(key)
+            if (bucket) bucket.push(t)
+            else byDate.set(key, [t])
+        }
+
         const grid = daysInMonth.map(day => {
-            const dayTransactions = transactions.filter(t =>
-                isSameDay(parseTransactionDate(t.date), day)
-            )
+            const dayTransactions = byDate.get(format(day, 'yyyy-MM-dd')) ?? []
 
             const income = dayTransactions
                 .filter(t => t.type === 'income')

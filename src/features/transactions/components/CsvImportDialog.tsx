@@ -25,8 +25,10 @@ import {
 	mapCsvRowsForImport,
 	parseCsvText,
 	type CsvColumnMapping,
+	type CsvDateOrder,
 	type ParsedCsvData,
 } from "@/lib/csv-import";
+import { usePreferences } from "@/hooks/usePreferences";
 import { ApiError } from "@/lib/errors";
 import type { Account, Category } from "@/types";
 
@@ -48,16 +50,24 @@ export function CsvImportDialog({
 	formatCurrency: (amount: number) => string;
 	onImported: () => void | Promise<unknown>;
 }) {
+	const { preferences } = usePreferences();
+	const defaultDateOrder: CsvDateOrder = preferences.dateFormat
+		.toLowerCase()
+		.startsWith("d")
+		? "dmy"
+		: "mdy";
 	const [fileName, setFileName] = useState<string>("");
 	const [parsed, setParsed] = useState<ParsedCsvData>({ headers: [], rows: [] });
 	const [mapping, setMapping] = useState<CsvColumnMapping>({
 		dateCol: 0,
 		descriptionCol: 1,
 		amountCol: 2,
+		creditCol: null,
 		typeCol: null,
 		categoryCol: null,
 	});
 	const [accountId, setAccountId] = useState<string>("");
+	const [dateOrder, setDateOrder] = useState<CsvDateOrder>(defaultDateOrder);
 	const [positiveMode, setPositiveMode] = useState<"signed" | "all-expense">(
 		"signed",
 	);
@@ -68,16 +78,18 @@ export function CsvImportDialog({
 	useEffect(() => {
 		if (open) {
 			setAccountId((prev) => prev || accounts[0]?.id || "");
+			setDateOrder(defaultDateOrder);
 			setError(null);
 		} else {
 			setFileName("");
 			setParsed({ headers: [], rows: [] });
 			setError(null);
 		}
-	}, [open, accounts]);
+	}, [open, accounts, defaultDateOrder]);
 
 	const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
+		const input = e.target;
+		const file = input.files?.[0];
 		if (!file) return;
 		setError(null);
 		try {
@@ -93,6 +105,8 @@ export function CsvImportDialog({
 			setMapping(detectCsvColumns(data.headers));
 		} catch {
 			setError("Could not read the selected file.");
+		} finally {
+			input.value = "";
 		}
 	};
 
@@ -105,8 +119,9 @@ export function CsvImportDialog({
 			mapping,
 			categories,
 			positiveMode,
+			dateOrder,
 		});
-	}, [parsed.rows, mapping, categories, positiveMode]);
+	}, [parsed.rows, mapping, categories, positiveMode, dateOrder]);
 
 	const handleImport = async () => {
 		if (isImporting) return;
@@ -120,9 +135,9 @@ export function CsvImportDialog({
 		}
 		setError(null);
 		setIsImporting(true);
+		let totalImported = 0;
+		let totalSkipped = 0;
 		try {
-			let totalImported = 0;
-			let totalSkipped = 0;
 			for (let i = 0; i < mapped.valid.length; i += IMPORT_BATCH_SIZE) {
 				const chunk = mapped.valid.slice(i, i + IMPORT_BATCH_SIZE);
 				const res = await api.transactions.import({
@@ -143,11 +158,18 @@ export function CsvImportDialog({
 			onOpenChange(false);
 			await onImported();
 		} catch (err) {
-			setError(
+			const detail =
 				err instanceof ApiError && err.message
 					? err.message
-					: "Failed to import transactions",
+					: "Failed to import transactions";
+			setError(
+				totalImported > 0
+					? `${detail}. ${totalImported} transaction${totalImported === 1 ? "" : "s"} were already imported before the error.`
+					: detail,
 			);
+			if (totalImported > 0) {
+				await onImported();
+			}
 		} finally {
 			setIsImporting(false);
 		}
@@ -277,7 +299,41 @@ export function CsvImportDialog({
 										}))
 									}
 								/>
-								{mapping.typeCol === null && (
+								<div className="space-y-1.5">
+									<Label htmlFor="csv-date-order">Date Format</Label>
+									<Select
+										value={dateOrder}
+										onValueChange={(v) => setDateOrder(v as CsvDateOrder)}
+									>
+										<SelectTrigger id="csv-date-order" className="h-9 w-full">
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value="dmy">DD/MM/YYYY</SelectItem>
+											<SelectItem value="mdy">MM/DD/YYYY</SelectItem>
+										</SelectContent>
+									</Select>
+								</div>
+								<ColumnSelect
+									id="col-credit"
+									label="Credit Column (optional)"
+									headers={parsed.headers}
+									allowNone
+									value={
+										mapping.creditCol === null || mapping.creditCol === undefined
+											? NONE_OPTION
+											: String(mapping.creditCol)
+									}
+									onChange={(v) =>
+										setMapping((m) => ({
+											...m,
+											creditCol: v === NONE_OPTION ? null : Number(v),
+										}))
+									}
+								/>
+								{mapping.typeCol === null &&
+									(mapping.creditCol === null ||
+										mapping.creditCol === undefined) && (
 									<div className="space-y-1.5">
 										<Label htmlFor="positive-mode">Positive Amounts</Label>
 										<Select

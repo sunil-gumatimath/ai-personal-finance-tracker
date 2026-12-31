@@ -42,7 +42,13 @@ export function AccountFormDialog({
 	isSaving: boolean;
 }) {
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog
+			open={open}
+			onOpenChange={(nextOpen) => {
+				if (!nextOpen && isSaving) return;
+				onOpenChange(nextOpen);
+			}}
+		>
 			<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[480px]">
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-2">
@@ -108,7 +114,9 @@ export function AccountFormDialog({
 							</div>
 
 							<div className="space-y-2">
-								<Label htmlFor="balance">Current Balance</Label>
+								<Label htmlFor="balance">
+									{editingAccount ? "Current Balance (read-only)" : "Opening Balance"}
+								</Label>
 								<Input
 									id="balance"
 									type="number"
@@ -117,13 +125,16 @@ export function AccountFormDialog({
 									placeholder="0.00"
 									value={formData.balance}
 									onChange={(e) => onChange({ balance: e.target.value })}
+									disabled={Boolean(editingAccount)}
 									className="h-11"
 									aria-describedby="balance-help"
 									autoComplete="off"
 								/>
 								{/* Balances may legitimately be negative (credit cards) — no min. */}
 								<p id="balance-help" className="text-xs text-muted-foreground">
-									Use a negative balance for what you owe (credit cards).
+									{editingAccount
+										? "Calculated from transactions. Use the Reconcile action to adjust the balance."
+										: "Use a negative balance for what you owe (credit cards)."}
 								</p>
 							</div>
 						</div>

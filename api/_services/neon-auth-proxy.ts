@@ -30,11 +30,30 @@ export async function proxyNeonAuthRequest(
 	// and /neondb/rest/v1 paths) — otherwise browser sign-in is proxied to a
 	// different endpoint than the one server-side auth uses.
 	const target = new URL(normalizeNeonAuthUrl(configuredUrl));
-	const encodedPath = path
-		.split("/")
-		.filter(Boolean)
-		.map((part) => encodeURIComponent(part))
-		.join("/");
+	// Reject path traversal segments before constructing the upstream URL.
+	const rawSegments = path.replace(/\\/g, "/").split("/").filter(Boolean);
+	for (const seg of rawSegments) {
+		let decoded = seg;
+		try {
+			decoded = decodeURIComponent(seg);
+		} catch {
+			res.status(400).json({ error: "Invalid auth proxy path" });
+			return;
+		}
+		if (
+			seg === "." ||
+			seg === ".." ||
+			decoded === "." ||
+			decoded === ".." ||
+			decoded.includes("/") ||
+			decoded.includes("\\")
+		) {
+			res.status(400).json({ error: "Invalid auth proxy path" });
+			return;
+		}
+	}
+
+	const encodedPath = rawSegments.map((part) => encodeURIComponent(part)).join("/");
 	if (encodedPath) target.pathname = `${target.pathname.replace(/\/$/, "")}/${encodedPath}`;
 
 	const forwardedQuery = new URLSearchParams();

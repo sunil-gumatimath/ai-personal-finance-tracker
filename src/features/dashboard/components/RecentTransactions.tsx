@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, ArrowRight, Plus } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ArrowRight, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -97,12 +97,15 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
                 {visibleTransactions.map((transaction) => {
                     const isAnomaly = anomalies.some(a => a.id === `anomaly-${transaction.id}`)
                     const isIncome = transaction.type === 'income'
+                    const isTransfer = transaction.type === 'transfer'
+                    const typeLabel = isIncome ? 'Income' : isTransfer ? 'Transfer' : 'Expense'
+                    const signPrefix = isIncome ? '+' : isTransfer ? '⇄ ' : '-'
 
                     return (
                         <Link
                             key={transaction.id}
                             to="/transactions"
-                            aria-label={`${isIncome ? 'Income' : 'Expense'}: ${transaction.description || transaction.category?.name || 'Transaction'}, ${formatCurrency(Math.abs(toNumber(transaction.amount)))}`}
+                            aria-label={`${typeLabel}: ${transaction.description || transaction.category?.name || 'Transaction'}, ${formatCurrency(Math.abs(toNumber(transaction.amount)))}`}
                             className={cn(
                                 'group flex items-center justify-between gap-3 px-4 py-2.5 min-w-0 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                                 isAnomaly && 'bg-destructive/[0.04]'
@@ -119,6 +122,8 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
                                 >
                                     {isIncome ? (
                                         <ArrowDownLeft className="h-3.5 w-3.5" />
+                                    ) : isTransfer ? (
+                                        <ArrowLeftRight className="h-3.5 w-3.5" />
                                     ) : (
                                         <ArrowUpRight className="h-3.5 w-3.5" />
                                     )}
@@ -154,7 +159,7 @@ export function RecentTransactions({ transactions, anomalies = [], isLoading = f
                                     isIncome ? 'text-[var(--income)]' : 'text-foreground'
                                 )}
                             >
-                                {isIncome ? '+' : '-'}
+                                {signPrefix}
                                 {formatCurrency(Math.abs(toNumber(transaction.amount)))}
                             </span>
                         </Link>

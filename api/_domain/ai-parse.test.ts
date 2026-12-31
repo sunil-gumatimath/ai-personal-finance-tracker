@@ -60,11 +60,15 @@ describe("parseTransactionExtractionJson", () => {
 		expect(parsed?.amount).toBe(2000);
 	});
 
-	test("coerces string amounts with currency symbols", () => {
+	test("coerces string amounts with currency symbols and Indian lakh grouping", () => {
 		const parsed = parseTransactionExtractionJson(
 			JSON.stringify({ type: "expense", amount: "$45.50", date: "2026-08-03" }),
 		);
 		expect(parsed?.amount).toBe(45.5);
+		const inrParsed = parseTransactionExtractionJson(
+			'Here is the JSON: {"type":"income","amount":"₹1,00,000.50","date":"2026-08-03"} Done.',
+		);
+		expect(inrParsed?.amount).toBe(100000.5);
 	});
 
 	test("rejects negative, zero and non-numeric amounts", () => {

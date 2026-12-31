@@ -1,6 +1,6 @@
 import { createAuthClient } from "@neondatabase/auth";
 import { queryOne } from "../_repositories/db.js";
-import { getAuthOriginFallback } from "../_config/server-config.js";
+import { getAuthOriginFallback, resolveCorsOrigin } from "../_config/server-config.js";
 import { normalizeNeonAuthUrl } from "../_utils/neon-auth-url.js";
 
 const SESSION_COOKIE_NAME = "pft_session";
@@ -33,19 +33,19 @@ export function getAuthOrigin(_req?: {
     return process.env.NEON_AUTH_ORIGIN.trim().replace(/\/$/, "");
   }
 
-  // Prefer the caller's real origin in production (Vercel sends the app's
-  // https origin). The old code always returned localhost, which makes Neon
-  // Auth reject login/signup with an origin error on deployed URLs.
+  // Prefer the caller's real origin ONLY if it matches our CORS allowlist.
   const rawOrigin = _req?.headers?.["origin"];
   const originHeader = Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin;
   if (typeof originHeader === "string" && originHeader.startsWith("http")) {
-    return originHeader.split(",")[0].trim().replace(/\/$/, "");
+    const candidate = originHeader.split(",")[0].trim().replace(/\/$/, "");
+    if (resolveCorsOrigin(candidate).ok) return candidate;
   }
   const rawReferer = _req?.headers?.["referer"];
   const refererHeader = Array.isArray(rawReferer) ? rawReferer[0] : rawReferer;
   if (typeof refererHeader === "string" && refererHeader.startsWith("http")) {
     try {
-      return new URL(refererHeader).origin;
+      const candidate = new URL(refererHeader).origin;
+      if (resolveCorsOrigin(candidate).ok) return candidate;
     } catch {
       // fall through to fallback
     }
@@ -134,11 +134,14 @@ function requestUsesHttps(req?: {
     );
   }
 
+  if (process.env.NODE_ENV === "production") {
+    return true;
+  }
   const forwardedProto = req?.headers?.["x-forwarded-proto"];
   if (typeof forwardedProto === "string") {
     return forwardedProto.split(",")[0]?.trim().toLowerCase() === "https";
   }
-  return process.env.NODE_ENV === "production";
+  return false;
 }
 
 export function buildSessionCookie(

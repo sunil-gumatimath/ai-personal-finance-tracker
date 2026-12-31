@@ -83,10 +83,16 @@ export function StrategyDialog({
   );
 
   const neverPaysOff = simulations.minimums.neverPayoff === true;
+  const snowballNeverPaysOff = simulations.snowball.neverPayoff === true;
+  const avalancheNeverPaysOff = simulations.avalanche.neverPayoff === true;
+  const fmtMonths = (sim: { months: number; neverPayoff?: boolean }) =>
+    sim.neverPayoff ? "Never (>30 yrs)" : `${sim.months} months`;
+  const fmtInterest = (sim: { totalInterest: number; neverPayoff?: boolean }) =>
+    sim.neverPayoff ? "Unbounded" : formatCurrency(sim.totalInterest);
 
   const projectionSummary = neverPaysOff
-    ? `Snowball pays off in ${simulations.snowball.months} months and Avalanche in ${simulations.avalanche.months} months; paying minimums alone never pays off within the horizon.`
-    : `Snowball pays off in ${simulations.snowball.months} months, Avalanche in ${simulations.avalanche.months} months, and minimums only in ${simulations.minimums.months} months.`;
+    ? `Snowball pays off in ${fmtMonths(simulations.snowball)} and Avalanche in ${fmtMonths(simulations.avalanche)}; paying minimums alone never pays off within the horizon.`
+    : `Snowball pays off in ${fmtMonths(simulations.snowball)}, Avalanche in ${fmtMonths(simulations.avalanche)}, and minimums only in ${simulations.minimums.months} months.`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -204,21 +210,23 @@ export function StrategyDialog({
               </div>
               <div className="space-y-1">
                 <p className="text-lg font-bold text-foreground tabular-nums">
-                  {simulations.snowball.months} months
+                  {fmtMonths(simulations.snowball)}
                 </p>
                 <p className="text-xs text-muted-foreground font-medium">
                   Interest:{" "}
                   <span className="text-[var(--warning)] font-semibold tabular-nums">
-                    {formatCurrency(simulations.snowball.totalInterest)}
+                    {fmtInterest(simulations.snowball)}
                   </span>
                 </p>
-                {neverPaysOff && (
+                {(snowballNeverPaysOff || neverPaysOff) && (
                   <p className="text-xs text-[var(--expense)] font-bold mt-1 leading-normal">
-                    Minimums alone never repay this debt — extra payments are
-                    essential.
+                    {snowballNeverPaysOff
+                      ? "Current payment does not cover monthly interest — increase extra payment."
+                      : "Minimums alone never repay this debt — extra payments are essential."}
                   </p>
                 )}
                 {!neverPaysOff &&
+                  !snowballNeverPaysOff &&
                   simulations.minimums.months >
                     simulations.snowball.months && (
                   <p className="text-xs text-[var(--success)] font-bold mt-1 leading-normal">
@@ -252,21 +260,23 @@ export function StrategyDialog({
               </div>
               <div className="space-y-1">
                 <p className="text-lg font-bold text-foreground tabular-nums">
-                  {simulations.avalanche.months} months
+                  {fmtMonths(simulations.avalanche)}
                 </p>
                 <p className="text-xs text-muted-foreground font-medium">
                   Interest:{" "}
                   <span className="text-[var(--warning)] font-semibold tabular-nums">
-                    {formatCurrency(simulations.avalanche.totalInterest)}
+                    {fmtInterest(simulations.avalanche)}
                   </span>
                 </p>
-                {neverPaysOff && (
+                {(avalancheNeverPaysOff || neverPaysOff) && (
                   <p className="text-xs text-[var(--expense)] font-bold mt-1 leading-normal">
-                    Minimums alone never repay this debt — extra payments are
-                    essential.
+                    {avalancheNeverPaysOff
+                      ? "Current payment does not cover monthly interest — increase extra payment."
+                      : "Minimums alone never repay this debt — extra payments are essential."}
                   </p>
                 )}
                 {!neverPaysOff &&
+                  !avalancheNeverPaysOff &&
                   simulations.minimums.months >
                     simulations.avalanche.months && (
                   <p className="text-xs text-[var(--success)] font-bold mt-1 leading-normal">
@@ -507,16 +517,25 @@ export function StrategyDialog({
                 Strategy Analysis & Recommendation
               </h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                {simulations.avalanche.totalInterest <
-                simulations.snowball.totalInterest ? (
+                {snowballNeverPaysOff && avalancheNeverPaysOff ? (
+                  <>
+                    Neither strategy pays off your debts within 30 years at this
+                    payment level. Increase the{" "}
+                    <strong>Extra Monthly Payment</strong> slider until monthly
+                    payments exceed total monthly interest.
+                  </>
+                ) : simulations.avalanche.totalInterest <
+                  simulations.snowball.totalInterest ? (
                   <>
                     The <strong>Avalanche method</strong> is your best option,
                     saving you{" "}
                     <strong>
-                      {formatCurrency(
-                        simulations.snowball.totalInterest -
-                          simulations.avalanche.totalInterest,
-                      )}
+                      {snowballNeverPaysOff
+                        ? "the entire compounding spiral"
+                        : formatCurrency(
+                            simulations.snowball.totalInterest -
+                              simulations.avalanche.totalInterest,
+                          )}
                     </strong>{" "}
                     in interest charges compared to Snowball. By focusing
                     extra payments on your{" "}

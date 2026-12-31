@@ -57,6 +57,7 @@ describe("detectCsvColumns", () => {
 			dateCol: 0,
 			descriptionCol: 1,
 			amountCol: 4,
+			creditCol: null,
 			typeCol: 3,
 			categoryCol: 2,
 		});
@@ -133,5 +134,39 @@ describe("mapCsvRowsForImport", () => {
 
 		expect(res.valid[0]?.type).toBe("expense");
 		expect(res.valid[0]?.amount).toBe(19.8);
+	});
+
+	test("supports DD/MM/YYYY date order, dual debit/credit columns, and EU/DR/CR amounts", () => {
+		const detected = detectCsvColumns(["Date", "Narration", "Debit", "Credit"]);
+		expect(detected.amountCol).toBe(2);
+		expect(detected.creditCol).toBe(3);
+
+		const res = mapCsvRowsForImport({
+			rows: [
+				["05/03/2026", "Rent", "1.234,50", ""],
+				["06/03/2026", "Refund", "", "INR 500.00 CR"],
+			],
+			mapping: detected,
+			categories: [],
+			dateOrder: "dmy",
+		});
+
+		expect(res.invalidCount).toBe(0);
+		expect(res.valid).toEqual([
+			{
+				date: "2026-03-05",
+				description: "Rent",
+				amount: 1234.5,
+				type: "expense",
+				category_id: null,
+			},
+			{
+				date: "2026-03-06",
+				description: "Refund",
+				amount: 500,
+				type: "income",
+				category_id: null,
+			},
+		]);
 	});
 });

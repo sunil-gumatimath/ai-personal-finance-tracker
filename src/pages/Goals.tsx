@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { differenceInDays } from 'date-fns'
+import { differenceInDays, format, startOfDay } from 'date-fns'
 import {
     Plus,
     Target,
@@ -241,7 +241,7 @@ export function Goals() {
             name: goal.name,
             target_amount: goal.target_amount.toString(),
             current_amount: goal.current_amount ? goal.current_amount.toString() : '',
-            deadline: goal.deadline || '',
+            deadline: goal.deadline ? format(parseTransactionDate(goal.deadline), 'yyyy-MM-dd') : '',
             color: goal.color,
             icon: goal.icon,
         })
@@ -261,15 +261,14 @@ export function Goals() {
     }
 
     const getProgress = (goal: Goal) => {
-        return Math.min(
-            (toNumber(goal.current_amount) / toNumber(goal.target_amount)) * 100,
-            100,
-        )
+        const target = toNumber(goal.target_amount)
+        if (target <= 0) return 0
+        return Math.max(0, Math.min((toNumber(goal.current_amount) / target) * 100, 100))
     }
 
     const getDaysRemaining = (deadline: string | null) => {
         if (!deadline) return null
-        const days = differenceInDays(parseTransactionDate(deadline), new Date())
+        const days = differenceInDays(parseTransactionDate(deadline), startOfDay(new Date()))
         return days
     }
 
@@ -718,7 +717,7 @@ export function Goals() {
             <AlertDialog
                 open={goalToDelete !== null}
                 onOpenChange={(open) => {
-                    if (!open) setGoalToDelete(null)
+                    if (!open && !isDeleting) setGoalToDelete(null)
                 }}
             >
                 <AlertDialogContent className="sm:max-w-[425px]">
@@ -733,7 +732,7 @@ export function Goals() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-2 sm:gap-2">
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             disabled={isDeleting}

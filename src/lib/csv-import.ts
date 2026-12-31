@@ -9,9 +9,12 @@ export interface CsvColumnMapping {
 	dateCol: number;
 	descriptionCol: number;
 	amountCol: number;
+	creditCol?: number | null;
 	typeCol: number | null;
 	categoryCol: number | null;
 }
+
+export type CsvDateOrder = "mdy" | "dmy";
 
 export interface MappedImportRow {
 	date: string;
@@ -99,16 +102,20 @@ export function detectCsvColumns(headers: string[]): CsvColumnMapping {
 		Math.min(1, Math.max(0, headers.length - 1)),
 	);
 	const amountCol = find(
-		[/\bamount\b/, /\bamt\b/, /value/, /total/, /debit/],
+		[/\bamount\b/, /\bamt\b/, /value/, /total/, /debit/, /withdraw/],
 		Math.min(2, Math.max(0, headers.length - 1)),
 	);
+	const debitIdx = find([/\bdebit\b/, /withdraw/, /paid\s*out/], -1);
+	const creditIdx = find([/\bcredit\b/, /deposit/, /paid\s*in/], -1);
+	const useDualAmount = debitIdx >= 0 && creditIdx >= 0 && debitIdx !== creditIdx;
 	const typeIdx = find([/\btype\b/, /kind/, /direction/], -1);
 	const categoryIdx = find([/categ/, /tag/], -1);
 
 	return {
 		dateCol,
 		descriptionCol,
-		amountCol,
+		amountCol: useDualAmount ? debitIdx : amountCol,
+		creditCol: useDualAmount ? creditIdx : null,
 		typeCol: typeIdx >= 0 ? typeIdx : null,
 		categoryCol: categoryIdx >= 0 ? categoryIdx : null,
 	};
@@ -124,8 +131,15 @@ function isValidYmd(year: number, month: number, day: number): boolean {
 	);
 }
 
-/** Parse YYYY-MM-DD, YYYY/MM/DD, MM/DD/YYYY, or DD/MM/YYYY (when day > 12). */
-export function parseCsvDate(raw: string): string | null {
+/**
+ * Parse YYYY-MM-DD, YYYY/MM/DD, DD/MM/YYYY, or MM/DD/YYYY.
+ * Uses `dateOrder` when both leading numbers are <= 12 (defaults to "mdy"
+ * for backwards compatibility with existing callers).
+ */
+export function parseCsvDate(
+	raw: string,
+	dateOrder: CsvDateOrder = "mdy",
+): string | null {
 	const s = raw.trim();
 	if (!s) return null;
 
@@ -143,8 +157,8 @@ export function parseCsvDate(raw: string): string | null {
 		const a = Number(slashMatch[1]);
 		const b = Number(slashMatch[2]);
 		const y = Number(slashMatch[3]);
-		// Prefer MM/DD/YYYY unless first number > 12 (DD/MM/YYYY)
-		const [m, d] = a > 12 ? [b, a] : [a, b];
+		const [m, d] =
+			a > 12 ? [b, a] : b > 12 ? [a, b] : dateOrder === "dmy" ? [b, a] : [a, b];
 		if (!isValidYmd(y, m, d)) return null;
 		return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 	}
@@ -152,7 +166,10 @@ export function parseCsvDate(raw: string): string | null {
 	return null;
 }
 
-/** Parse currency strings like "$1,234.50", "-45.00", or "(89.10)". */
+/**
+ * Parse currency strings like "$1,234.50", "INR 1,00,000.00", "1.234,50",
+ * "-45.00", "45.00-", "45.00 DR", "45.00 CR", or "(89.10)".
+ */
 export function parseCsvAmount(raw: string): number | null {
 	let s = raw.trim();
 	if (!s) return null;
@@ -162,7 +179,27 @@ export function parseCsvAmount(raw: string): number | null {
 		negative = true;
 		s = s.slice(1, -1).trim();
 	}
-	s = s.replace(/[$€£¥₹,\s]/g, "");
+	if (/\bdr\.?$/i.test(s)) {
+		negative = true;
+		s = s.replace(/\s*\bdr\.?$/i, "").trim();
+	} else if (/\bcr\.?$/i.test(s)) {
+		s = s.replace(/\s*\bcr\.?$/i, "").trim();
+	}
+	if (s.endsWith("-")) {
+		negative = true;
+		s = s.slice(0, -1).trim();
+	}
+	s = s
+		.replace(/^(?:INR|USD|EUR|GBP|JPY)\s*/i, "")
+		.replace(/[$€£¥₹\s]/g, "");
+	// European decimals: e.g. "1.234,50" -> "1234.50"
+	if (/^[+-]?\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(s)) {
+		s = s.replace(/\./g, "").replace(",", ".");
+	} else if (/^[+-]?\d+,\d{1,2}$/.test(s)) {
+		s = s.replace(",", ".");
+	} else {
+		s = s.replace(/,/g, "");
+	}
 	if (!/^[+-]?\d+(?:\.\d+)?$/.test(s)) return null;
 	const num = Number.parseFloat(s);
 	if (!Number.isFinite(num) || num === 0) return null;
@@ -176,6 +213,7 @@ export function mapCsvRowsForImport({
 	defaultExpenseCategoryId = null,
 	defaultIncomeCategoryId = null,
 	positiveMode = "signed",
+	dateOrder = "mdy",
 }: {
 	rows: string[][];
 	mapping: CsvColumnMapping;
@@ -183,6 +221,7 @@ export function mapCsvRowsForImport({
 	defaultExpenseCategoryId?: string | null;
 	defaultIncomeCategoryId?: string | null;
 	positiveMode?: "signed" | "all-expense";
+	dateOrder?: CsvDateOrder;
 }): CsvMappingResult {
 	const valid: MappedImportRow[] = [];
 	const errors: string[] = [];
@@ -195,14 +234,36 @@ export function mapCsvRowsForImport({
 
 	rows.forEach((row, index) => {
 		const rowNum = index + 2; // 1-indexed + header
-		const date = parseCsvDate(row[mapping.dateCol] ?? "");
+		const date = parseCsvDate(row[mapping.dateCol] ?? "", dateOrder);
 		if (!date) {
 			invalidCount++;
 			if (errors.length < 5) errors.push(`Row ${rowNum}: invalid date`);
 			return;
 		}
 
-		const rawAmount = parseCsvAmount(row[mapping.amountCol] ?? "");
+		let rawAmount: number | null = null;
+		let forcedType: "income" | "expense" | null = null;
+		if (mapping.creditCol !== undefined && mapping.creditCol !== null) {
+			const debitVal = parseCsvAmount(row[mapping.amountCol] ?? "");
+			const creditVal = parseCsvAmount(row[mapping.creditCol] ?? "");
+			if (debitVal !== null && creditVal === null) {
+				rawAmount = -Math.abs(debitVal);
+				forcedType = "expense";
+			} else if (creditVal !== null && debitVal === null) {
+				rawAmount = Math.abs(creditVal);
+				forcedType = "income";
+			} else if (debitVal !== null && creditVal !== null) {
+				rawAmount = creditVal - debitVal;
+				if (rawAmount === 0) {
+					invalidCount++;
+					if (errors.length < 5) errors.push(`Row ${rowNum}: ambiguous debit/credit amount`);
+					return;
+				}
+				forcedType = rawAmount < 0 ? "expense" : "income";
+			}
+		} else {
+			rawAmount = parseCsvAmount(row[mapping.amountCol] ?? "");
+		}
 		if (rawAmount === null) {
 			invalidCount++;
 			if (errors.length < 5) errors.push(`Row ${rowNum}: invalid amount`);
@@ -210,11 +271,12 @@ export function mapCsvRowsForImport({
 		}
 
 		let type: "income" | "expense" =
-			rawAmount < 0
+			forcedType ??
+			(rawAmount < 0
 				? "expense"
 				: positiveMode === "all-expense"
 					? "expense"
-					: "income";
+					: "income");
 		if (mapping.typeCol !== null) {
 			const rawType = (row[mapping.typeCol] ?? "").trim().toLowerCase();
 			if (rawType === "expense" || rawType === "debit" || rawType === "out") {

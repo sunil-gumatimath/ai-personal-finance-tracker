@@ -1,7 +1,7 @@
 import type { ApiRequest } from "../_utils/types.js";
 import { NotFoundError, ValidationError } from "../_errors/AppError.js";
+import { assertUuid, toIsoDateString } from "../_domain/common.js";
 import {
-	assertUuid,
 	computeNextDueDate,
 	normalizeTransactionLimit,
 	normalizeTransactionOffset,
@@ -299,6 +299,7 @@ export async function bulkCategorizeUserTransactions(
 ) {
 	const ids = validateBulkTransactionIds(data.ids);
 	let categoryId: string | null = null;
+	let expectedType: string | undefined;
 
 	if (data.category_id !== undefined && data.category_id !== null && data.category_id !== "") {
 		if (typeof data.category_id !== "string") {
@@ -314,6 +315,7 @@ export async function bulkCategorizeUserTransactions(
 		if (!category) {
 			throw new NotFoundError("Category not found");
 		}
+		expectedType = category.type;
 
 		const existingRows = await findTransactionsByIds(userId, ids);
 		const invalidRow = existingRows.find((r) => r.type !== category.type);
@@ -324,7 +326,12 @@ export async function bulkCategorizeUserTransactions(
 		}
 	}
 
-	const updatedCount = await bulkCategorizeTransactions(userId, ids, categoryId);
+	const updatedCount = await bulkCategorizeTransactions(
+		userId,
+		ids,
+		categoryId,
+		expectedType,
+	);
 
 	await logEvent(req, {
 		action: "TRANSACTIONS_BULK_CATEGORIZED",
@@ -477,6 +484,8 @@ export async function processDueRecurringTransactions(
 	let completed = 0;
 	let failed = 0;
 
+	const MAX_CATCHUP_PER_TEMPLATE = 31;
+
 	for (const template of due) {
 		// Per-template error isolation.
 		//
@@ -492,38 +501,49 @@ export async function processDueRecurringTransactions(
 		// A single mis-referenced template must not take out the rest of the
 		// series. Log it and continue.
 		try {
-			const result = await materializeOneOccurrence(template, userId);
-			if (result.kind === "skipped") continue;
-			if (result.kind === "completed") {
-				completed++;
-				await logEvent(null, {
-					action: "RECURRING_SERIES_COMPLETED",
-					resource: `transactions/${template.id}`,
-					newValue: JSON.stringify({ endedAt: result.dueDate }),
-					severity: "info",
-					status: "success",
-					metadata: {
-						templateId: template.id,
-						description: template.description,
-					},
-				});
-				continue;
+			const today = toDateString(new Date());
+			let currentTemplate: TransactionRow = template;
+			for (let step = 0; step < MAX_CATCHUP_PER_TEMPLATE; step++) {
+				const result = await materializeOneOccurrence(currentTemplate, userId);
+				if (result.kind === "skipped") break;
+				if (result.occurrence) {
+					created.push(result.occurrence);
+					await logEvent(null, {
+						action: "RECURRING_OCCURRENCE_CREATED",
+						resource: `transactions/${result.occurrence.id}`,
+						newValue: JSON.stringify(result.occurrence),
+						severity: "info",
+						status: "success",
+						metadata: {
+							templateId: template.id,
+							type: result.occurrence.type,
+							amount: result.occurrence.amount,
+							description: result.occurrence.description,
+							date: result.dueDate,
+						},
+					});
+				}
+				if (result.kind === "completed") {
+					completed++;
+					await logEvent(null, {
+						action: "RECURRING_SERIES_COMPLETED",
+						resource: `transactions/${template.id}`,
+						newValue: JSON.stringify({ endedAt: result.dueDate }),
+						severity: "info",
+						status: "success",
+						metadata: {
+							templateId: template.id,
+							description: template.description,
+						},
+					});
+					break;
+				}
+				if (!result.nextDueDate || result.nextDueDate > today) break;
+				currentTemplate = {
+					...currentTemplate,
+					next_due_date: result.nextDueDate,
+				};
 			}
-			created.push(result.occurrence);
-			await logEvent(null, {
-				action: "RECURRING_OCCURRENCE_CREATED",
-				resource: `transactions/${result.occurrence.id}`,
-				newValue: JSON.stringify(result.occurrence),
-				severity: "info",
-				status: "success",
-				metadata: {
-					templateId: template.id,
-					type: result.occurrence.type,
-					amount: result.occurrence.amount,
-					description: result.occurrence.description,
-					date: result.dueDate,
-				},
-			});
 		} catch (error) {
 			failed++;
 			console.error(
@@ -549,8 +569,8 @@ export async function processDueRecurringTransactions(
 
 type MaterializeResult =
 	| { kind: "skipped" }
-	| { kind: "completed"; dueDate: string }
-	| { kind: "created"; occurrence: TransactionRow; dueDate: string };
+	| { kind: "completed"; occurrence: TransactionRow | null; dueDate: string }
+	| { kind: "created"; occurrence: TransactionRow; dueDate: string; nextDueDate: string };
 
 /**
  * DATE columns can arrive as 'YYYY-MM-DD' strings or JS Date objects
@@ -559,13 +579,7 @@ type MaterializeResult =
  * computeNextDueDate and reintroduces the month-end drift this guards.
  */
 function toDateString(value: unknown): string {
-	if (value instanceof Date) {
-		const y = value.getFullYear();
-		const m = String(value.getMonth() + 1).padStart(2, "0");
-		const d = String(value.getDate()).padStart(2, "0");
-		return `${y}-${m}-${d}`;
-	}
-	return String(value).slice(0, 10);
+	return toIsoDateString(value) ?? String(value).slice(0, 10);
 }
 
 /** Advance one template by a cycle and insert its occurrence. */
@@ -609,39 +623,9 @@ async function materializeOneOccurrence(
 		return { kind: "skipped" }; // another worker already advanced this series
 	}
 
-	// The final occurrence IS created before the series is retired: the CAS
-	// above already marked the series ended, and the insert below still runs.
-	// Verified against the end-date boundary — an occurrence dated exactly
-	// `recurring_end_date` is materialized, not dropped.
-	if (seriesEnds) {
-		await query<TransactionRow>(
-			`
-      INSERT INTO transactions (
-        user_id, account_id, category_id, to_account_id,
-        type, amount, description, notes,
-        date, is_recurring, recurring_frequency, recurring_end_date,
-        recurring_parent_id
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, NULL, NULL, $10)
-      RETURNING *
-      `,
-			[
-				userId,
-				template.account_id,
-				template.category_id,
-				template.to_account_id,
-				template.type,
-				template.amount,
-				template.description ?? null,
-				template.notes ?? null,
-				dueDate,
-				template.id,
-			],
-		);
-		return { kind: "completed", dueDate };
-	}
-
-	// We own this cycle — insert the occurrence for `dueDate`.
+	// Insert the occurrence with ON CONFLICT DO NOTHING so the
+	// `uq_recurring_occurrence` unique index acts cleanly as the at-most-once
+	// backstop instead of surfacing a 23505 error.
 	const { rows } = await query<TransactionRow>(
 		`
       INSERT INTO transactions (
@@ -651,6 +635,9 @@ async function materializeOneOccurrence(
         recurring_parent_id
       )
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, NULL, NULL, $10)
+      ON CONFLICT (user_id, recurring_parent_id, date)
+        WHERE recurring_parent_id IS NOT NULL
+        DO NOTHING
       RETURNING *
       `,
 		[
@@ -667,11 +654,12 @@ async function materializeOneOccurrence(
 		],
 	);
 
-	const occurrence = rows[0];
-	// No row means the `uq_recurring_occurrence` index rejected a duplicate —
-	// the at-most-once backstop doing its job. Not an error.
+	const occurrence = rows[0] ?? null;
+	if (seriesEnds) {
+		return { kind: "completed", occurrence, dueDate };
+	}
 	if (!occurrence) return { kind: "skipped" };
-	return { kind: "created", occurrence, dueDate };
+	return { kind: "created", occurrence, dueDate, nextDueDate: next };
 }
 
 /** All user ids that currently have due recurring templates. */

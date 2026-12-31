@@ -258,23 +258,26 @@ export function useDebts() {
 				formData.original_amount,
 				"Original Amount",
 			);
-			const currentBalance = editingDebt
-				? parseMoneyField(formData.current_balance, "Current Balance", {
-						allowNegative: true,
-					})
-				: originalAmount;
-			const debtData = {
+			const parsedDueDay = formData.due_day.trim()
+				? Number.parseInt(formData.due_day, 10)
+				: null;
+			if (
+				parsedDueDay !== null &&
+				(!Number.isFinite(parsedDueDay) || parsedDueDay < 1 || parsedDueDay > 31)
+			) {
+				throw new Error("Due day must be between 1 and 31");
+			}
+			const baseDebtData = {
 				name: formData.name,
 				type: formData.type,
 				original_amount: originalAmount,
-				current_balance: currentBalance,
 				interest_rate: parseMoneyField(formData.interest_rate, "Interest Rate", {
 					required: false,
 				}),
 				minimum_payment: parseMoneyField(formData.minimum_payment, "Minimum Payment", {
 					required: false,
 				}),
-				due_day: formData.due_day ? parseInt(formData.due_day) : null,
+				due_day: parsedDueDay,
 				start_date: formData.start_date || format(new Date(), "yyyy-MM-dd"),
 				end_date: formData.end_date || null,
 				lender: formData.lender || null,
@@ -284,10 +287,13 @@ export function useDebts() {
 			};
 
 			if (editingDebt) {
-				await api.debts.update(editingDebt.id, debtData);
+				await api.debts.update(editingDebt.id, baseDebtData);
 				toast.success("Debt updated successfully");
 			} else {
-				await api.debts.create(debtData);
+				await api.debts.create({
+					...baseDebtData,
+					current_balance: originalAmount,
+				});
 				toast.success("Debt added successfully");
 			}
 

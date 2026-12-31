@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api-client";
 import type { AiInsight } from "@/types/api";
@@ -12,8 +13,10 @@ export function useAIInsights() {
 	const [insights, setInsights] = useState<Insight[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const fetchSeqRef = useRef(0);
 
 	const fetchInsights = useCallback(async () => {
+		const seq = ++fetchSeqRef.current;
 		if (!user) {
 			setLoading(false);
 			return [];
@@ -23,10 +26,12 @@ export function useAIInsights() {
 			setLoading(true);
 			setError(null);
 			const res = await api.ai.insights.list();
+			if (seq !== fetchSeqRef.current) return [];
 			const rows = (res.insights || []) as Insight[];
 			setInsights(rows);
 			return rows;
 		} catch (error) {
+			if (seq !== fetchSeqRef.current) return [];
 			console.error("Error fetching insights:", error);
 			setError(
 				error instanceof Error
@@ -35,7 +40,9 @@ export function useAIInsights() {
 			);
 			return [];
 		} finally {
-			setLoading(false);
+			if (seq === fetchSeqRef.current) {
+				setLoading(false);
+			}
 		}
 	}, [user]);
 
@@ -80,6 +87,7 @@ export function useAIInsights() {
 				setInsights((prev) => prev.filter((i) => i.id !== id));
 			} catch (error) {
 				console.error("Error dismissing insight:", error);
+				toast.error("Failed to dismiss insight");
 			}
 		},
 		[user],

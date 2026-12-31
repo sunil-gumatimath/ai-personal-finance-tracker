@@ -281,7 +281,9 @@ export function Settings() {
 			toast.success("Profile updated successfully");
 		} catch (error) {
 			console.error("Error updating profile:", error);
-			toast.error("Failed to update profile");
+			toast.error(
+				error instanceof Error ? error.message : "Failed to update profile",
+			);
 		} finally {
 			setIsSavingProfile(false);
 		}
@@ -356,7 +358,11 @@ export function Settings() {
 			toast.success("Password reset email sent");
 		} catch (error) {
 			console.error("Error sending reset email:", error);
-			toast.error("Failed to send password reset email");
+			toast.error(
+				error instanceof Error
+					? error.message
+					: "Failed to send password reset email",
+			);
 		} finally {
 			setIsSendingReset(false);
 		}

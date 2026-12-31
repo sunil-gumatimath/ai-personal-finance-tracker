@@ -53,6 +53,13 @@ import {
 const API_DEFAULT_TIMEOUT_MS = 1000 * 60;
 const inFlightGets = new Map<string, Promise<unknown>>();
 
+if (typeof window !== "undefined") {
+	window.addEventListener("app:signed-out", () => {
+		queryCache.clear();
+		inFlightGets.clear();
+	});
+}
+
 export class RequestAbortedError extends Error {
 	constructor() {
 		super("Request aborted");
@@ -83,6 +90,8 @@ async function apiFetch<T>(
 			if (pending) return pending;
 		}
 	}
+
+	const startCacheVersion = useCache ? queryCache.version : undefined;
 
 	const run = async (): Promise<T> => {
 		const headers = new Headers(options?.headers);
@@ -146,7 +155,7 @@ async function apiFetch<T>(
 
 		const data = await parseJsonBody<T>(res);
 		if (useCache) {
-			queryCache.set(path, data);
+			queryCache.set(path, data, undefined, undefined, startCacheVersion);
 		} else if (method !== "GET") {
 			const prefixes = prefixesInvalidatedByMutation(path);
 			if (prefixes === null) {
@@ -527,7 +536,14 @@ export const api = {
 				} catch {
 					// no JSON body; keep fallback
 				}
-				throw new ApiError(message_, { status: res.status });
+				const error = new ApiError(message_, { status: res.status });
+				if (
+					error.isAuthError &&
+					!isPublicAuthRoute(window.location.pathname)
+				) {
+					window.dispatchEvent(new CustomEvent("app:session-expired"));
+				}
+				throw error;
 			}
 
 			const reader = res.body.getReader();

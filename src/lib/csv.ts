@@ -4,14 +4,15 @@ export function escapeCsvField(
 ): string {
 	if (field === null || field === undefined) return "";
 	// RFC 4180 escaping alone is not enough for exports: spreadsheet apps
-	// evaluate a leading =, +, -, @, tab or CR as a formula. Prefix those
-	// string values with an apostrophe so the cell stays text. Numeric inputs
-	// are left alone — a number like -5 is data, not a formula.
+	// evaluate a leading =, +, -, @, tab, CR, or LF as a formula. Prefix those
+	// string values with an apostrophe so the cell stays text. Genuine numeric
+	// values (including numeric strings like "-50.00" from Postgres DECIMAL)
+	// stay unprefixed so spreadsheets keep them numeric.
 	const str = String(field);
-	const first = str.charAt(0);
-	const formulaPrefixes = ["=", "+", "-", "@", "	", "\r"];
+	const isNumericString = /^-?\d+(?:\.\d+)?$/.test(str);
+	const formulaStart = /^[ \t]*[=+\-@\t\r\n]/;
 	const safe =
-		typeof field === "string" && formulaPrefixes.includes(first)
+		typeof field === "string" && !isNumericString && formulaStart.test(str)
 			? `'${str}`
 			: str;
 	if (

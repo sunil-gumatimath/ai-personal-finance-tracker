@@ -66,7 +66,7 @@ export function downloadTransactionsCsv(transactions: Transaction[]): void {
 		document.body.append(link);
 		link.click();
 		document.body.removeChild(link);
-		URL.revokeObjectURL(url);
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
 		toast.success(
 			`Exported ${transactions.length} transaction${
 				transactions.length === 1 ? "" : "s"

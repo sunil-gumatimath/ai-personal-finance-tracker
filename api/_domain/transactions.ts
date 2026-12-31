@@ -3,6 +3,7 @@ import {
 	assertMoneyAmount,
 	assertUuid,
 	isCalendarDateString,
+	toIsoDateString,
 } from "./common.js";
 export { assertUuid };
 
@@ -61,12 +62,6 @@ function parseTransactionType(value: unknown): TransactionType {
 		);
 	}
 	return value as TransactionType;
-}
-
-export function assertPositiveAmount(value: unknown) {
-	if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-		throw new ValidationError("Valid amount is required");
-	}
 }
 
 const MAX_TEXT_LENGTHS = { description: 500, notes: 2000 } as const;
@@ -555,15 +550,6 @@ function assertRecurringFrequency(value: unknown): RecurringFrequency {
  * recomputed due date would land before the stored one, the stored one wins
  * (prevents re-generating occurrences that were already materialized).
  */
-/** Normalize a YYYY-MM-DD string or Date instance from the DB driver. */
-function toIsoDateString(value: unknown): string | undefined {
-	if (typeof value === "string") return value.slice(0, 10);
-	if (value instanceof Date && !Number.isNaN(value.getTime())) {
-		return formatDateLocal(value);
-	}
-	return undefined;
-}
-
 export function sanitizeRecurringInput(
 	data: TransactionInput,
 	existing?: Record<string, unknown> | null,
@@ -606,14 +592,20 @@ export function sanitizeRecurringInput(
 	out.recurring_frequency = frequency;
 
 	const existingDate = existing ? toIsoDateString(existing.date) : undefined;
-	const baseDate = toIsoDateString(out.date) ?? existingDate;
+	const baseDate =
+		toIsoDateString(out.date) ?? existingDate ?? formatDateLocal(new Date());
 
-	if (out.recurring_end_date !== undefined && out.recurring_end_date !== null) {
-		const endDate = out.recurring_end_date;
-		if (!isDateString(endDate)) {
+	const effectiveEndDate =
+		out.recurring_end_date !== undefined
+			? out.recurring_end_date
+			: existing
+				? toIsoDateString(existing.recurring_end_date)
+				: undefined;
+	if (effectiveEndDate !== undefined && effectiveEndDate !== null) {
+		if (!isDateString(effectiveEndDate)) {
 			throw new ValidationError("Invalid end date format. Use YYYY-MM-DD");
 		}
-		if (baseDate && endDate < baseDate) {
+		if (baseDate && effectiveEndDate < baseDate) {
 			throw new ValidationError(
 				"End date must be on or after the transaction date",
 			);

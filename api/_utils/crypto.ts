@@ -4,6 +4,13 @@ const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
 const ENCRYPTION_PREFIX = 'enc:aes256gcm:';
 
+export class DecryptionError extends Error {
+  constructor(message = 'Failed to decrypt data. The encryption key may have changed or the data is corrupted.') {
+    super(message);
+    this.name = 'DecryptionError';
+  }
+}
+
 function getEncryptionKey(): Buffer {
   // Dedicated secret only — never fall back to AUTH_SECRET. Reusing the auth
   // signing secret meant leaking or rotating AUTH_SECRET also decrypted every
@@ -59,7 +66,7 @@ function decrypt(encryptedText: string): string {
     return decrypted;
   } catch (error) {
     console.error('Decryption failed:', error);
-    throw new Error('Failed to decrypt data. The encryption key may have changed or the data is corrupted.');
+    throw new DecryptionError();
   }
 }
 
@@ -67,7 +74,13 @@ function encryptPreferenceValue(value: string | undefined): string | undefined {
   if (!value || typeof value !== 'string') return value;
   const trimmed = value.trim();
   if (!trimmed) return trimmed;
-  if (trimmed === 'demo-key' || trimmed.startsWith('test-real-key') || trimmed.startsWith(ENCRYPTION_PREFIX)) {
+  if (trimmed.startsWith(ENCRYPTION_PREFIX)) {
+    return trimmed;
+  }
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    (trimmed === 'demo-key' || trimmed.startsWith('test-real-key'))
+  ) {
     return trimmed;
   }
   return `${ENCRYPTION_PREFIX}${encrypt(trimmed)}`;

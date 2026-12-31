@@ -4,15 +4,13 @@ import {
   assertIsoDateString,
   assertMoneyAmount,
   assertRequiredString,
+  toIsoDateString,
 } from "./common.js";
 
 export type BudgetPeriod = "weekly" | "monthly" | "yearly";
 
 export function toDateString(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return toIsoDateString(date) ?? "";
 }
 
 /** `end_date` must not precede `start_date`; the DB CHECK only catches it as a 500. */
@@ -20,7 +18,9 @@ function assertDateOrder(
   start: unknown,
   end: unknown,
 ): void {
-  if (typeof start === "string" && typeof end === "string" && end < start) {
+  const startIso = toIsoDateString(start);
+  const endIso = toIsoDateString(end);
+  if (startIso && endIso && endIso < startIso) {
     throw new ValidationError("End date must not be before the start date");
   }
 }
@@ -151,15 +151,18 @@ export function getBudgetWindow(
   const today = toDateString(now);
   const periodStart = getBudgetPeriodStartDate(period, now);
 
+  const budgetStart = toIsoDateString(budget.start_date);
+  const budgetEnd = toIsoDateString(budget.end_date);
+
   let start = periodStart;
-  if (budget.start_date && budget.start_date > start) {
-    start = budget.start_date;
+  if (budgetStart && budgetStart > start) {
+    start = budgetStart;
   }
 
   // Never accrue spend beyond the budget's own end, and never beyond today.
   let end = today;
-  if (budget.end_date && budget.end_date < end) {
-    end = budget.end_date;
+  if (budgetEnd && budgetEnd < end) {
+    end = budgetEnd;
   }
 
   // An expired or not-yet-started budget has an empty window. Represent it as
@@ -172,7 +175,9 @@ export function getBudgetWindow(
 }
 
 /** True when a transaction date falls inside the budget's window. */
-export function isDateInBudgetWindow(date: string, window: BudgetWindow): boolean {
+export function isDateInBudgetWindow(date: string | Date, window: BudgetWindow): boolean {
   if (!window.end) return false;
-  return date >= window.start && date <= window.end;
+  const iso = toIsoDateString(date);
+  if (!iso) return false;
+  return iso >= window.start && iso <= window.end;
 }

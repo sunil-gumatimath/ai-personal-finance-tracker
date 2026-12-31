@@ -36,6 +36,18 @@ DECLARE
   v_original NUMERIC;
   v_total NUMERIC;
 BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.debt_id IS DISTINCT FROM NEW.debt_id THEN
+    SELECT original_amount INTO v_original FROM debts WHERE id = OLD.debt_id;
+    SELECT COALESCE(SUM(p.principal_amount), 0) INTO v_total
+      FROM debt_payments p
+     WHERE p.debt_id = OLD.debt_id;
+    IF v_original IS NOT NULL THEN
+      UPDATE debts
+         SET current_balance = GREATEST(0, v_original - v_total)
+       WHERE id = OLD.debt_id;
+    END IF;
+  END IF;
+
   IF TG_OP = 'INSERT' THEN
     v_debt_id := NEW.debt_id;
   ELSIF TG_OP = 'UPDATE' THEN

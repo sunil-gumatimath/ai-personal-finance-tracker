@@ -96,12 +96,69 @@ export function assertIsoDateString(value: unknown, message: string): void {
  */
 export const MAX_MONEY_AMOUNT = 1_000_000_000_000;
 
-/** Positive, finite, and within {@link MAX_MONEY_AMOUNT}. */
+/**
+ * Normalize a YYYY-MM-DD string or JS Date instance (from `@neondatabase/serverless`
+ * OID 1082 parsing) into a YYYY-MM-DD calendar date string without UTC drift.
+ */
+export function toIsoDateString(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed ? trimmed.slice(0, 10) : undefined;
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, "0");
+    const d = String(value.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  return undefined;
+}
+
+/** Extract the first balanced top-level JSON object or array from text. */
+export function extractJsonValue(text: string): unknown | null {
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Fall through to balanced scanning.
+  }
+  for (let start = 0; start < text.length; start++) {
+    const open = text[start];
+    if (open !== "{" && open !== "[") continue;
+    const close = open === "{" ? "}" : "]";
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === open) depth++;
+      else if (ch === close) {
+        depth--;
+        if (depth === 0) {
+          try {
+            return JSON.parse(text.slice(start, i + 1));
+          } catch {
+            break;
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/** Positive, finite, at least one cent, and within {@link MAX_MONEY_AMOUNT}. */
 export function assertMoneyAmount(value: unknown, message: string): void {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new ValidationError(message);
   }
-  if (value <= 0 || value > MAX_MONEY_AMOUNT) {
+  if (value <= 0 || Math.round(value * 100) < 1 || value > MAX_MONEY_AMOUNT) {
     throw new ValidationError(message);
   }
 }

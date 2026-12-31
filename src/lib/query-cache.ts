@@ -16,6 +16,11 @@ interface CacheEntry<T = unknown> {
 
 class QueryCache {
 	private store = new Map<string, CacheEntry>();
+	private _version = 0;
+
+	get version(): number {
+		return this._version;
+	}
 
 	get<T>(key: string, now = Date.now()): T | undefined {
 		const entry = this.store.get(key);
@@ -27,12 +32,24 @@ class QueryCache {
 		return entry.value as T;
 	}
 
-	set<T>(key: string, value: T, ttlMs = DEFAULT_CACHE_TTL_MS, now = Date.now()): void {
+	set<T>(
+		key: string,
+		value: T,
+		ttlMs = DEFAULT_CACHE_TTL_MS,
+		now = Date.now(),
+		expectedVersion?: number,
+	): void {
 		if (ttlMs <= 0) return;
+		// Drop writes from requests started before a mutation/clear so stale
+		// responses cannot poison the cache after an invalidation.
+		if (expectedVersion !== undefined && expectedVersion !== this._version) {
+			return;
+		}
 		this.store.set(key, { value, expiresAt: now + ttlMs });
 	}
 
 	invalidate(prefix: string): void {
+		this._version++;
 		for (const key of this.store.keys()) {
 			if (key.startsWith(prefix)) {
 				this.store.delete(key);
@@ -41,12 +58,18 @@ class QueryCache {
 	}
 
 	invalidateMany(prefixes: readonly string[]): void {
+		this._version++;
 		for (const prefix of prefixes) {
-			this.invalidate(prefix);
+			for (const key of this.store.keys()) {
+				if (key.startsWith(prefix)) {
+					this.store.delete(key);
+				}
+			}
 		}
 	}
 
 	clear(): void {
+		this._version++;
 		this.store.clear();
 	}
 
@@ -85,13 +108,13 @@ export function prefixesInvalidatedByMutation(path: string): string[] | null {
 		return ["/api/transactions", "/api/accounts", "/api/budgets", "/api/ai/"];
 	}
 	if (path.startsWith("/api/accounts")) {
-		return ["/api/accounts", "/api/transactions"];
+		return ["/api/accounts", "/api/transactions", "/api/budgets", "/api/ai/"];
 	}
 	if (path.startsWith("/api/categories")) {
 		return ["/api/categories", "/api/transactions", "/api/budgets"];
 	}
 	if (path.startsWith("/api/budgets")) {
-		return ["/api/budgets"];
+		return ["/api/budgets", "/api/ai/"];
 	}
 	if (path.startsWith("/api/goals")) {
 		return ["/api/goals"];

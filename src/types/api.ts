@@ -94,6 +94,7 @@ export interface AccountCreatePayload {
 	currency?: string;
 	color?: string;
 	icon?: string;
+	is_active?: boolean;
 }
 
 export type AccountUpdatePayload = Partial<AccountCreatePayload>;

@@ -36,6 +36,7 @@ export async function migrateLegacyUser({
     "debt_payments",
     "debts",
     "ai_insights",
+    "ai_digests",
     "goals",
     "budgets",
     "transactions",
@@ -59,7 +60,7 @@ export async function migrateLegacyUser({
       SELECT id FROM users WHERE email = $2 AND id <> $1 LIMIT 1
     ),
     stash AS (
-      UPDATE users SET email = 'migrating_' || email
+      UPDATE users SET email = 'migrating_' || id::text || '_' || email
       WHERE id IN (SELECT id FROM legacy)
       RETURNING id
     ),

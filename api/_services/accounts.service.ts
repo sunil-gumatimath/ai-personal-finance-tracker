@@ -117,7 +117,18 @@ export async function deleteUserAccount(
     }
   }
 
-  await deleteAccount(userId, id, cascade);
+  try {
+    await deleteAccount(userId, id, cascade);
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    const message = error instanceof Error ? error.message : String(error);
+    if (code === "23503" || /violates foreign key constraint/i.test(message)) {
+      throw new ValidationError(
+        "Account has linked transactions. Delete with cascade=1 to remove them too.",
+      );
+    }
+    throw error;
+  }
 
   await logEvent(req, {
     action: "ACCOUNT_DELETED",

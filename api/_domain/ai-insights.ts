@@ -3,6 +3,8 @@
  * The route layer fetches data, formats currency, and persists results.
  */
 
+import { extractJsonValue } from "./common.js";
+
 type InsightType = "anomaly" | "coaching" | "kudo";
 
 export interface DetectedInsight {
@@ -127,12 +129,8 @@ export function parseAiInsightsJson(raw: string): DetectedInsight[] {
     .trim();
   if (!cleaned) return [];
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(cleaned);
-  } catch {
-    return [];
-  }
+  const parsed = extractJsonValue(cleaned);
+  if (!parsed) return [];
 
   const list = Array.isArray(parsed)
     ? parsed

@@ -42,6 +42,30 @@ async function tryEnsureDefaultCategories(userId: string): Promise<void> {
 }
 
 /**
+ * An external Neon Auth project keeps users and sessions in its own database,
+ * so mirror both locally; `getAuthedUserId` resolves tokens from `neon_auth.session`.
+ * shortcut: assumes the provider's 7-day session lifetime.
+ */
+async function mirrorNeonAuthSession(
+	userId: string,
+	name: string,
+	email: string,
+	token: string,
+): Promise<void> {
+	await queryOne(
+		`INSERT INTO neon_auth."user" (id, name, email, "emailVerified")
+		 VALUES ($1, $2, $3, false) ON CONFLICT (id) DO NOTHING`,
+		[userId, name, email],
+	);
+	await queryOne(
+		`INSERT INTO neon_auth.session (token, "userId", "expiresAt", "updatedAt")
+		 VALUES ($1, $2, NOW() + INTERVAL '7 days', NOW())
+		 ON CONFLICT (token) DO NOTHING`,
+		[token, userId],
+	);
+}
+
+/**
  * Adopt a legacy user row when the fresh Neon Auth id collides with an
  * existing email. The migration itself is a single atomic statement in
  * legacy-user-migration.service.ts.
@@ -357,7 +381,7 @@ async function handleSignup(req: ApiRequest, res: ApiResponse) {
 					// echoes request content. Persist only its message/status so a
 					// credential cannot end up in `system_logs.metadata`.
 					errorMessage: getErrorMessage(error),
-					status,
+					status: Number(asErrorDetails(error).status) || undefined,
 				},
 			});
 			// Constant body for the same enumeration reason as the 409 branch
@@ -418,6 +442,13 @@ async function handleSignup(req: ApiRequest, res: ApiResponse) {
 			}
 
 			await tryEnsureDefaultCategories(data.user.id);
+
+			await mirrorNeonAuthSession(
+				data.user.id,
+				data.user.name || fullName || "Unknown",
+				data.user.email,
+				token,
+			);
 
 			res.setHeader("Set-Cookie", buildSessionCookie(token, req));
 			res.status(201).json({
@@ -591,21 +622,11 @@ async function handleLogin(req: ApiRequest, res: ApiResponse) {
 				return;
 			}
 
-			// An external Neon Auth project keeps users and sessions in its own
-			// database, so mirror both locally; getAuthedUserId resolves the token
-			// from the session table.
-			// shortcut: assumes the provider's 7-day session lifetime, which is what
-			// its Set-Cookie Max-Age advertises; upgrade if that ever changes.
-			await queryOne(
-				`INSERT INTO neon_auth."user" (id, name, email, "emailVerified")
-				 VALUES ($1, $2, $3, false) ON CONFLICT (id) DO NOTHING`,
-				[data.user.id, data.user.name || "Unknown", data.user.email],
-			);
-			await queryOne(
-				`INSERT INTO neon_auth.session (token, "userId", "expiresAt", "updatedAt")
-				 VALUES ($1, $2, NOW() + INTERVAL '7 days', NOW())
-				 ON CONFLICT (token) DO NOTHING`,
-				[data.token, data.user.id],
+			await mirrorNeonAuthSession(
+				data.user.id,
+				data.user.name || "Unknown",
+				data.user.email,
+				data.token,
 			);
 
 			await logEvent(null, {

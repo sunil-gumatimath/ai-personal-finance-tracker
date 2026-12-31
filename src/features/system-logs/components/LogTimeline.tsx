@@ -32,6 +32,8 @@ interface LogTimelineProps {
 	loading: boolean;
 	onSelectLog: (log: LogEntry) => void;
 	onClearFilters: () => void;
+	/** True when search or filter controls are currently narrowing the list. */
+	hasActiveFilters?: boolean;
 	/** Fetch error message — renders ErrorState instead of the empty state. */
 	error?: string | null;
 	onRetry?: () => void;
@@ -45,6 +47,7 @@ export function LogTimeline({
 	loading,
 	onSelectLog,
 	onClearFilters,
+	hasActiveFilters = false,
 	error,
 	onRetry,
 	formatOptions,
@@ -217,18 +220,11 @@ export function LogTimeline({
 						</div>
 						<h3 className="font-semibold text-lg">No activity logs found</h3>
 						<p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto leading-relaxed">
-							{logs.length === 0
-								? "No activity has been recorded yet. Create a transaction or sign in to see audit events appear here in real-time."
-								: "No logs match your current filters. Try adjusting your search criteria or clearing filters."}
+							{hasActiveFilters
+								? "No logs match your current filters. Try adjusting your search criteria or clearing filters."
+								: "No activity has been recorded yet. Create a transaction or sign in to see audit events appear here in real-time."}
 						</p>
-						{logs.length === 0 ? (
-							<Button className="mt-5" asChild>
-								<Link to="/transactions">
-									<Plus className="h-4 w-4 mr-2" />
-									Create Transaction
-								</Link>
-							</Button>
-						) : (
+						{hasActiveFilters ? (
 							<Button
 								variant="outline"
 								className="mt-5"
@@ -236,6 +232,13 @@ export function LogTimeline({
 							>
 								<X className="h-4 w-4 mr-2" />
 								Clear All Filters
+							</Button>
+						) : (
+							<Button className="mt-5" asChild>
+								<Link to="/transactions">
+									<Plus className="h-4 w-4 mr-2" />
+									Create Transaction
+								</Link>
 							</Button>
 						)}
 					</div>

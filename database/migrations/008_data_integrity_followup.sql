@@ -228,16 +228,24 @@ CREATE TRIGGER update_rate_limits_updated_at
 --     already verified.
 -- ---------------------------------------------------------------------------
 DROP POLICY IF EXISTS tenant_isolation_system_logs ON system_logs;
-CREATE POLICY tenant_isolation_system_logs ON system_logs
-  FOR ALL
-  USING (
-    user_id IS NULL
-    OR user_id::text = NULLIF(current_setting('app.current_user_id', true), '')
-  )
+DROP POLICY IF EXISTS tenant_isolation_system_logs_rw ON system_logs;
+DROP POLICY IF EXISTS tenant_isolation_system_logs_insert ON system_logs;
+CREATE POLICY tenant_isolation_system_logs_rw ON system_logs
+  FOR SELECT
+  USING (user_id::text = NULLIF(current_setting('app.current_user_id', true), ''));
+CREATE POLICY tenant_isolation_system_logs_mod ON system_logs
+  FOR UPDATE
+  USING (user_id::text = NULLIF(current_setting('app.current_user_id', true), ''))
+  WITH CHECK (user_id::text = NULLIF(current_setting('app.current_user_id', true), ''));
+CREATE POLICY tenant_isolation_system_logs_del ON system_logs
+  FOR DELETE
+  USING (user_id::text = NULLIF(current_setting('app.current_user_id', true), ''));
+CREATE POLICY tenant_isolation_system_logs_insert ON system_logs
+  FOR INSERT
   WITH CHECK (
     -- A NULL user_id is a legitimate system-level audit row (cron, startup,
-    -- unhandled error). Allow the insert; reads still require either the
-    -- matching tenant or a NULL row, which only the owning role can see.
+    -- unhandled error). Allow the insert; reads/updates/deletes strictly
+    -- require a matching tenant id so system logs never leak across tenants.
     user_id IS NULL
     OR user_id::text = NULLIF(current_setting('app.current_user_id', true), '')
   );

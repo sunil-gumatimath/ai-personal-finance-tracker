@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import {
@@ -121,13 +121,13 @@ export function Transactions() {
 	useEffect(() => {
 		const timer = setTimeout(() => {
 			setDebouncedQuery(searchQuery.trim());
+			setPage(1);
 		}, 250);
 		return () => clearTimeout(timer);
 	}, [searchQuery]);
 
 	const setSearchQueryParam = useCallback(
 		(value: string) => {
-			setPage(1);
 			setSearchParams(
 				(prev) => {
 					const next = new URLSearchParams(prev);
@@ -188,7 +188,10 @@ export function Transactions() {
 		setAccounts(rawAccounts.filter((a: Account) => a.is_active));
 	}, [user]);
 
+	const fetchSeqRef = useRef(0);
+
 	const fetchData = useCallback(async () => {
+		const seq = ++fetchSeqRef.current;
 		if (!user) {
 			setLoading(false);
 			return;
@@ -209,6 +212,7 @@ export function Transactions() {
 				fetchMetadata(),
 			]);
 
+			if (seq !== fetchSeqRef.current) return;
 			const rows = (Array.isArray(transactionsRes.transactions)
 				? transactionsRes.transactions
 				: []) as Transaction[];
@@ -220,11 +224,14 @@ export function Transactions() {
 			);
 			setFetchError(false);
 		} catch (error) {
+			if (seq !== fetchSeqRef.current) return;
 			console.error("Error fetching data:", error);
 			setFetchError(true);
 		} finally {
-			setLoading(false);
-			setIsFetchingPage(false);
+			if (seq === fetchSeqRef.current) {
+				setLoading(false);
+				setIsFetchingPage(false);
+			}
 		}
 	}, [
 		user,
@@ -349,17 +356,35 @@ export function Transactions() {
 	const handleExportCsv = async () => {
 		setIsExportingCsv(true);
 		try {
-			const res = await api.transactions.list({
-				limit: 1000,
-				q: debouncedQuery || undefined,
-				type: filterType !== "all" ? filterType : undefined,
-				sortField,
-				sortDir,
-			});
-			const rows = (Array.isArray(res.transactions)
-				? res.transactions
-				: []) as Transaction[];
-			downloadTransactionsCsv(rows);
+			const allRows: Transaction[] = [];
+			const pageLimit = 1000;
+			let offset = 0;
+			let total = Infinity;
+			// Paginate through all matching rows (hard safety cap at 10,000 rows).
+			while (allRows.length < total && offset < 10_000) {
+				const res = await api.transactions.list({
+					limit: pageLimit,
+					offset,
+					q: debouncedQuery || undefined,
+					type: filterType !== "all" ? filterType : undefined,
+					sortField,
+					sortDir,
+				});
+				const batch = (Array.isArray(res.transactions)
+					? res.transactions
+					: []) as Transaction[];
+				if (batch.length === 0) break;
+				allRows.push(...batch);
+				total = typeof res.total === "number" ? res.total : allRows.length;
+				if (!res.truncated && batch.length < pageLimit) break;
+				offset += batch.length;
+			}
+			downloadTransactionsCsv(allRows);
+			if (total > allRows.length) {
+				toast.warning(
+					`Export capped at ${allRows.length} of ${total} matching transactions`,
+				);
+			}
 		} catch (error) {
 			console.error("Error exporting CSV:", error);
 			toast.error("Failed to export CSV");

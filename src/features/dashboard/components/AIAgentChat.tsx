@@ -361,7 +361,11 @@ export function AIAgentChat() {
 		stopStreaming();
 		streamingTsRef.current = null;
 		streamingContentRef.current = "";
-		localStorage.removeItem(`${CHAT_STORAGE_KEY}_${user.id}`);
+		try {
+			localStorage.removeItem(`${CHAT_STORAGE_KEY}_${user.id}`);
+		} catch {
+			// Ignore storage errors (private browsing / disabled storage).
+		}
 		setMessages([
 			{
 				role: "assistant",
@@ -371,14 +375,22 @@ export function AIAgentChat() {
 		]);
 	}, [user, stopStreaming]);
 
-	// Re-send the last question that produced an error bubble (M8). Replaces
-	// the input rather than replaying history so the existing user bubble
-	// isn't duplicated.
+	// Re-send the last question that produced an error bubble without
+	// duplicating the user bubble in the transcript.
 	const handleRetry = useCallback(() => {
 		const question = lastUserMessageRef.current;
-		if (question) {
-			handleSend(question);
-		}
+		if (!question) return;
+		setMessages((prev) => {
+			let lastUserIdx = -1;
+			for (let i = prev.length - 1; i >= 0; i--) {
+				if (prev[i].role === "user") {
+					lastUserIdx = i;
+					break;
+				}
+			}
+			return lastUserIdx >= 0 ? prev.slice(0, lastUserIdx) : prev;
+		});
+		handleSend(question);
 	}, [handleSend]);
 
 	// Abort an in-flight generation so the user gets a Stop control (H2/M8).
@@ -611,7 +623,7 @@ export function AIAgentChat() {
 							<p className="text-[11px] leading-snug text-foreground">
 								Add a Kilo Gateway API key to use the assistant.{" "}
 								<Link
-									to="/settings"
+									to="/settings?section=ai"
 									onClick={() => setIsOpen(false)}
 									className="font-medium underline underline-offset-2"
 								>

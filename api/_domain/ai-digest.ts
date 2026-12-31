@@ -8,6 +8,8 @@
  * figures, and the structure can never drift.
  */
 
+import { extractJsonValue } from "./common.js";
+
 export interface DigestProse {
 	review: string;
 	observation: string;
@@ -50,7 +52,7 @@ function cleanString(value: unknown, maxLength: number): string {
 function cleanCallout(value: unknown): string {
 	if (typeof value !== "string") return "";
 	const stripped = value
-		.replace(/[₹$€£¥]?\s?[\d.,]+%?/g, "")
+		.replace(/[₹$€£¥]?\s?\d[\d.,]*%?/g, "")
 		.replace(/\s+/g, " ")
 		.trim();
 	return stripped.slice(0, MAX_CALLOUT_LENGTH);
@@ -74,7 +76,7 @@ export function parseDigestJson(raw: string): DigestProse | null {
 		.trim();
 	if (!cleaned) return null;
 
-	const parsed = extractJsonObject(cleaned);
+	const parsed = extractJsonValue(cleaned);
 	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
 		return null;
 	const record = parsed as Record<string, unknown>;
@@ -106,34 +108,6 @@ export function parseDigestJson(raw: string): DigestProse | null {
 		goal_callouts: goalCallouts,
 		debt_callouts: debtCallouts,
 	};
-}
-
-/**
- * Try to parse a JSON object out of a model response: first the whole
- * string, then slices starting at each `{` from the end backwards. Handles
- * chain-of-thought prefixes and trailing commentary without trusting them.
- */
-function extractJsonObject(text: string): unknown | null {
-	try {
-		return JSON.parse(text);
-	} catch {
-		// fall through to slice-based extraction
-	}
-
-	let idx = text.lastIndexOf("{");
-	while (idx !== -1) {
-		const slice = text.slice(idx);
-		try {
-			const parsed = JSON.parse(slice);
-			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-				return parsed;
-			}
-		} catch {
-			// try the next candidate
-		}
-		idx = text.lastIndexOf("{", idx - 1);
-	}
-	return null;
 }
 
 function renderAtAGlance(stats: DigestStats): string {

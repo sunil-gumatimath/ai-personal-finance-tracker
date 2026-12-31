@@ -132,9 +132,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         preferencesRef.current = defaultPreferences;
         return;
       }
+      const fetchSeq = saveSeqRef.current;
       try {
         const res = await api.profile.get();
-        if (cancelled) return;
+        if (cancelled || fetchSeq !== saveSeqRef.current) return;
         // The normalised `profiles.currency` column is authoritative over the
         // raw JSONB blob (which is unvalidated), so it wins when the two
         // disagree. `normalizePreferences` already rejects unsupported codes,

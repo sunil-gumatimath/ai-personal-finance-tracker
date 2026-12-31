@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { ApiRequest, ApiResponse } from "../_utils/types.js";
+import { query } from "../_repositories/db.js";
 import {
 	listUsersWithDueRecurring,
 	processDueRecurringTransactions,
@@ -82,6 +83,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 				totalCompleted += result.completed;
 				usersProcessed += 1;
 			}
+
+			// Best-effort cleanup of expired rate-limit rows so the table stays bounded.
+			await query(
+				`DELETE FROM rate_limits
+				 WHERE updated_at < NOW() - INTERVAL '1 day'
+				   AND (blocked_until IS NULL OR blocked_until < NOW())`,
+			).catch((err) => console.warn("[cron] rate_limits cleanup failed:", err));
 
 			console.log(
 				`[cron:recurring] users=${usersProcessed} created=${totalCreated} completed=${totalCompleted}`,

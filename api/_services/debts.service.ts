@@ -17,6 +17,7 @@ import {
   findDebtById,
   listDebtPayments,
   listDebts,
+  sumDebtPrincipalPaid,
   updateDebt,
 } from "../_repositories/debts.repository.js";
 
@@ -42,9 +43,34 @@ export async function updateUserDebt(userId: string, id: string, data: Record<st
   assertUuid(id, "debt ID");
   const existing = await findDebtById(userId, id);
   if (!existing) throw new NotFoundError("Debt not found");
-  validateUpdateDebtInput(data, existing);
 
-  const debt = await updateDebt(userId, id, data);
+  const nextData = { ...data };
+  if ("current_balance" in nextData && nextData.current_balance !== undefined) {
+    if (Number(nextData.current_balance) !== Number(existing.current_balance)) {
+      throw new ValidationError(
+        "Current balance is calculated from payments and cannot be edited directly",
+      );
+    }
+    delete nextData.current_balance;
+  }
+
+  validateUpdateDebtInput(nextData, existing);
+
+  if ("original_amount" in nextData && nextData.original_amount !== undefined) {
+    const paidPrincipal = await sumDebtPrincipalPaid(userId, id);
+    const nextOriginal = Number(nextData.original_amount);
+    if (Math.round(nextOriginal * 100) < Math.round(paidPrincipal * 100)) {
+      throw new ValidationError(
+        "Original amount cannot be less than the principal already paid",
+      );
+    }
+    nextData.current_balance = Math.max(
+      0,
+      Math.round((nextOriginal - paidPrincipal) * 100) / 100,
+    );
+  }
+
+  const debt = await updateDebt(userId, id, nextData);
   if (!debt) throw new ValidationError("No valid fields to update");
   return debt;
 }

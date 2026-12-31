@@ -123,7 +123,7 @@ export function Debts() {
 			/>
 
 			{/* A failed fetch must never render as "you have no debts". */}
-			{loadError && (
+			{loadError ? (
 				<ErrorState
 					title="Couldn't load your debts"
 					message={loadError}
@@ -131,9 +131,7 @@ export function Debts() {
 						void retryLoad();
 					}}
 				/>
-			)}
-
-      {debts.length === 0 ? (
+			) : debts.length === 0 ? (
         <div className="rounded-[10px] border border-dashed border-border bg-card">
           <div className="flex flex-col items-center justify-center py-14 px-4 text-center">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground mb-3">

@@ -6,32 +6,40 @@ const PORT = Number(process.env.PORT) || 3001;
 
 const api = spawn("bun", ["--watch", "api/_server.ts"], {
 	stdio: "inherit",
-	shell: true,
 	env: { ...process.env, PORT: String(PORT) },
 });
 
 const vite = spawn("bunx", ["--bun", "vite"], {
 	stdio: "inherit",
-	shell: true,
+	shell: process.platform === "win32",
 });
 
+function killTree(proc: ReturnType<typeof spawn>) {
+	if (!proc.pid) return;
+	if (process.platform === "win32") {
+		spawn("taskkill", ["/pid", String(proc.pid), "/t", "/f"], { stdio: "ignore" });
+	} else {
+		proc.kill();
+	}
+}
+
 api.on("close", (code) => {
-	vite.kill();
+	killTree(vite);
 	process.exit(code ?? 0);
 });
 
 vite.on("close", (code) => {
-	api.kill();
+	killTree(api);
 	process.exit(code ?? 0);
 });
 
 process.on("SIGINT", () => {
-	api.kill();
-	vite.kill();
+	killTree(api);
+	killTree(vite);
 	process.exit();
 });
 
 process.on("exit", () => {
-	api.kill();
-	vite.kill();
+	killTree(api);
+	killTree(vite);
 });

@@ -20,17 +20,30 @@ export async function listDebts(userId: string) {
   return rows;
 }
 
-export async function listDebtPayments(userId: string, debtId: string) {
+export async function listDebtPayments(userId: string, debtId: string, limit = 100) {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit) || 100, 1), 200);
   const { rows } = await query<DebtPaymentRow>(
     `
     SELECT * FROM debt_payments
     WHERE debt_id = $1 AND user_id = $2
     ORDER BY payment_date DESC, id DESC
-    LIMIT 10
+    LIMIT $3
+    `,
+    [debtId, userId, safeLimit],
+  );
+  return rows;
+}
+
+export async function sumDebtPrincipalPaid(userId: string, debtId: string): Promise<number> {
+  const { rows } = await query<{ total: string | number | null }>(
+    `
+    SELECT COALESCE(SUM(principal_amount), 0) AS total
+    FROM debt_payments
+    WHERE debt_id = $1 AND user_id = $2
     `,
     [debtId, userId],
   );
-  return rows;
+  return Number(rows[0]?.total ?? 0) || 0;
 }
 
 export async function createDebt(userId: string, data: Record<string, unknown>) {

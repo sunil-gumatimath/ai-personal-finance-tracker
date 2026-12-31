@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-	assertPositiveAmount,
 	assertUuid,
 	computeNextDueDate,
 	normalizeTransactionLimit,
@@ -36,10 +35,12 @@ describe("transaction domain validation", () => {
 		).toThrow(ValidationError);
 	});
 
-	test("rejects non-positive and non-finite amounts", () => {
-		expect(() => assertPositiveAmount(0)).toThrow(ValidationError);
-		expect(() => assertPositiveAmount(-1)).toThrow(ValidationError);
-		expect(() => assertPositiveAmount(Number.NaN)).toThrow(ValidationError);
+	test("rejects non-positive, sub-cent, and non-finite amounts", () => {
+		for (const amount of [0, -1, 0.004, Number.NaN]) {
+			expect(() =>
+				validateCreateTransactionInput({ type: "expense", amount }),
+			).toThrow(ValidationError);
+		}
 	});
 
 	test("validates UUID parameters", () => {

@@ -1,4 +1,5 @@
 import { Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { usePreferences } from "@/hooks/usePreferences";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,9 @@ export function BalanceVisibilityToggle({
 	const hidden = preferences.hideBalances;
 
 	const toggle = () => {
-		void savePreferences({ hideBalances: !hidden });
+		void savePreferences({ hideBalances: !hidden }).catch(() => {
+			toast.error("Couldn't save balance visibility preference");
+		});
 	};
 
 	return (

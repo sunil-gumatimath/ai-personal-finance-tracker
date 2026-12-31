@@ -45,6 +45,19 @@ describe("queryCache", () => {
 		expect(prefixesInvalidatedByMutation("/api/accounts?id=1")).toEqual([
 			"/api/accounts",
 			"/api/transactions",
+			"/api/budgets",
+			"/api/ai/",
 		]);
+		expect(prefixesInvalidatedByMutation("/api/budgets")).toEqual([
+			"/api/budgets",
+			"/api/ai/",
+		]);
+	});
+
+	test("drops stale writes when cache version changed mid-flight", () => {
+		const startVersion = queryCache.version;
+		queryCache.invalidate("/api/transactions");
+		queryCache.set("/api/transactions", { stale: true }, 10_000, 1_000, startVersion);
+		expect(queryCache.get("/api/transactions", 2_000)).toBeUndefined();
 	});
 });

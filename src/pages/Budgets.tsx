@@ -69,7 +69,7 @@ function getProgressColor(spent: number, limit: number): string {
 
 export function Budgets() {
     const { user } = useAuth()
-    const { formatCurrency } = usePreferences()
+    const { formatCurrency, preferences } = usePreferences()
     const [loading, setLoading] = useState(true)
     const [fetchError, setFetchError] = useState(false)
     const [budgets, setBudgets] = useState<Budget[]>([])
@@ -312,7 +312,7 @@ export function Budgets() {
                                         isOver ? "text-[var(--expense)]" : "text-[var(--income)]",
                                     )}
                                 >
-                                    {isOver ? '-' : '+'}
+                                    {!preferences.hideBalances && (isOver ? '-' : '+')}
                                     {formatCurrency(Math.abs(remaining))}
                                 </span>
                                 <span

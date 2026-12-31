@@ -59,17 +59,17 @@ describe("parseDigestJson", () => {
 		expect(parsed?.review).toBe("Hi");
 	});
 
-	test("clamps long prose and drops digits from callouts", () => {
+	test("clamps long prose, drops digits from callouts, and keeps punctuation", () => {
 		const parsed = parseDigestJson(
 			JSON.stringify({
 				review: "x".repeat(500),
 				tip: "tip",
-				goal_callouts: ["Saved $500 extra this month", "Second"],
+				goal_callouts: ["Saved $500 extra this month", "Save more. Keep going"],
 			}),
 		);
 		expect(parsed?.review.length).toBeLessThanOrEqual(240);
 		expect(parsed?.goal_callouts[0]).not.toMatch(/\d/);
-		expect(parsed?.goal_callouts[1]).toBe("Second");
+		expect(parsed?.goal_callouts[1]).toBe("Save more. Keep going");
 	});
 
 	test("returns null for unusable payloads", () => {

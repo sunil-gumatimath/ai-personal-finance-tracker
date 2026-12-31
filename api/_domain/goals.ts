@@ -1,8 +1,8 @@
 import {
   assertIsoDateString,
+  assertMoneyAmount,
   assertNumberInRange,
   assertOptionalBoundedString,
-  assertPositiveNumber,
   assertRequiredString,
   MAX_MONEY_AMOUNT,
 } from "./common.js";
@@ -15,7 +15,7 @@ import {
  */
 export function validateCreateGoalInput(data: Record<string, unknown>) {
   assertRequiredString(data.name, "Goal name is required");
-  assertPositiveNumber(data.target_amount, "Valid target amount is required");
+  assertMoneyAmount(data.target_amount, "Valid target amount is required");
   if (data.current_amount !== undefined && data.current_amount !== null) {
     assertNumberInRange(
       data.current_amount,
@@ -59,7 +59,7 @@ export function validateUpdateGoalInput(data: Record<string, unknown>) {
       "Current amount must be a finite non-negative number",
     );
   }
-  if ("deadline" in data) {
+  if ("deadline" in data && data.deadline !== "") {
     assertIsoDateString(data.deadline, "Invalid deadline format. Use YYYY-MM-DD");
   }
   if ("color" in data) {

@@ -185,11 +185,14 @@ function queueLog(log: SystemLogEntry) {
 /**
  * Queue processing loop
  */
+const MAX_LOG_QUEUE_SIZE = 500;
+
 async function processQueue() {
 	if (isProcessing || logQueue.length === 0) return;
 	isProcessing = true;
 
 	const batch = logQueue.splice(0, 10);
+	let processed = 0;
 	try {
 		for (const log of batch) {
 			// 1. Insert into database
@@ -197,14 +200,19 @@ async function processQueue() {
 
 			// 2. Broadcast via WebSocket
 			broadcastLog(log);
+			processed++;
 		}
 	} catch (err) {
 		console.error(
 			"Logger queue batch write failed, retrying in 5 seconds...",
 			err,
 		);
-		// Return items to the front of the queue
-		logQueue.unshift(...batch);
+		// Only re-queue items that have not been written yet (bounded).
+		const remaining = batch.slice(processed);
+		logQueue.unshift(...remaining);
+		if (logQueue.length > MAX_LOG_QUEUE_SIZE) {
+			logQueue.length = MAX_LOG_QUEUE_SIZE;
+		}
 		await new Promise((resolve) => setTimeout(resolve, 5000));
 	} finally {
 		isProcessing = false;
@@ -301,11 +309,7 @@ async function writeToFileLog(log: SystemLogEntry) {
 				metadata: maskSensitiveData(log.metadata),
 			}) + "\n";
 
-		if (typeof Bun !== "undefined") {
-			await fs.promises.appendFile(LOG_FILE_PATH, logLine);
-		} else {
-			await fs.promises.appendFile(LOG_FILE_PATH, logLine);
-		}
+		await fs.promises.appendFile(LOG_FILE_PATH, logLine);
 	} catch (err) {
 		console.error("Failed to write to file log:", err);
 	}
@@ -367,7 +371,14 @@ function cleanOldLogFiles() {
 /**
  * Mask sensitive credentials inside strings, objects, or JSON records
  */
-function maskSensitiveData(value: unknown): unknown {
+function redactRawString(input: string): string {
+	return input
+		.replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi, "$1********")
+		.replace(/(postgres(?:ql)?:\/\/[^:\s]+:)[^@\s]+(@)/gi, "$1********$2")
+		.replace(/\b(sk-[A-Za-z0-9_-]{12,}|pk_[A-Za-z0-9_-]{12,})\b/g, "********");
+}
+
+function maskSensitiveData(value: unknown, seen = new WeakSet<object>()): unknown {
 	if (value == null) return value;
 
 	if (typeof value === "string") {
@@ -375,33 +386,34 @@ function maskSensitiveData(value: unknown): unknown {
 		try {
 			const obj = JSON.parse(value);
 			if (typeof obj === "object" && obj !== null) {
-				return JSON.stringify(maskObject(obj));
+				return JSON.stringify(maskObject(obj, seen));
 			}
 		} catch {
-			return value; // not JSON — leave the raw string as-is
+			return redactRawString(value);
 		}
 
-		return value;
+		return redactRawString(value);
 	}
 
 	if (typeof value === "object") {
-		return maskObject(value);
+		return maskObject(value, seen);
 	}
 
 	return value;
 }
 
-function maskObject(obj: unknown): unknown {
+function maskObject(obj: unknown, seen = new WeakSet<object>()): unknown {
 	if (!obj || typeof obj !== "object") return obj;
+	if (seen.has(obj)) return "[Circular]";
+	seen.add(obj);
 	if (Array.isArray(obj)) {
-		return obj.map(maskSensitiveData);
+		return obj.map((item) => maskSensitiveData(item, seen));
 	}
 
 	const masked: Record<string, unknown> = {};
 	const sensitiveKeys = [
 		"password",
 		"encrypted_password",
-		"key",
 		"token",
 		"secret",
 		"api_key",
@@ -411,13 +423,16 @@ function maskObject(obj: unknown): unknown {
 	];
 
 	for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
-		const isSensitive = sensitiveKeys.some((key) =>
-			k.toLowerCase().includes(key),
-		);
+		const lower = k.toLowerCase();
+		const isSensitive =
+			lower === "key" ||
+			sensitiveKeys.some((key) => lower.includes(key));
 		if (isSensitive) {
 			masked[k] = "********";
 		} else if (typeof v === "object" && v !== null) {
-			masked[k] = maskObject(v);
+			masked[k] = maskObject(v, seen);
+		} else if (typeof v === "string") {
+			masked[k] = redactRawString(v);
 		} else {
 			masked[k] = v;
 		}

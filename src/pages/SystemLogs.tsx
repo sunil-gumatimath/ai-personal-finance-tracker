@@ -428,6 +428,7 @@ export function SystemLogs() {
 			<LogTimeline
 				logs={filteredLogs}
 				loading={loading}
+				hasActiveFilters={hasActiveFilters}
 				onSelectLog={openDrawer}
 				onClearFilters={clearFilters}
 				error={error}

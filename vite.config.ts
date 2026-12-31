@@ -36,8 +36,8 @@ export default defineConfig(({ mode }) => {
         description: "AI-Powered Finance Tracker",
         start_url: "/",
         display: "standalone",
-        background_color: "#09090b",
-        theme_color: "#09090b",
+        background_color: "#1a1a19",
+        theme_color: "#1a1a19",
         icons: [
           {
             src: "pwa-192x192.png",
@@ -60,6 +60,9 @@ export default defineConfig(({ mode }) => {
             type: "image/svg+xml",
           },
         ],
+      },
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//, /^\/neon-auth\//],
       },
     }),
   ],

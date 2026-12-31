@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format, subMonths } from "date-fns";
 import {
 	ArrowLeft,
@@ -10,8 +10,6 @@ import {
 	TrendingUp,
 	Wallet,
 } from "lucide-react";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import {
 	Bar,
 	BarChart,
@@ -193,7 +191,10 @@ export function Reports() {
 		};
 	}, [viewMode, periodDate]);
 
+	const fetchSeqRef = useRef(0);
+
 	const fetchData = useCallback(async () => {
+		const seq = ++fetchSeqRef.current;
 		if (!user) {
 			setLoading(false);
 			return;
@@ -226,6 +227,7 @@ export function Reports() {
 							until: dateWindow.trailingEnd,
 						}),
 			]);
+			if (seq !== fetchSeqRef.current) return;
 			const fetched = Array.isArray(transactionsRes.transactions)
 				? transactionsRes.transactions
 				: [];
@@ -243,11 +245,14 @@ export function Reports() {
 			setPeriodSummary(summaryRes);
 			setTrendSummary(trailingRes ?? summaryRes);
 		} catch (err) {
+			if (seq !== fetchSeqRef.current) return;
 			console.error("Error fetching report data:", err);
 			// Failed fetches must not render zeroed summary cards.
 			setError(true);
 		} finally {
-			setLoading(false);
+			if (seq === fetchSeqRef.current) {
+				setLoading(false);
+			}
 		}
 	}, [user, dateWindow]);
 
@@ -342,7 +347,16 @@ export function Reports() {
 	const exportPdf = async () => {
 		setExporting(true);
 		try {
-			const doc = new jsPDF() as jsPDF & {
+			// Load jsPDF lazily so every PWA install doesn't precache ~800 KB of PDF code.
+			const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+				import("jspdf"),
+				import("jspdf-autotable"),
+			]);
+			// Built-in Helvetica is Latin-1 only and cannot render ₹ (U+20B9).
+			const pdfMoney = (amount: number) =>
+				formatExportCurrency(amount, formatCurrency).replace(/₹\s*/g, "INR ");
+
+			const doc = new jsPDF() as import("jspdf").jsPDF & {
 				lastAutoTable?: { finalY?: number };
 			};
 			doc.setFontSize(16);
@@ -374,9 +388,9 @@ export function Reports() {
 				startY: 32,
 				head: [["Summary", ""]],
 				body: [
-					["Income", formatExportCurrency(totals.income, formatCurrency)],
-					["Expenses", formatExportCurrency(totals.expenses, formatCurrency)],
-					["Net savings", formatExportCurrency(totals.net, formatCurrency)],
+					["Income", pdfMoney(totals.income)],
+					["Expenses", pdfMoney(totals.expenses)],
+					["Net savings", pdfMoney(totals.net)],
 					["Savings rate", `${savingsRate}%`],
 				],
 				theme: "striped",
@@ -385,9 +399,9 @@ export function Reports() {
 
 			const categoryRows = categorySpending
 				.slice(0, CATEGORY_TOP_N)
-				.map((c) => [c.category, formatExportCurrency(c.amount, formatCurrency), `${c.percentage.toFixed(1)}%`]);
+				.map((c) => [c.category, pdfMoney(c.amount), `${c.percentage.toFixed(1)}%`]);
 			if (categoryOverflow > 0) {
-				categoryRows.push([`…and ${categoryOverflow} more — see CSV export`, "", ""]);
+				categoryRows.push([`...and ${categoryOverflow} more — see CSV export`, "", ""]);
 			}
 			autoTable(doc, {
 				startY: (doc.lastAutoTable?.finalY ?? 70) + 8,
@@ -400,15 +414,25 @@ export function Reports() {
 				headStyles: { fillColor: [16, 185, 129] },
 			});
 
+			const PDF_TX_LIMIT = 50;
 			const txRows = periodTransactionsSorted
-				.slice(0, 50)
+				.slice(0, PDF_TX_LIMIT)
 				.map((t) => [
 					formatUserDate(parseTransactionDate(t.date), preferences),
 					t.type,
 					t.category?.name || "-",
 					t.description || "",
-					formatExportCurrency(toNumber(t.amount), formatCurrency),
+					pdfMoney(toNumber(t.amount)),
 				]);
+			if (periodTransactionsSorted.length > PDF_TX_LIMIT) {
+				txRows.push([
+					"",
+					"",
+					"",
+					`Showing first ${PDF_TX_LIMIT} of ${periodTransactionsSorted.length} transactions — export CSV for all rows`,
+					"",
+				]);
+			}
 			autoTable(doc, {
 				startY: (doc.lastAutoTable?.finalY ?? 70) + 8,
 				head: [["Date", "Type", "Category", "Description", "Amount"]],
@@ -420,7 +444,11 @@ export function Reports() {
 				headStyles: { fillColor: [139, 92, 246] },
 			});
 
-			doc.save(`finance-report-${format(periodDate, "yyyy-MM")}.pdf`);
+			const pdfFilename =
+				viewMode === "year"
+					? `finance-report-last-12-months-${format(pdfNow, "yyyy-MM")}.pdf`
+					: `finance-report-${format(periodDate, "yyyy-MM")}.pdf`;
+			doc.save(pdfFilename);
 			toast.success("PDF report downloaded");
 		} catch (error) {
 			console.error("PDF export error:", error);

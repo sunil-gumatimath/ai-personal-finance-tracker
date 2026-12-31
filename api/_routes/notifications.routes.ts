@@ -103,7 +103,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           c.name as category_name,
           c.color
         FROM transactions t
-        LEFT JOIN categories c ON t.category_id = c.id
+        LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
         WHERE t.user_id = $1
         AND t.date >= CURRENT_DATE - INTERVAL '7 days'
         ORDER BY t.date DESC, t.id DESC

@@ -123,12 +123,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 			// metadata (ids, timestamps, user ids) for nothing.
 			const { rows: transactions } = await query<TransactionWithCategory>(
 				`
-        SELECT t.type, t.amount, t.description, t.date, c.name as category_name
+        SELECT t.type, t.amount, t.description, to_char(t.date, 'YYYY-MM-DD') AS date, c.name as category_name
         FROM transactions t
         LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
         WHERE t.user_id = $1
-        AND t.date >= NOW() - INTERVAL '6 months'
-        ORDER BY t.date DESC
+        AND t.date >= CURRENT_DATE - INTERVAL '6 months'
+        ORDER BY t.date DESC, t.id DESC
+        LIMIT 2000
         `,
 				[userId],
 			);
@@ -196,18 +197,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 					? Math.round(((currentMonthIncome - currentMonthExpenses) / currentMonthIncome) * 100)
 					: 0;
 
-				const categoryComparisons = [...categoryTotals.entries()].slice(0, 6).map(([cat, stats]) => {
-					const cur = currentMonthCatSpend.get(cat) || 0;
-					const prev = priorMonthCatSpend.get(cat) || 0;
-					const sixMonthAvg = Math.round(stats.total / stats.count);
-					return {
-						category: cat,
-						currentMonth: cur,
-						priorMonth: prev,
-						sixMonthAvg,
-						changeFromPrior: prev > 0 ? `${Math.round(((cur - prev) / prev) * 100)}%` : "N/A",
-					};
-				});
+				const categoryComparisons = [...categoryTotals.entries()]
+					.sort((a, b) => b[1].total - a[1].total)
+					.slice(0, 6)
+					.map(([cat, stats]) => {
+						const cur = currentMonthCatSpend.get(cat) || 0;
+						const prev = priorMonthCatSpend.get(cat) || 0;
+						const avgPerMonth = Math.round(stats.total / 6);
+						return {
+							category: cat,
+							currentMonth: cur,
+							priorMonth: prev,
+							sixMonthAvg: avgPerMonth,
+							changeFromPrior: prev > 0 ? `${Math.round(((cur - prev) / prev) * 100)}%` : "N/A",
+						};
+					});
 
 				const prompt = `
 I am a personal finance AI agent. Analyze the following real monthly spending metrics:

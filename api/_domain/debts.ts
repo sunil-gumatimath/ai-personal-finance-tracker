@@ -231,7 +231,8 @@ export function validateCreateDebtPaymentInput(data: Record<string, unknown>) {
   if (
     Number.isFinite(resolvedPrincipal) &&
     Number.isFinite(resolvedInterest) &&
-    resolvedPrincipal + resolvedInterest > (data.amount as number)
+    Math.round(resolvedPrincipal * 100) + Math.round(resolvedInterest * 100) >
+      Math.round((data.amount as number) * 100)
   ) {
     throw new ValidationError(
       "Principal plus interest cannot exceed the payment amount",

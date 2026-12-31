@@ -102,7 +102,7 @@ export function AICoach({
 						</div>
 					</div>
 					<Button asChild variant="outline" size="sm" className="h-8 shrink-0">
-						<Link to="/settings">
+						<Link to="/settings?section=ai">
 							<Settings className="mr-1.5 h-3.5 w-3.5" />
 							Open Settings
 						</Link>

@@ -172,31 +172,10 @@ $$;
 
 -- --------------------------------------------------------------------
 -- (e) budgets.category_id: CASCADE destroyed budget history whenever a
---     user deleted a category. Rebuild the FK as ON DELETE RESTRICT.
---     Constraint name comes from 001's inline column REFERENCES, which
---     Postgres auto-names budgets_category_id_fkey.
 -- --------------------------------------------------------------------
-ALTER TABLE budgets DROP CONSTRAINT IF EXISTS budgets_category_id_fkey;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'budgets_category_id_fkey'
-      AND conrelid = 'budgets'::regclass
-      AND contype = 'f'
-  ) THEN
-    ALTER TABLE budgets
-      ADD CONSTRAINT budgets_category_id_fkey
-      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT;
-  END IF;
-END;
-$$;
-
--- --------------------------------------------------------------------
--- (g/h) Pre-dedupe BEFORE creating the unique backstops below: existing
--- duplicate rows would make those indexes fail. These DELETEs are
--- no-ops on already-clean data.
+-- (g/h) Pre-dedupe BEFORE creating the unique backstops and the
+-- RESTRICT FK below: existing duplicate rows would make those fail.
+-- These DELETEs are no-ops on already-clean data.
 --
 -- NOTE for operators: deleting duplicate transaction occurrences fires
 -- the account-balance trigger, correctly reversing the double-counted
@@ -231,6 +210,24 @@ WHERE dup.user_id = keep.user_id
 -- Default categories are seeded per user; enforce (user, name) uniqueness.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_categories_user_name
   ON categories(user_id, name);
+
+-- Rebuild budgets_category_id_fkey as ON DELETE RESTRICT after dedupe.
+ALTER TABLE budgets DROP CONSTRAINT IF EXISTS budgets_category_id_fkey;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'budgets_category_id_fkey'
+      AND conrelid = 'budgets'::regclass
+      AND contype = 'f'
+  ) THEN
+    ALTER TABLE budgets
+      ADD CONSTRAINT budgets_category_id_fkey
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT;
+  END IF;
+END;
+$$;
 
 -- --------------------------------------------------------------------
 -- (f) Missing performance indexes + redundant index removal.

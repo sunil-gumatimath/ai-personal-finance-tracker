@@ -309,7 +309,15 @@ export async function bulkCategorizeTransactions(
   userId: string,
   ids: string[],
   categoryId: string | null,
+  expectedType?: string,
 ): Promise<number> {
+  if (categoryId && expectedType) {
+    const { rowCount } = await query(
+      "UPDATE transactions SET category_id = $3 WHERE user_id = $1 AND id = ANY($2::uuid[]) AND type = $4",
+      [userId, ids, categoryId, expectedType],
+    );
+    return rowCount;
+  }
   const { rowCount } = await query(
     "UPDATE transactions SET category_id = $3 WHERE user_id = $1 AND id = ANY($2::uuid[])",
     [userId, ids, categoryId],

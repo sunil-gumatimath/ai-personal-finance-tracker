@@ -40,10 +40,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 		}
 		apiPath = pathname.replace(/^\/api\//, "");
 	}
-	if (apiPath === "neon-auth" || apiPath.startsWith("neon-auth/")) {
-		await proxyNeonAuthRequest(req, res, apiPath.slice("neon-auth".length).replace(/^\//, ""));
-		return;
-	}
 	// Strip the /api/handler self-reference if routing ever lands here directly.
 	if (apiPath === "handler" || apiPath.startsWith("handler/")) {
 		apiPath = apiPath.replace(/^handler\/?/, "");
@@ -53,19 +49,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 		}
 		pathname = `/api/${apiPath}`;
 	}
-	const route = resolveRouteEntry(apiPath);
 
-	if (!route) {
+	const isNeonAuthProxy = apiPath === "neon-auth" || apiPath.startsWith("neon-auth/");
+	const route = isNeonAuthProxy ? null : resolveRouteEntry(apiPath);
+
+	if (!isNeonAuthProxy && !route) {
 		res.status(404).json({ error: `Route ${pathname} not found` });
-		return;
-	}
-	const routeHandler = route.handler;
-
-	// `/api/ws-logs` is not part of the route registry — it is a raw socket
-	// upgrade handled by the Bun dev server. Reject it explicitly here rather
-	// than letting it fall through to the 404 path.
-	if (apiPath === "ws-logs") {
-		res.status(404).json({ error: "WebSocket upgrade is not available on this runtime" });
 		return;
 	}
 
@@ -89,8 +78,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 	// route lookup walks up path segments, so `/api/ai/chat`, `/api/ai/chat/a`
 	// and `/api/ai/chat/1` all reach the same handler; keying on the raw path
 	// gave each variant its own fresh budget against the LLM-backed routes.
-	const canonicalPath = `/api/${route.key}`;
-	if (isRateLimitedPath(canonicalPath)) {
+	const canonicalPath = isNeonAuthProxy ? "/api/neon-auth" : `/api/${route!.key}`;
+	if (isNeonAuthProxy || isRateLimitedPath(canonicalPath)) {
 		// Auth routes apply their own stricter limiting inside auth.routes.ts.
 		const { allowed, retryAfter } = await checkRateLimit(
 			getClientId({
@@ -118,6 +107,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 		res.status(413).json({ error: "Request body too large" });
 		return;
 	}
+
+	if (isNeonAuthProxy) {
+		await proxyNeonAuthRequest(req, res, apiPath.slice("neon-auth".length).replace(/^\//, ""));
+		return;
+	}
+	const routeHandler = route!.handler;
 
 	let body: Record<string, unknown> = {};
 	if (typeof req.body === "string" && req.body.length > 0) {

@@ -166,7 +166,7 @@ export function SpendingChart({ data, isLoading = false }: SpendingChartProps) {
                                 "font-medium tabular-nums",
                                 netFlow >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
                             )}>
-                                {netFlow >= 0 ? 'Net +' : 'Net -'}{formatCurrency(Math.abs(netFlow))}
+                                Net {preferences.hideBalances ? '' : netFlow >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netFlow))}
                             </span>
                             <span className="text-muted-foreground tabular-nums">
                                 {formatPercent(savingsRate, 0, locale)} saved

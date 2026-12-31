@@ -5,7 +5,11 @@
  * parse is rejected when the shape is unusable).
  */
 
-import { isCalendarDateString } from "./common.js";
+import {
+	extractJsonValue,
+	isCalendarDateString,
+	MAX_MONEY_AMOUNT,
+} from "./common.js";
 
 type ParsedTransactionType = "income" | "expense" | "transfer";
 
@@ -61,20 +65,20 @@ function cleanString(value: unknown, maxLength: number): string | null {
  */
 function parseAmount(value: unknown): number | null {
 	if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+		if (value > MAX_MONEY_AMOUNT) return null;
 		const rounded = Math.round(value * 100) / 100;
 		return rounded > 0 ? rounded : null;
 	}
 	if (typeof value === "string") {
-		// Tolerate a leading currency symbol and thousands separators, which a
-		// model legitimately emits. Reject anything else rather than stripping
-		// it, because stripping can silently change the number.
-		const cleaned = value
-			.trim()
-			.replace(/^[₹$€£¥]\s*/, "")
-			.replace(/,(?=\d{3}\b)/g, "");
-		if (!/^\+?(?:\d+(?:\.\d+)?|\.\d+)$/.test(cleaned)) return null;
+		// Tolerate a leading currency symbol and thousands/lakh separators (e.g.
+		// ₹1,00,000 or $100,000). Reject anything else rather than stripping it.
+		const raw = value.trim().replace(/^[₹$€£¥]\s*/, "");
+		if (!/^\+?(?:\d{1,3}(?:,\d{2,3})*|\d+)(?:\.\d+)?$|^\+?\.\d+$/.test(raw)) {
+			return null;
+		}
+		const cleaned = raw.replace(/,/g, "");
 		const parsed = Number(cleaned);
-		if (Number.isFinite(parsed) && parsed > 0) {
+		if (Number.isFinite(parsed) && parsed > 0 && parsed <= MAX_MONEY_AMOUNT) {
 			const rounded = Math.round(parsed * 100) / 100;
 			return rounded > 0 ? rounded : null;
 		}
@@ -97,13 +101,7 @@ export function parseTransactionExtractionJson(
 		.trim();
 	if (!cleaned) return null;
 
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(cleaned);
-	} catch {
-		return null;
-	}
-
+	const parsed = extractJsonValue(cleaned);
 	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
 		return null;
 	}

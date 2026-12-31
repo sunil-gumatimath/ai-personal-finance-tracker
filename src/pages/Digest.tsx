@@ -11,6 +11,7 @@ import {
 	RefreshCw,
 } from "lucide-react";
 import Markdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -100,6 +101,7 @@ export function Digest() {
 			// state too, since the invalidated request's finally won't clear it.
 			digestRequestSeq.current += 1;
 			setLoading(false);
+			setLoadError(null);
 			setDigest(fresh);
 			if (fresh) {
 				setSelectedDigestId(fresh.id);
@@ -336,7 +338,9 @@ export function Digest() {
 								max="365"
 								autoComplete="off"
 								value={customDays}
-								onChange={(e) => setCustomDays(Math.max(1, Number(e.target.value) || 1))}
+								onChange={(e) =>
+									setCustomDays(Math.min(365, Math.max(1, Number(e.target.value) || 1)))
+								}
 								className="w-20 rounded-md border border-input bg-background px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
 							/>
 							<div className="flex items-center gap-1">
@@ -419,7 +423,10 @@ export function Digest() {
 								</div>
 							) : activeDigest ? (
 								<div className="prose prose-sm prose-themed max-w-none prose-p:my-2 prose-ul:my-2 prose-li:my-1 prose-strong:font-semibold prose-blockquote:my-2">
-									<Markdown components={digestMarkdownComponents}>
+									<Markdown
+										remarkPlugins={[remarkGfm]}
+										components={digestMarkdownComponents}
+									>
 										{activeDigest.content}
 									</Markdown>
 								</div>

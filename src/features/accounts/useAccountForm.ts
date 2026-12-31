@@ -78,21 +78,25 @@ export function useAccountForm({
 
 			setIsSaving(true);
 			try {
-				const accountData = {
-					name: formData.name,
-					type: formData.type,
-					balance: parseFloat(formData.balance) || 0,
-					color: formData.color,
-					icon: formData.type,
-					is_active: formData.is_active,
-					currency,
-				};
-
 				if (editingAccount) {
-					await api.accounts.update(editingAccount.id, accountData);
+					await api.accounts.update(editingAccount.id, {
+						name: formData.name,
+						type: formData.type,
+						color: formData.color,
+						icon: formData.type,
+						is_active: formData.is_active,
+					});
 					toast.success("Account updated successfully");
 				} else {
-					await api.accounts.create(accountData);
+					await api.accounts.create({
+						name: formData.name,
+						type: formData.type,
+						balance: parseFloat(formData.balance) || 0,
+						color: formData.color,
+						icon: formData.type,
+						is_active: formData.is_active,
+						currency,
+					});
 					toast.success("Account created successfully");
 				}
 

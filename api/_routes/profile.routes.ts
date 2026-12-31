@@ -85,11 +85,29 @@ const VALID_ACCENTS = new Set(['default', 'emerald', 'navy', 'violet', 'cyan', '
           res.status(400).json({ error: 'Avatar URL must be a string or null' })
           return
         }
-        profileUpdate.avatar_url = avatar_url
+        if (typeof avatar_url === 'string' && avatar_url.trim().length > 0) {
+          const trimmedAvatar = avatar_url.trim()
+          const isSafeRelative = trimmedAvatar.startsWith('/') && !trimmedAvatar.startsWith('//')
+          if (!isSafeRelative) {
+            try {
+              const parsedUrl = new URL(trimmedAvatar)
+              if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+                res.status(400).json({ error: 'Avatar URL must use http or https' })
+                return
+              }
+            } catch {
+              res.status(400).json({ error: 'Avatar URL must be a valid http(s) URL' })
+              return
+            }
+          }
+          profileUpdate.avatar_url = trimmedAvatar
+        } else {
+          profileUpdate.avatar_url = null
+        }
       }
 
-      const existing = await queryOne<{ preferences: Record<string, unknown> | null }>(
-        'SELECT preferences FROM profiles WHERE user_id = $1',
+      const existing = await queryOne<{ preferences: Record<string, unknown> | null; currency: string | null }>(
+        'SELECT preferences, currency FROM profiles WHERE user_id = $1',
         [userId],
       )
 
@@ -109,7 +127,12 @@ const VALID_ACCENTS = new Set(['default', 'emerald', 'navy', 'violet', 'cyan', '
           if (value === null) {
             delete mergedPlaintext[key]
           } else if (typeof value === 'string' && value.trim()) {
-            mergedPlaintext[key] = value.trim()
+            const trimmedKey = value.trim()
+            if (trimmedKey.startsWith('enc:aes256gcm:')) {
+              res.status(400).json({ error: 'Invalid API key format' })
+              return
+            }
+            mergedPlaintext[key] = trimmedKey
           }
         }
       }
@@ -148,7 +171,7 @@ const VALID_ACCENTS = new Set(['default', 'emerald', 'navy', 'violet', 'cyan', '
       res.status(200).json({
         ok: true,
         preferences: sanitizePreferencesForClient(mergedPlaintext),
-        currency: currency || null,
+        currency: currency || existing?.currency || null,
       })
     } catch (error) {
       console.error('Profile PATCH error:', error)

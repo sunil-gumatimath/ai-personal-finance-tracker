@@ -64,7 +64,9 @@ export function getPeriodStartDate(
 	requestedEnd?: string,
 	now = new Date(),
 ): string {
-	if (period === "custom" && requestedStart) return requestedStart;
+	if (period === "custom" && requestedStart && parseLocalDate(requestedStart)) {
+		return requestedStart;
+	}
 	switch (period) {
 		case "month":
 			return getMonthStart(now);
