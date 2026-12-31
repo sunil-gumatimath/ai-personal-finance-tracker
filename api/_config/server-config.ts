@@ -115,9 +115,8 @@ const HSTS_HEADER: Record<string, string> =
 const LOCAL_ORIGINS = ["http://localhost:5173", "http://localhost:3000"];
 
 const KNOWN_PRODUCTION_ORIGINS = [
-  "https://tedz-finance.vercel.app",
+  "https://fintracker-ai.vercel.app",
   "https://personal-finance-tracker-tedzs-projects.vercel.app",
-  "https://personal-finance-tracker-six-zeta.vercel.app",
 ];
 
 function computeAllowedOrigins(): Set<string> {
@@ -187,7 +186,7 @@ export function resolveAllowedOrigins(): string[] {
     if (host) origins.push(`https://${host.trim().replace(/\/$/, "")}`);
   }
 
-  origins.push("https://tedz-finance.vercel.app");
+  origins.push("https://fintracker-ai.vercel.app");
   origins.push(LOCAL_ORIGINS[0]);
   return origins;
 }
